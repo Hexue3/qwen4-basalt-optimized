@@ -1,0 +1,31 @@
+{
+ "label": "pb128",
+ "tokens_target": 40000,
+ "samples": [
+  {
+   "tps": 802.1,
+   "tokens": 37950,
+   "wall_s": 47.59
+  },
+  {
+   "tps": 809.7,
+   "tokens": 37948,
+   "wall_s": 47.17
+  },
+  {
+   "tps": 811.2,
+   "tokens": 37948,
+   "wall_s": 47.08
+  },
+  {
+   "tps": 811.8,
+   "tokens": 37949,
+   "wall_s": 47.01
+  }
+ ],
+ "median": 810.5,
+ "min": 802.1,
+ "max": 811.8,
+ "stdev": 4.5,
+ "spread_pct": 1.2
+}

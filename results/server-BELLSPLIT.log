@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\serve.py", line 913, in <module>
+    main()
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\serve.py", line 886, in main
+    verify_package()
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\qwen_local\lowbit_engine.py", line 127, in verify_package
+    raise RuntimeError("Unexpected SHA-256 for " + path.name)
+RuntimeError: Unexpected SHA-256 for qwen4-sm89.exe

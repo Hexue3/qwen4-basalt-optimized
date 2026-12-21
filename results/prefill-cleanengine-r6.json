@@ -1,0 +1,41 @@
+{
+ "label": "cleanengine-r6",
+ "tokens_target": 40000,
+ "samples": [
+  {
+   "tps": 1529.5,
+   "tokens": 37949,
+   "wall_s": 25.04
+  },
+  {
+   "tps": 1528.5,
+   "tokens": 37951,
+   "wall_s": 25.13
+  },
+  {
+   "tps": 1533.2,
+   "tokens": 37950,
+   "wall_s": 25.0
+  },
+  {
+   "tps": 1523.9,
+   "tokens": 37950,
+   "wall_s": 25.16
+  },
+  {
+   "tps": 1513.9,
+   "tokens": 37952,
+   "wall_s": 25.33
+  },
+  {
+   "tps": 1280.2,
+   "tokens": 37953,
+   "wall_s": 29.89
+  }
+ ],
+ "median": 1526.2,
+ "min": 1280.2,
+ "max": 1533.2,
+ "stdev": 100.5,
+ "spread_pct": 16.6
+}

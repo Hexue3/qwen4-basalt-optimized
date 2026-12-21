@@ -1,0 +1,92 @@
+[server] legend   pp=prompt read  tg=generation  c=cached  acc=drafts accepted  dl=tokens per window  hit=expert cache  pcie=routed experts over PCIe
+[server] ready    http://127.0.0.1:8090/v1  openai+anthropic  stats http://127.0.0.1:8090/
+[server] qwen4  kv=int8 ctx=131072 ple-io=direct drafter=mtp suffix-draft=3 reserve=896MiB checkpoint-pool=512MiB ram-reserve=1024MiB resident-experts adapt-every=1 adapt-swaps=12 adapt-decay=0.85 max-running=1 pool=16 verify-window=8 temp=1.0 top_p=0.95 top_k=20
+[server] engine log: C:\Users\hhh\.cache\basalt\2b6e2668d86e1b56\engine.log
+[server] model unloads after 300.0 s idle
+[server] warning: this CPU has no AVX-512: the expert kernels run on AVX-2 (multi-token for the i-quant gate/up rows)
+[server] planning weight allocation
+[server] auto     ram-experts=17.0GB pool-affinity=auto
+[server] ram      floor 3.5 GiB (0.0 file cache) of 20.9 GiB free, 0.0 GiB experts on SSD, RAM copy target 14.1 GiB
+[server] placed   cuda0 5.2GiB 2.0s
+[server] placed   ram 14.7GiB 6.9s
+[server] loaded   19.9GiB 15.0s  cuda0=5.2GiB ram=14.7GiB
+[server] kv       0.2/1.7GiB cuda0 elastic slots=1 ceiling=131072
+[server] slots    slots 1 × up to 131072 ctx, others queue
+[server] weights  loaded, ctx=131072 images=off
+[server] live | s1 tg=1/16 | total --
+[server] s1 done  pp=306/0c 1.0s  tg=16 42.0t/s acc=64% dl=1.6  ttft=1.0s  end=length  hit=30.0%  pcie=0.0%
+[server] warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=129/256 65.3t/s | total 65t/s
+[server] s1 done  pp=306/302c 0.1s  tg=256 70.6t/s acc=71% dl=2.7  ttft=0.1s  end=length  hit=55.6%  pcie=0.0%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=67/256 69.6t/s | total 70t/s
+[server] live | s1 tg=239/256 79.2t/s | total 79t/s
+[server] s1 done  pp=306/305c 0.0s  tg=256 77.8t/s acc=68% dl=2.8  ttft=0.0s  end=length  hit=63.0%  pcie=0.0%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=144/256 70.7t/s | total 71t/s
+[server] s1 done  pp=306/305c 0.0s  tg=256 79.0t/s acc=72% dl=2.7  ttft=0.0s  end=length  hit=65.2%  pcie=0.0%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=67/256 67.2t/s | total 67t/s
+[server] thinking budget reached (112 tokens), wrapping up
+[server] live | s1 tg=239/256 78.5t/s | total 79t/s
+[server] s1 done  pp=306/305c 0.0s  tg=256 77.9t/s acc=66% dl=2.6  ttft=0.0s  end=length  hit=71.8%  pcie=0.0%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=161/256 80.2t/s | total 80t/s
+[server] s1 done  pp=306/305c 0.0s  tg=256 81.2t/s acc=71% dl=3.0  ttft=0.0s  end=length  hit=62.4%  pcie=0.0%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=61/256 62.6t/s | total 63t/s
+[server] live | s1 tg=243/256 80.3t/s | total 80t/s
+[server] s1 done  pp=306/305c 0.0s  tg=256 82.3t/s acc=69% dl=2.8  ttft=0.0s  end=length  hit=65.4%  pcie=0.0%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=159/256 79.1t/s | total 79t/s
+[server] s1 done  pp=306/305c 0.0s  tg=256 82.5t/s acc=67% dl=3.2  ttft=0.0s  end=length  hit=62.4%  pcie=0.0%
+[server] s1 read  pp=16384/73727 3167t/s 5s
+[server] s1 read  pp=32768/73727 3187t/s 10s
+[server] s1 read  pp=49152/73727 3176t/s 16s
+[server] s1 read  pp=65536/73727 3166t/s 21s
+[server] live | s1 tg=1/16 | total --
+[server] s1 done  pp=73727/0c 24.0s 3074t/s  tg=16 38.3t/s acc=69% dl=1.6  ttft=24.1s  end=length  hit=25.9%  pcie=0.0%  ssd=8.3%
+[server] warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=127/256 65.3t/s | total 65t/s
+[server] s1 done  pp=73727/73723c 0.1s  tg=256 73.0t/s acc=70% dl=3.0  ttft=0.1s  end=length  hit=54.5%  pcie=0.0%  ssd=6.9%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=55/256 56.8t/s | total 57t/s
+[server] live | s1 tg=213/256 71.4t/s | total 71t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 69.5t/s acc=68% dl=2.8  ttft=0.1s  end=length  hit=54.9%  pcie=0.0%  ssd=7.4%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=128/256 66.2t/s | total 66t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 73.6t/s acc=69% dl=3.1  ttft=0.1s  end=length  hit=54.3%  pcie=0.0%  ssd=6.8%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=52/256 54.7t/s | total 55t/s
+[server] live | s1 tg=213/256 69.9t/s | total 70t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 72.0t/s acc=67% dl=3.0  ttft=0.1s  end=length  hit=54.6%  pcie=0.0%  ssd=6.9%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=136/256 69.1t/s | total 69t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 70.2t/s acc=70% dl=3.0  ttft=0.1s  end=length  hit=47.7%  pcie=0.0%  ssd=6.7%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=54/256 55.8t/s | total 56t/s
+[server] live | s1 tg=212/256 69.5t/s | total 70t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 71.8t/s acc=71% dl=3.0  ttft=0.0s  end=length  hit=51.8%  pcie=0.0%  ssd=6.5%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=121/256 61.1t/s | total 61t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 71.0t/s acc=69% dl=3.0  ttft=0.1s  end=length  hit=54.2%  pcie=0.0%  ssd=6.1%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=55/256 57.4t/s | total 57t/s
+[server] live | s1 tg=215/256 72.3t/s | total 72t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 72.4t/s acc=67% dl=3.0  ttft=0.1s  end=length  hit=54.8%  pcie=0.0%  ssd=6.0%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=131/256 66.0t/s | total 66t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 73.4t/s acc=69% dl=2.9  ttft=0.0s  end=length  hit=54.6%  pcie=0.0%  ssd=6.2%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=59/256 60.4t/s | total 60t/s
+[server] live | s1 tg=218/256 71.7t/s | total 72t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 73.4t/s acc=69% dl=3.0  ttft=0.0s  end=length  hit=54.1%  pcie=0.0%  ssd=6.3%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=128/256 64.4t/s | total 64t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 73.0t/s acc=69% dl=3.1  ttft=0.1s  end=length  hit=53.2%  pcie=0.0%  ssd=6.9%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=43/256 46.5t/s | total 47t/s
+[server] live | s1 tg=190/256 64.9t/s | total 65t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 67.8t/s acc=67% dl=3.0  ttft=0.1s  end=length  hit=52.2%  pcie=0.0%  ssd=7.5%

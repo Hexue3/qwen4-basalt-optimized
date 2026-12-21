@@ -1,0 +1,36 @@
+{
+ "label": "bfflags-r5",
+ "tokens_target": 40000,
+ "samples": [
+  {
+   "tps": 1496.6,
+   "tokens": 37952,
+   "wall_s": 25.51
+  },
+  {
+   "tps": 1519.2,
+   "tokens": 37949,
+   "wall_s": 25.25
+  },
+  {
+   "tps": 1515.1,
+   "tokens": 37949,
+   "wall_s": 25.36
+  },
+  {
+   "tps": 1514.4,
+   "tokens": 37952,
+   "wall_s": 25.37
+  },
+  {
+   "tps": 1188.8,
+   "tokens": 37949,
+   "wall_s": 32.16
+  }
+ ],
+ "median": 1514.4,
+ "min": 1188.8,
+ "max": 1519.2,
+ "stdev": 144.5,
+ "spread_pct": 21.8
+}

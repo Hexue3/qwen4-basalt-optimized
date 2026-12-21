@@ -1,0 +1,6 @@
+[
+ {"name": "incoai-old-1", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []},
+ {"name": "incoai-new-1", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": [], "config": "C:\\Qwen4-Basalt\\basalt_config.incoaidf2.json"},
+ {"name": "incoai-new-2", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": [], "config": "C:\\Qwen4-Basalt\\basalt_config.incoaidf2.json"},
+ {"name": "incoai-old-2", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []}
+]

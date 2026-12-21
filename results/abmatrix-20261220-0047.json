@@ -1,0 +1,129 @@
+{
+ "started": "2026-12-20T00:47:27",
+ "repeats": 5,
+ "tokens": 40000,
+ "results": [
+  {
+   "label": "base",
+   "extra": [],
+   "started": true,
+   "start": "ready in 81s",
+   "gdn_line": "strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 126 MiB snapshots eliminated)",
+   "pool_line": "strata-poly: VRAM pool: 4464 MiB claimed for the run (the card had 4929 MiB free; margin left outside it 384 MiB, under the OS's budget for this process; the most the model can use: 18897 MiB)",
+   "experts_line": "strata-poly: loaded in 75.3 s; 2644 of 10240 routed experts in VRAM (4.4 GiB), 6 CPU threads",
+   "short_decode": {
+    "median": 107.0,
+    "samples": [
+     110.82347710636014,
+     107.68848938018925,
+     93.71614848671211,
+     106.29868922885886,
+     113.00368400873224,
+     97.911828670487
+    ]
+   },
+   "long_decode": {
+    "median": 71.1,
+    "samples": [
+     70.8,
+     80.6,
+     71.1
+    ]
+   },
+   "quality": "score 6/6 -> C:\\Users\\hhh\\Desktop\\本地部署\\qwen4-bench\\results\\quality-ab-base.json"
+  },
+  {
+   "label": "draftboost2",
+   "extra": [
+    "--arg=--draft-cache-boost=2.0"
+   ],
+   "started": true,
+   "start": "ready in 86s",
+   "gdn_line": "strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 126 MiB snapshots eliminated)",
+   "pool_line": "strata-poly: VRAM pool: 4464 MiB claimed for the run (the card had 4929 MiB free; margin left outside it 384 MiB, under the OS's budget for this process; the most the model can use: 18897 MiB)",
+   "experts_line": "strata-poly: loaded in 80.4 s; 2644 of 10240 routed experts in VRAM (4.4 GiB), 6 CPU threads",
+   "short_decode": {
+    "median": 100.5,
+    "samples": [
+     96.85359143950573,
+     96.33499372062043,
+     104.82748663830648,
+     96.62511950734589,
+     111.36261593684829,
+     104.15054205246207
+    ]
+   },
+   "long_decode": {
+    "median": 73.2,
+    "samples": [
+     74.7,
+     72.1,
+     73.2
+    ]
+   },
+   "quality": "score 6/6 -> C:\\Users\\hhh\\Desktop\\本地部署\\qwen4-bench\\results\\quality-ab-draftboost2.json"
+  },
+  {
+   "label": "reserve256",
+   "extra": [
+    "--arg=--vram-reserve-mib=256"
+   ],
+   "started": true,
+   "start": "ready in 84s",
+   "gdn_line": "strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 126 MiB snapshots eliminated)",
+   "pool_line": "strata-poly: VRAM pool: 4592 MiB claimed for the run (the card had 4929 MiB free; margin left outside it 256 MiB, under the OS's budget for this process; the most the model can use: 18897 MiB)",
+   "experts_line": "strata-poly: loaded in 78.4 s; 2720 of 10240 routed experts in VRAM (4.5 GiB), 6 CPU threads",
+   "short_decode": {
+    "median": 100.9,
+    "samples": [
+     99.26007646436243,
+     101.29131330091879,
+     105.09918581121174,
+     98.55153209370846,
+     108.67218065050855,
+     100.46020227706775
+    ]
+   },
+   "long_decode": {
+    "median": 80.9,
+    "samples": [
+     82.2,
+     80.9,
+     70.3
+    ]
+   },
+   "quality": "score 6/6 -> C:\\Users\\hhh\\Desktop\\本地部署\\qwen4-bench\\results\\quality-ab-reserve256.json"
+  },
+  {
+   "label": "window3",
+   "extra": [
+    "--arg=--window=3"
+   ],
+   "started": true,
+   "start": "ready in 111s",
+   "gdn_line": "strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 63 MiB snapshots eliminated)",
+   "pool_line": "strata-poly: VRAM pool: 4464 MiB claimed for the run (the card had 4929 MiB free; margin left outside it 384 MiB, under the OS's budget for this process; the most the model can use: 18897 MiB)",
+   "experts_line": "strata-poly: loaded in 107.0 s; 2644 of 10240 routed experts in VRAM (4.4 GiB), 6 CPU threads",
+   "short_decode": {
+    "median": 110.0,
+    "samples": [
+     109.89424897976934,
+     110.16127134935249,
+     107.05131926915966,
+     124.89833031014763,
+     118.90017062412933,
+     91.83258954924015
+    ]
+   },
+   "long_decode": {
+    "median": 80.7,
+    "samples": [
+     80.7,
+     76.8,
+     80.7
+    ]
+   },
+   "quality": "score 6/6 -> C:\\Users\\hhh\\Desktop\\本地部署\\qwen4-bench\\results\\quality-ab-window3.json"
+  }
+ ]
+}

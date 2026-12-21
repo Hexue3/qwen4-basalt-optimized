@@ -1,0 +1,31 @@
+{
+ "label": "pledirect-r4",
+ "tokens_target": 40000,
+ "samples": [
+  {
+   "tps": 1384.4,
+   "tokens": 37952,
+   "wall_s": 675.1
+  },
+  {
+   "tps": 1371.5,
+   "tokens": 37951,
+   "wall_s": 208.13
+  },
+  {
+   "tps": 1410.6,
+   "tokens": 37950,
+   "wall_s": 27.14
+  },
+  {
+   "tps": 1400.1,
+   "tokens": 37953,
+   "wall_s": 27.37
+  }
+ ],
+ "median": 1392.2,
+ "min": 1371.5,
+ "max": 1410.6,
+ "stdev": 17.2,
+ "spread_pct": 2.8
+}

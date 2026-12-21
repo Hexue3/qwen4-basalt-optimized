@@ -1,0 +1,36 @@
+{
+ "label": "bfbase-r5",
+ "tokens_target": 40000,
+ "samples": [
+  {
+   "tps": 1302.8,
+   "tokens": 37948,
+   "wall_s": 29.45
+  },
+  {
+   "tps": 1359.0,
+   "tokens": 37951,
+   "wall_s": 28.2
+  },
+  {
+   "tps": 1431.4,
+   "tokens": 37952,
+   "wall_s": 26.89
+  },
+  {
+   "tps": 1434.5,
+   "tokens": 37950,
+   "wall_s": 26.73
+  },
+  {
+   "tps": 1335.5,
+   "tokens": 37948,
+   "wall_s": 28.69
+  }
+ ],
+ "median": 1359.0,
+ "min": 1302.8,
+ "max": 1434.5,
+ "stdev": 58.6,
+ "spread_pct": 9.7
+}

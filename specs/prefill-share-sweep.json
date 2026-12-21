@@ -1,0 +1,6 @@
+[
+ {"name": "pf-base-06", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": []},
+ {"name": "pf-pfs04", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--prefill-cpu-share", "0.4"]},
+ {"name": "pf-pfs02", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--prefill-cpu-share", "0.2"]},
+ {"name": "pf-pfs08", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--prefill-cpu-share", "0.8"]}
+]

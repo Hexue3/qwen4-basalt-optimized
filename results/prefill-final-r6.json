@@ -1,0 +1,41 @@
+{
+ "label": "final-r6",
+ "tokens_target": 40000,
+ "samples": [
+  {
+   "tps": 1423.9,
+   "tokens": 37952,
+   "wall_s": 26.93
+  },
+  {
+   "tps": 1430.9,
+   "tokens": 37950,
+   "wall_s": 26.86
+  },
+  {
+   "tps": 1533.3,
+   "tokens": 37949,
+   "wall_s": 25.04
+  },
+  {
+   "tps": 1533.5,
+   "tokens": 37948,
+   "wall_s": 25.01
+  },
+  {
+   "tps": 1516.3,
+   "tokens": 37952,
+   "wall_s": 25.34
+  },
+  {
+   "tps": 1514.1,
+   "tokens": 37948,
+   "wall_s": 25.33
+  }
+ ],
+ "median": 1515.2,
+ "min": 1423.9,
+ "max": 1533.5,
+ "stdev": 50.7,
+ "spread_pct": 7.2
+}

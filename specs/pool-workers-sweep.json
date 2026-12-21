@@ -1,0 +1,8 @@
+[
+ {"name": "pw-sweep-11", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": []},
+ {"name": "pw-sweep-6", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--pool-workers", "6"]},
+ {"name": "pw-sweep-8", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--pool-workers", "8"]},
+ {"name": "pw-sweep-10", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--pool-workers", "10"]},
+ {"name": "pw-sweep-12", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--pool-workers", "12"]},
+ {"name": "pw-sweep-11b", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--pool-workers", "11"]}
+]

@@ -1,0 +1,470 @@
+dsh: reasoning:
+This round: dragon body only. An InstancedMesh voxel dragon, a golden voxel dragon, coiling and floating in the air. About 100 segments from head-start to tail, segment spacing 0.55, body radius gradates from thick to thin, a row of dorsal fins on the back, tail tip tapers to a point. No head details, no terrain changes.
+
+Current file: skeleton with renderer, scene, fog, camera, controls, lights, terrain (grass, soil, pond water), and a placeholder cube.
+
+Need to add the dragon body. A group "dragon" that moves slowly? The user said in the overall spec that the dragon swims slowly through the air, but this round it's body only — probably just place it coiling and floating. The final requirement is "巨龙在空中缓慢游动" (the giant dragon swims slowly through the air) — that's for a later round. This round: build the body. Can add a gentle animation (sway/bob) to the loop, but keep it minimal. Actually "只改文件，改完就停" (only modify the file, stop after modifying) — add the body, maybe animate the undulation in the animation loop. Keep it simple: build the body as an InstancedMesh with per-instance color (golden gradient).
+
+Design:
+
+- Voxel size for body: about 0.55 spacing, body radius starts around 1.6 at the neck, tapers to about 0.25 at the tail. Use small voxels (0.28?) to fill the cross-section. "使用体积很小的小体素" (use very small voxels) — small voxels for fine detail. Body segments spaced 0.55 apart along the spine; each segment filled with voxels of size about 0.3 within the radius.
+
+- Spine: a coiling path. "盘旋" (circling/spiraling) — a spiral curve above the island. The island radius is 26, pond is at (0,10). The dragon coils above the garden, and the coiling area must not be larger than the island. So the spiral radius is about 10–14, height about 14–20, center around (0, 0, 2)? Let's make a helix/spiral: t goes 0..1, angle = t * 2.5π (multiple loops), radius varies about 9→13, y = 12 + sin. Total length about 100 segments * 0.55 = 55 units. A 2.5-loop spiral with radius about 11: circumference per loop about 69, 2.5 loops = 172 — too long for 55. So about 0.8 loops? Hmm, 100 segments * 0.55 = total length 55. A spiral of radius 11 with 55 length = 0.8 loops. Not much of a "盘旋". Reduce spacing? Spacing is fixed at 0.55. About 100 segments. So the path length is 55. Radius about 8.75 → 1 loop is 55. So basically one loop with slight vertical rise — a coiling spiral. Good: angle t*2π*1.15, radius about 8→9.5, y rises from about 10 to 16. That gives a coiling ring above the island, diameter about 18 < island 52. Good.
+
+Actually the head is at the front: "从龙身起点到尾部约 100 段" (about 100 segments from dragon body start to tail) — segments go from the start (neck/head side) to the tail. Radius goes thick→thin along that.
+
+- Body cross-section: for each spine point, fill a disc of voxels perpendicular to the spine direction. Voxel size 0.32, radius from about 1.5 (neck) to about 0.3 (tail tip). Number of voxels per segment: area π r² / 0.32². r=1.5 → about 22/0.1 = 220 voxels? π*2.25=7.07 /0.1024 ≈ 69 voxels. 100 segments averaging r~0.9: π*0.81/0.1024 ≈ 25. Total probably 100*45 ≈ 4500. No problem.
+
+- Colors: golden gradient — head/neck brighter gold, tail slightly darker/orange. Use setColorAt with hue jitter. Belly could be lighter. Keep it simple: color by t: hsl(0.11..0.13, 0.85, 0.5±).
+
+- Dorsal fins: a row along the spine, on top (outside of the coil? "背" = back). For a coiling dragon, the back is the outside of the coil. Compute the outward normal from the coil center, or simply +y? Since the dragon coils around, the back direction = away from the spiral axis. Simpler: fins on top of each segment: a small triangular fan of voxels above the spine point, size decreasing toward the tail. Use a separate InstancedMesh for fins (different color, e.g. reddish orange or crimson — high saturation contrast). Fin voxels size 0.22, placed along the normal direction (outward from coil center), height about 0.5–0.9 tapering.
+
+- Tail tip taper: last ~15 segments radius → 0.15, plus maybe a small tail fin tuft? Not required. Just taper.
+
+- Animate: gentle undulation — animate in the loop: rebuild instance matrices each frame? That's fine (4500 matrices per frame is OK). Or simpler: rotate/bob the entire dragon group slowly. The final spec asks for slow swimming; this round is body only — add a slow rotation + gentle sine-wave vertical bob to the group, keep the body static. Actually, to make it feel alive without rebuilding, animate the group: rotation.y += 0.0008, position.y = base + sin(t)*0.5. But the body is coiled in world space around the coil center; rotating the group around the origin works if the coil is centered at the origin. Center the coil at (0, y, 2)? Let's center it at (0,0,0) in x/z, with y from about 9 to 15. Then group rotation around the y-axis makes the dragon circle the island.
+
+Hmm, but the dragon's body voxels are placed in world coordinates relative to the group at the origin. No problem.
+
+Also, should the dragon avoid the pond area? The coil is above at y≈9-15, pond is on the ground. No problem.
+
+Implementation:
+
+```js
+// ---- dragon body ----
+const dragon = new THREE.Group();
+scene.add(dragon);
+
+const DSEG = 100, DSPACING = 0.55;
+const BV = 0.32; // body voxel size
+const FV = 0.24; // fin voxel size
+
+// spine: coiling spiral above the island
+const spine = [];
+for (let i = 0; i < DSEG; i++) {
+  const t = i / (DSEG - 1);
+  const ang = t * Math.PI * 2 * 1.05 + Math.PI * 0.3;
+  const rad = 8.5 + Math.sin(t * Math.PI) * 1.5;
+  const y = 10.5 + t * 4.5 + Math.sin(t * Math.PI * 3) * 0.6;
+  spine.push(new THREE.Vector3(Math.cos(ang) * rad, y, Math.sin(ang) * rad));
+}
+```
+
+Wait — spacing 0.55: with an angular step, arc length = rad * dAng. rad about 8.5-10, total angle 2π*1.05 ≈ 6.6 rad → arc ≈ 60. Close to 55. Good enough; but the requirement says segment spacing 0.55. To enforce it, compute positions by walking along the curve with fixed arc-length steps. Simpler: define a parametric curve and sample at fixed arc length. Let's do it properly: define a function pointAt(s), s = arc length 0..L, L = (DSEG-1)*0.55 = 54.45. Use a circle of radius R(t) — arc length along a spiral... Simplest: sample densely (e.g. 2000 points along the spiral), then resample at equal arc-length 0.55. That guarantees spacing. Let's do that.
+
+```js
+function spiralPoint(u) { // u in [0,1]
+  const ang = u * Math.PI * 2 * 1.08 + 0.6;
+  const rad = 8.2 + Math.sin(u * Math.PI) * 2.2;
+  const y = 10 + u * 5 + Math.sin(u * Math.PI * 2.5) * 0.8;
+  return new THREE.Vector3(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
+}
+// dense sample then resample at fixed 0.55 spacing
+const dense = [];
+for (let i = 0; i <= 4000; i++) dense.push(spiralPoint(i / 4000));
+const spine = [dense[0]];
+let acc = 0, prev = dense[0];
+for (let i = 1; i < dense.length && spine.length < DSEG; i++) {
+  acc += dense[i].distanceTo(prev);
+  ... 
+}
+```
+
+Standard arc-length resampling:
+
+```js
+const spine = [];
+let carry = 0;
+spine.push(dense[0].clone());
+for (let i = 1; i < dense.length; i++) {
+  carry += dense[i].distanceTo(dense[i-1]);
+  while (carry >= DSPACING && spine.length < DSEG) {
+    carry -= DSPACING;
+    const f = ... interpolate between dense[i-1], dense[i]
+  }
+}
+```
+
+Simpler: interpolate position at dense[i-1] + (dense[i]-dense[i-1]) * (1 - carry/segLen)... Let me write it like this:
+
+```js
+const spine = [dense[0].clone()];
+let carry = 0;
+for (let i = 1; i < dense.length && spine.length < DSEG; i++) {
+  const a = dense[i - 1], b = dense[i];
+  const segLen = a.distanceTo(b);
+  carry += segLen;
+  while (carry >= DSPACING && spine.length < DSEG) {
+    carry -= DSPACING;
+    const p = a.clone().lerp(b, 1 - carry / segLen);
+    spine.push(p);
+  }
+}
+```
+
+Hmm, when carry -= DSPACING, the point is at distance DSPACING - carry from a... position fraction = (DSPACING - carry_new)/segLen? Let me think: after subtracting, the next point is DSPACING further along. Point at distance d from a where d = segLen - carry... ugh. Let me do it straightforwardly: walk with an index-based approach:
+
+Actually simpler: total length L = sum of dense segment lengths. Then sample s_k = k*0.55, find the dense index by cumulative length. O(n) with pointer. Let me write it:
+
+```js
+const cum = [0];
+for (let i = 1; i < dense.length; i++) cum.push(cum[i-1] + dense[i].distanceTo(dense[i-1]));
+const totalLen = cum[cum.length - 1];
+const spine = [];
+let ptr = 0;
+for (let k = 0; k < DSEG; k++) {
+  const s = Math.min(k * DSPACING, totalLen);
+  while (ptr < cum.length - 2 && cum[ptr + 1] < s) ptr++;
+  const f = (s - cum[ptr]) / (cum[ptr + 1] - cum[ptr] || 1);
+  spine.push(dense[ptr].clone().lerp(dense[ptr + 1], f));
+}
+```
+
+Good.
+
+Body: for each spine point i, compute direction dir = spine[i+1]-spine[i] (last one uses previous). Build a frame: normal/binormal. Since it's roughly horizontal coiling, up = outward from coil axis. Outward radial direction: from coil center (0, y_i, 0)... coil center is on the y-axis at (0,0,0) in xz. Outward = normalize(pos.xz). Back direction = outward (dragon's back faces away from coil center — actually for a coiling dragon the dorsal side is the outside of the coil; yes, outward).
+
+Radius: r(i) = lerp from 1.55 at i=0 to 0.28 at tail, with tail tip taper: r = 0.28 + (1.55-0.28)*(1-t)^1.15? Let's do: t = i/(DSEG-1); r = 0.3 + 1.3 * Math.pow(1 - t, 1.2), plus tail tip: last 8 segments shrink further to 0.12. Actually the pow curve already tapers. r(t) = 0.25 + 1.35*(1-t)^1.3. At t=1 → 0.25. Fine, tail tip narrow.
+
+Voxel fill: for each segment, sample a disc in the plane perpendicular to dir. Build basis: tangent T = normalize(next - cur); outward B (back direction) = normalize(radial outward); side S = normalize(cross(B, T))? For a disc: points = cur + S*a + B*b where a²+b² <= r². Step 0.3. Color: golden gradient by t and slight random; belly (bottom, toward coil center, i.e. -B) slightly lighter/yellower? Keep: hue 0.10-0.13, saturation 0.9, lightness 0.45-0.6 with jitter; dorsal side (b > 0) slightly deeper orange.
+
+Voxel size: body voxels 0.34? Spacing 0.55 with radius from 1.55: disc fill step = voxel size → voxels per segment ~ (2r/0.34)²π/4 ≈ for r=1.55: (9.1)²*0.785 ≈ 65. Total maybe ~3500. OK.
+
+Fins: on the back (outward direction), from segment ~6 to ~92, every 2 segments? "背上加一排背鳍" (add a row of dorsal fins on the back) — a row along the back. Fin at each segment i (skip first few and last few): a small triangular blade: voxels along the outward direction, height h = 0.5*(1-t)+0.2, width along tangent 0.3. Place fin voxels: for j in 0..h/0.2: pos = cur + B*(r_i + j*0.2... actually fins stick out from the back: base at outward offset r_i*0.8, extending outward. Triangular: rows from base to tip, width decreasing. Simple: for k in 0..n-1, offset outward o = k*0.22, along-tangent half-width w = (1 - k/n)*0.25+0.05; place 1-3 voxels. Fin color: crimson/vermilion high saturation (hue 0.99/0.02, saturation 0.85, lightness 0.5) — contrasts with gold. Or teal? Chinese dragon fins are often red/gold. Let's go with vermilion red.
+
+Tail tip taper: last 10 segments radius → down to 0.1, maybe add a small tail fin? Not required. Just taper.
+
+Animate: gentle undulation — animate in loop: rebuild instance matrices each frame? That's fine (4500 matrices per frame OK). Or simpler: rotate/bob the whole dragon group slowly. Final spec asks slow swimming; this round body only — add slow rotation + gentle sine vertical bob to group, keep body static. Actually, to make it feel alive without rebuilding, animate group: rotation.y += 0.0008, position.y = base + sin(t)*0.5. But body is coiled in world space around coil center; rotating group around origin works if coil centered at origin. Center coil at (0, y, 2)? Let's center at (0,0,0) in x/z, y from about 9 to 15. Then group rotation around y-axis makes dragon circle the island.
+
+Hmm, but dragon body voxels placed in world coords relative to group at origin. Fine.
+
+Also, should dragon avoid pond area? Coil is above at y≈9-15, pond on ground. Fine.
+
+Implementation:
+
+```js
+// ---- dragon body (golden voxel, coiling) ----
+const dragonGroup = new THREE.Group();
+scene.add(dragonGroup);
+
+const D_SEG = 100;          // 段数
+const D_STEP = 0.55;        // 段间距
+const BV = 0.34;            // 身体小体素
+const FV = 0.24;            // 背鳍小体素
+
+// spine: resample a coiling spiral at fixed arc-length spacing
+function spiralPoint(u) {
+  const ang = u * Math.PI * 2 * 1.06 + 0.7;
+  const rad = 8.4 + Math.sin(u * Math.PI) * 2.0;
+  const y = 10.2 + u * 4.6 + Math.sin(u * Math.PI * 2.2) * 0.7;
+  return new THREE.Vector3(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
+}
+const dense = [];
+for (let i = 0; i <= 4000; i++) dense.push(spiralPoint(i / 4000));
+const cum = [0];
+for (let i = 1; i < dense.length; i++) cum.push(cum[i - 1] + dense[i].distanceTo(dense[i - 1]));
+const spine = [];
+{
+  let ptr = 0;
+  for (let k = 0; k < D_SEG; k++) {
+    const s = Math.min(k * D_STEP, cum[cum.length - 1]);
+    while (ptr < cum.length - 2 && cum[ptr + 1] < s) ptr++;
+    const span = cum[ptr + 1] - cum[ptr] || 1;
+    spine.push(dense[ptr].clone().lerp(dense[ptr + 1], (s - cum[ptr]) / span));
+  }
+}
+```
+
+Then body instanced mesh. Collect transforms+colors into arrays first, then create the InstancedMesh.
+
+```js
+const bodyMats = [];
+const bodyCols = [];
+const M = new THREE.Matrix4();
+const T = new THREE.Vector3(), B = new THREE.Vector3(), S = new THREE.Vector3(), P = new THREE.Vector3();
+const UP = new THREE.Vector3(0, 1, 0);
+
+for (let i = 0; i < D_SEG; i++) {
+  const t = i / (D_SEG - 1);
+  const cur = spine[i];
+  const nxt = spine[Math.min(i + 1, D_SEG - 1)];
+  T.subVectors(nxt, cur);
+  if (T.lengthSq() < 1e-6) T.set(1, 0, 0);
+  T.normalize();
+  // 背朝线圈外侧
+  B.set(cur.x, 0, cur.z);
+  if (B.lengthSq() < 1e-6) B.set(0, 0, 1);
+  B.normalize();
+  B.addScaledVector(T, -B.dot(T)).normalize(); // 垂直于切线
+  S.crossVectors(B, T).normalize();
+
+  const r = 0.24 + 1.35 * Math.pow(1 - t, 1.25); // 头粗尾细
+  const step = BV;
+  for (let a = -Math.ceil(r / step); a <= Math.ceil(r / step); a++) {
+    for (let b = -Math.ceil(r / step); b <= Math.ceil(r / step); b++) {
+      const ox = a * step, oy = b * step;
+      if (ox * ox + oy * oy > r * r) continue;
+      P.copy(cur).addScaledVector(S, ox).addScaledVector(B, oy);
+      M.identity(); // rotation only? use setPosition with identity rotation
+      M.makeRotationFromQuaternion? 
+```
+
+Voxel orientation: axis-aligned cubes look fine (voxel style). Just setPosition. But the dragon coils around — axis-aligned cubes are fine, voxel aesthetic.
+
+Actually for better look, orient cubes along the body? Keep axis-aligned, simpler and crisper.
+
+```js
+      M.setPosition(P.x, P.y, P.z);
+      bodyMats.push(M.clone());
+      const shade = 0.5 + (Math.random() - 0.5) * 0.12 + (oy > 0 ? 0.06 : -0.02);
+      const col = new THREE.Color().setHSL(0.115 + (Math.random() - 0.5) * 0.02, 0.92, Math.min(0.62, Math.max(0.35, shade)));
+      bodyCols.push(col);
+```
+
+Hmm, lightness base 0.5, gold hue 0.115 (golden). Belly (oy<0) slightly lighter yellow: shift hue to 0.13. Fine.
+
+Then create InstancedMesh and set matrices/colors.
+
+Fins:
+
+```js
+const finMats = [], finCols = [];
+for (let i = 4; i < D_SEG - 12; i += 2) {
+  const t = i / (D_SEG - 1);
+  const cur = spine[i];
+  const nxt = spine[Math.min(i + 1, D_SEG - 1)];
+  T.subVectors(nxt, cur).normalize();
+  B.set(cur.x, 0, cur.z).normalize();
+  B.addScaledVector(T, -B.dot(T)).normalize();
+  S.crossVectors(B, T).normalize();
+  const r = 0.24 + 1.35 * Math.pow(1 - t, 1.25);
+  const h = 0.35 + 0.75 * (1 - t);           // 鳍高，向尾渐小
+  const n = Math.max(2, Math.round(h / FV));
+  for (let k = 0; k < n; k++) {
+    const f = k / (n - 1);
+    const out = r * 0.7 + f * h;              // 沿背方向向外
+    const halfW = (1 - f) * 0.3 + 0.06;       // 鳍条向尖收窄
+    for (let w = -Math.round(halfW / FV); w <= Math.round(halfW / FV); w++) {
+      if (Math.abs(w) * FV > halfW + 1e-3) continue;
+      P.copy(cur).addScaledVector(B, out).addScaledVector(T, w * FV);
+      M.setPosition(P.x, P.y, P.z);
+      finMats.push(M.clone());
+      finCols.push(new THREE.Color().setHSL(0.015 + f * 0.06, 0.9, 0.42 + f * 0.16));
+    }
+  }
+}
+```
+
+Fins vermilion → orange gradient. Good contrast with gold.
+
+Then:
+
+```js
+const bodyMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(BV, BV, BV), bodyMat, bodyMats.length);
+bodyMats.forEach((m, i) => { bodyMesh.setMatrixAt(i, m); bodyMesh.setColorAt(i, bodyCols[i]); });
+```
+
+Same for fins. castShadow/receiveShadow true. Add to dragonGroup.
+
+Animation in loop: modify existing loop:
+
+```js
+renderer.setAnimationLoop(() => {
+  cube.rotation.y += 0.005;
+  controls.update();
+  renderer.render(scene, camera);
+});
+```
+
+Replace with dragon animation: dragonGroup.rotation.y += 0.0012; dragonGroup.position.y = Math.sin(clock)*0.6 — need a clock, or use elapsed via performance. Use THREE.Clock.
+
+Also, remove the placeholder cube? Keep it — "不要改地形" (don't change terrain), cube isn't terrain. Actually the cube floating in the air at y=1 looks odd among the finished scene, but it'll be replaced later. Keep.
+
+Also, the dragon should coil above the garden; coil center at origin, radius about 8.4-10.4, y 10-15. Island ground at y≈0 (grass top 0.35). Fine, floating above.
+
+Tail taper: last segments r → 0.24 floor; make tail tip even thinner: extra taper for t>0.85: r *= ... The pow curve gives r(1)=0.24. "尾巴尖收窄" (tail tip narrows) — maybe make the last 6 segments go down to 0.12:
+
+r = t > 0.9 ? 0.1 + 0.14*(1-t)/0.1 : curve. Simpler: r = 0.24 + 1.35*pow(1-t,1.25); then if i > D_SEG-8: r = 0.1 + (r-0.1)*(D_SEG-1-i)/7. Well, let's just do:
+
+const taperTail = i > D_SEG - 10 ? Math.max(0.35, (D_SEG - 1 - i) / 9) : 1;
+r *= 0.5 + 0.5*taperTail... 
+
+Simpler: r = (0.24 + 1.35 * Math.pow(1 - t, 1.25)) * (i > D_SEG - 10 ? 0.45 + 0.055 * (D_SEG - 1 - i) : 1);
+
+At i = D_SEG-1: factor 0.45 → r ≈ 0.11. Good, tail tip narrow.
+
+Fins skip the tail tip area (i < D_SEG-12) anyway.
+
+Also, body voxel size BV=0.34, spacing between segments 0.55 — gap between consecutive segment discs? Each segment fills a disc of radius r at its spine point; spacing 0.55 along the spine means discs overlap if r > 0.275 — always true. Fine, continuous body.
+
+InstancedMesh count: body ~ let me estimate: average r ~ 0.24+1.35*avg((1-t)^1.25) ≈ 0.24+1.35*0.44≈0.83; voxels per disc ≈ π r²/0.34² ≈ 2.17/0.1156 ≈ 19 (grid overestimate: (2r/step+1)² filtered by circle ≈ π r²/step² ≈ 19). Neck r=1.59: π*2.53/0.1156 ≈ 69. Total ≈ 100*~25 ≈ 2500. Fins: ~44 fins * average n~5 rows * ~3 voxels ≈ 600. Fine.
+
+Material: MeshStandardMaterial flatShading, roughness 0.4, metalness 0.3 for a slightly glossy gold? Voxel写实 (realistic) — metalness 0.55, roughness 0.35 gives golden sheen. instanceColor works with standard material. OK.
+
+Now let me write the edit. Replace the animation loop block and insert the dragon code after the terrain (before the cube, or after the cube — order doesn't matter). Insert after the pond/terrain section, i.e. before the "// ---- cube ----" section, and modify the loop.
+
+Two edits: (1) insert dragon code before the cube section; (2) update the loop.
+
+Loop edit old:
+```js
+// ---- loop ----
+renderer.setAnimationLoop(() => {
+  cube.rotation.y += 0.005;
+  controls.update();
+  renderer.render(scene, camera);
+});
+```
+new:
+```js
+// ---- loop ----
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const t = clock.getElapsedTime();
+  dragonGroup.rotation.y += 0.0012;          // 缓慢绕岛游动
+  dragonGroup.position.y = Math.sin(t * 0.5) * 0.5; // 轻微起伏
+  controls.update();
+  renderer.render(scene, camera);
+});
+```
+
+Dragon code:
+
+```js
+// ---- dragon body: coiling golden voxel serpent ----
+const dragonGroup = new THREE.Group();
+scene.add(dragonGroup);
+
+const D_SEG = 100;      // 身段数（头→尾）
+const D_STEP = 0.55;    // 段间距
+const BV = 0.34;        // 身体小体素
+const FV = 0.24;        // 背鳍小体素
+
+// 脊柱：在头顶盘旋的螺旋线，按固定弧长 0.55 重采样
+function spiralPoint(u) {
+  const ang = u * Math.PI * 2 * 1.06 + 0.7;
+  const rad = 8.4 + Math.sin(u * Math.PI) * 2.0;
+  const y = 10.2 + u * 4.6 + Math.sin(u * Math.PI * 2.2) * 0.7;
+  return new THREE.Vector3(Math.cos(ang) * rad, y, Math.sin(ang) * rad);
+}
+const dense = [];
+for (let i = 0; i <= 4000; i++) dense.push(spiralPoint(i / 4000));
+const cum = [0];
+for (let i = 1; i < dense.length; i++) cum.push(cum[i - 1] + dense[i].distanceTo(dense[i - 1]));
+const spine = [];
+{
+  let ptr = 0;
+  for (let k = 0; k < D_SEG; k++) {
+    const s = Math.min(k * D_STEP, cum[cum.length - 1]);
+    while (ptr < cum.length - 2 && cum[ptr + 1] < s) ptr++;
+    const span = cum[ptr + 1] - cum[ptr] || 1;
+    spine.push(dense[ptr].clone().lerp(dense[ptr + 1], (s - cum[ptr]) / span));
+  }
+}
+
+// 身体：每段在垂直于脊线的平面内填一个小体素圆盘，半径头粗尾细
+const bodyMats = [], bodyCols = [];
+{
+  const M = new THREE.Matrix4();
+  const T = new THREE.Vector3(), B = new THREE.Vector3(), S = new THREE.Vector3(), P = new THREE.Vector3();
+  for (let i = 0; i < D_SEG; i++) {
+    const t = i / (D_SEG - 1);
+    const cur = spine[i];
+    T.subVectors(spine[Math.min(i + 1, D_SEG - 1)], cur);
+    if (T.lengthSq() < 1e-8) T.set(1, 0, 0);
+    T.normalize();
+    B.set(cur.x, 0, cur.z);                       // 背朝线圈外侧
+    if (B.lengthSq() < 1e-8) B.set(0, 0, 1);
+    B.normalize().addScaledVector(T, -B.dot(T)).normalize();
+    S.crossVectors(B, T).normalize();
+
+    let r = 0.24 + 1.35 * Math.pow(1 - t, 1.25);  // 头粗尾细
+    if (i > D_SEG - 10) r *= 0.45 + 0.055 * (D_SEG - 1 - i); // 尾尖进一步收窄
+
+    const rings = Math.ceil(r / BV);
+    for (let a = -rings; a <= rings; a++) {
+      for (let b = -rings; b <= rings; b++) {
+        const ox = a * BV, oy = b * BV;
+        if (ox * ox + oy * oy > r * r) continue;
+        P.copy(cur).addScaledVector(S, ox).addScaledVector(B, oy);
+        M.setPosition(P.x, P.y, P.z);
+        bodyMats.push(M.clone());
+        const l = 0.5 + (Math.random() - 0.5) * 0.1 + (oy > 0 ? 0.05 : -0.03);
+        bodyCols.push(new THREE.Color().setHSL(0.115 + (Math.random() - 0.5) * 0.02 + (oy < 0 ? 0.015 : 0), 0.92, Math.min(0.64, Math.max(0.34, l))));
+      }
+  }
+}
+
+// 背鳍：一排渐小的鳍片，朱红→橙
+const finMats = [], finCols = [];
+{
+  const M = new THREE.Matrix4();
+  const T = new THREE.Vector3(), B = new THREE.Vector3(), S = new THREE.Vector3(), P = new THREE.Vector3();
+  for (let i = 4; i < D_SEG - 12; i += 2) {
+    const t = i / (D_SEG - 1);
+    const cur = spine[i];
+    T.subVectors(spine[i + 1], cur).normalize();
+    B.set(cur.x, 0, cur.z).normalize().addScaledVector(T, -B0...
+```
+
+Careful with the chain: B.set(...).normalize() returns the vector; addScaledVector returns this; then .normalize(). Write it out:
+
+```js
+    B.set(cur.x, 0, cur.z);
+    if (B.lengthSq() < 1e-8) B.set(0, 0, 1);
+    B.normalize().addScaledVector(T, -B.dot(T)).normalize();
+```
+
+Wait, after normalize() B.dot(T) — B is already normalized, fine. But addScaledVector(T, -B.dot(T)) uses the normalized B; OK.
+
+Hmm, actually B.dot(T) after B.normalize() — fine.
+
+```js
+    S.crossVectors(B, T).normalize();
+    const r = 0.24 + 1.35 * Math.pow(1 - t, 1.25);
+    const h = 0.35 + 0.8 * (1 - t);
+    const rows = Math.max(2, Math.round(h / FV));
+    for (let k = 0; k < rows; k++) {
+      const f = rows > 1 ? k / (rows - 1) : 0;
+      const out = r * 0.6 + f * h;
+      const halfW = (1 - f) * 0.32 + 0.05;
+      const cols = Math.max(1, Math.round(halfW / FV));
+      for (let w = -cols; w <= cols; w++) {
+        if (Math.abs(w) * FV > halfW + 1e-4) continue;
+        P.copy(cur).addScaledVector(B, out).addScaledVector(T, w * FV);
+        M.setPosition(P.x, P.y, P.z);
+        finMats.push(M.clone());
+        finCols.push(new THREE.Color().setHSL(0.01 + f * 0.07, 0.9, 0.4 + f * 0.18));
+      }
+    }
+  }
+}
+
+const bodyMat = new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.55, flatShading: true });
+const bodyMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), bodyMat, bodyMats.length);
+bodyMats.forEach((m, i) => { bodyMesh.setMatrixAt(i, m); bodyMesh.setColorAt(i, bodyCols[i]); });
+bodyMesh.castShadow = bodyMesh.receiveShadow = true;
+dragonGroup.add(bodyMesh);
+
+const finMat = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0.2, flatShading: true });
+const finMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(FV, FV, FV), finMat, finMats.length);
+finMats.forEach((m, i) => { finMesh.setMatrixAt(i, m); finMesh.setColorAt(i, finCols[i]); });
+finMesh.castShadow = finMesh.receiveShadow = true;
+dragonGroup.add(finMesh);
+```
+
+Wait, body voxel size: use BV constant in geometry: BoxGeometry(BV, BV, BV).
+
+FV used in fin loop. Fine.
+
+Insertion location: before the "// ---- cube ----" line. Then edit the loop.
+
+One concern: setColorAt before adding — fine. InstancedMesh needs instanceColor; OK.
+
+Also, the dragon coils around the origin at radius about 8-10, y about 10-15 — above the garden, coil diameter about 17-20 < island 52. Good.
+
+Let me apply the two edits.
+dsh: reasoning:
+The editing tool requires old_string/new_string, but apply_patch uses input. I was mixing up the tools. I'll use apply_patch correctly.
+dsh: reasoning:
+Now update the animation loop so the dragon slowly circles and bobs. Also the loop references `cube` — keep that.
+dsh: reasoning:
+Done. Quick sanity check: the dragon code uses THREE, D_SEG, etc. The spine is resampled at 0.55 intervals, totaling 100 segments. The body disc radius goes from 1.59 at the neck down to 0.24 at the tail, and the tail tip is further tapered by a factor of 0.45. The fins are arranged along the spine from i=4 to D_SEG-12, every 2 segments, with a vermilion→orange gradient. No changes to the terrain. Stopping here.

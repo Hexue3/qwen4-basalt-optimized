@@ -1,0 +1,18 @@
+listening ('127.0.0.1', 8051)
+strata-poly: --basinkv uses its own hot slab + quantized host tier; omit --kv (use --basinkv-hot-quant fp16|q8_0 and --basinkv-kv-quant int8|wht_int4)
+Traceback (most recent call last):
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\serve.py", line 896, in warmup
+    worker.warm()
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\qwen_local\session.py", line 512, in warm
+    self.proc, self.load_seconds = self.runtime.enter_context(
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\python\python312.zip\contextlib.py", line 526, in enter_context
+    result = _enter(cm)
+             ^^^^^^^^^^
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\python\python312.zip\contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\qwen_local\lowbit_engine.py", line 748, in poly_session
+    raise RuntimeError(line.decode(errors="replace"))
+RuntimeError: ERR --basinkv uses its own hot slab + quantized host tier; omit --kv (use --basinkv-hot-quant fp16|q8_0 and --basinkv-kv-quant int8|wht_int4)
+

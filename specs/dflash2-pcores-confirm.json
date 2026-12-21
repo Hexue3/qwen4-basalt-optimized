@@ -1,0 +1,6 @@
+[
+ {"name": "df2p-mtp-1", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []},
+ {"name": "df2p-df2-1", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--drafter", "dflash2"]},
+ {"name": "df2p-df2-2", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--drafter", "dflash2"]},
+ {"name": "df2p-mtp-2", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []}
+]

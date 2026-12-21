@@ -1,0 +1,45 @@
+listening ('127.0.0.1', 8051)
+strata-poly: Qwen4 PLE gather pool: 32 threads (STRATA_PLE_THREADS)
+strata-poly: STRATA_POLY_TRIM_STACK: GPU stack limit 1024 -> 256 B/thread
+strata-poly: STRATA_POLY_WIDE_MMA=1: wide masked-MMA MMVQ active (8-blk cp.async Q8_0 + ncols>8 Q8_0/Q6_K/Q5_K/Q4_K)
+strata-poly: STRATA_POLY_OUTPUT_UVA=1: output.weight (397.9 MiB, type=14) in zero-copy UVA host RAM (+397.9 MiB VRAM freed)
+strata-poly: --hc-fp8: quantized 162 HC tensors -> row-scaled FP8 E4M3 (329.1 MiB vs 346.9 MiB native, freed 17.8 MiB VRAM before expert cache)
+strata-poly: dense requant (q4_k): 220 tensors requantized, saved 670.0 MiB VRAM
+strata-poly: qwen4: target lm_head exact 2-bit shortlist rescore active (scratch=7.6 MiB, 0 extra table VRAM)
+dflash2_poly: 2-bit shortlist draft head active (rows=248320/248320, type=14, table=151.6 MiB shared, scratch=3.3 MiB)
+strata-poly: DFlash2 drafter loaded (Q4_0, 5 layers, block=8, taps=5/block-input, head=screen2, head_vocab=248320/248320, causal=1, early_commit=1, 162.3 MiB VRAM, capture=195.9 ms)
+strata-poly: DenseTc: 12.5 MiB of prompt scratch kept
+strata-poly: Qwen4 BasinKV: 10 attn layers, resident 2048 tok (4 sink + 112 sparse + 12 local, B=16), cap=8, index=quest (alpha=0.25, beta=0.10), host=wht_int4, UVA=on | GPU 168.3 MiB (hot 40.0 + idx 127.0 + meta 1.3), pinned RAM 1031.2 MiB
+strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 126 MiB snapshots eliminated)
+strata-poly: Qwen4 STRATA_GDN_MMA: prefill through chunked GDN MMA (sigmoid gate)
+strata-poly: post-cache VRAM audit: +80 MiB (graphs=48 MiB, draft=32 MiB) -> effective reserve 464 MiB [pre-allocated: screen=159 MiB]
+strata-poly: VRAM pool: 4464 MiB claimed for the run (the card had 4929 MiB free; margin left outside it 384 MiB, under the OS's budget for this process; the most the model can use: 18897 MiB)
+strata-poly: 5 CPU threads pinned to CPUs 0,2,4,6,8 (--pin-workers 0,2,4,6,8,10,12,13,14,15,16,17; the first thread is not)
+strata-poly: hybrid DDR5 mirror: 7596 experts outside VRAM in 12.7 GiB (1812 pinned 2.99 GiB for GPU DMA, 5784 pageable 9.66 GiB for CPU MoE) in 54.7 s
+strata-poly: a token's experts the card lacks: 174.5 MiB by the profile, 28.06 ms at 6.5 GB/s; routed on the host, 40 round trips of 12 us, 0.46 ms: routed on the host
+strata-poly: loaded in 89.2 s; 2644 of 10240 routed experts in VRAM (4.4 GiB), 6 CPU threads
+strata-poly: cache bias 0.50 from rank 2: Top-2 experts stay unbiased; tail slots k >= 2 add 0.50 for VRAM experts; weights stay unbiased softmax
+strata-poly: tail skip 5: an expert outside VRAM that every token of a window ranks at place 6 or later among its experts is left out; STRATA_ROUTE_TAIL_SKIP=0 turns it off
+strata-poly: expert deferral rank 4: CPU-missed experts ranked >= 4 in decode/verify overlap asynchronously with the next layer (STRATA_DEFER_RANK=-1 turns it off)
+strata-poly: conversation disk cache: dir=runtime\conv-cache budget=24576 MiB queue=4096 MiB min_tokens=512 prefault=0 MiB indexed_files=109 indexed_bytes=20354490368
+strata-poly: XGrammar constrained decoding ready (vocab=248320, stop_ids=2)
+strata-poly: Leviathan exact rejection sampling enabled (draw_temp_scale=0.70, stochastic_mtp=on, mtp_draw_temp_scale=0.70)
+strata-poly: ready for requests (context 204800); an engine that waits for one uses no CPU
+strata-poly: conversation cache: restored 1461 tokens (disk) in 117.9 ms; parked=0 bytes=0 evictions=0 disk_files=109 disk_bytes=20354490368
+strata serve: prompt 1462 tokens = 1461 reused + 1 read in 220 ms (4.5 tok/s), 1 generated in 0 ms (17064.8 tok/s)
+resident batch ready {'context': 204800, 'slots': 1, 'pid': 21712, 'warm_s': 0.219}
+strata-poly: conversation cache: parked 1461 tokens in 4.4 ms; parked=1 bytes=25287464 evictions=0
+strata serve: prompt 37949 tokens = 0 reused + 37949 read in 29034 ms (1307.1 tok/s), 16 generated in 316 ms (50.7 tok/s), drafts accepted 9 of 13
+request {'input': 37949, 'requested_max': 16, 'effective_max': 16, 'cached': 0, 'output': 16, 'effort': 'low', 'finish': 'length', 'images': 0, 'stream': False, 'store': True, 'thinking': 16, 'prefill_ms': 29033.9, 'yielded': 0, 'drafts': 13, 'accepted': 9, 'load_s': 0, 'slot': 0, 'queue_s': 0.0, 'first_text_s': None, 'seconds': 29.36, 'tps': 47.95, 'request': 1, 'at': '2026-12-19T22:48:00+0800', 'first_token_s': 29.047, 'first_reasoning_s': None, 'first_tool_s': None}
+strata-poly: conversation cache: parked 37948 tokens in 47.6 ms; parked=2 bytes=331093208 evictions=0
+strata serve: prompt 37954 tokens = 0 reused + 37954 read in 28485 ms (1332.4 tok/s), 16 generated in 193 ms (82.8 tok/s), drafts accepted 10 of 11
+request {'input': 37954, 'requested_max': 16, 'effective_max': 16, 'cached': 0, 'output': 16, 'effort': 'low', 'finish': 'length', 'images': 0, 'stream': False, 'store': True, 'thinking': 16, 'prefill_ms': 28485.5, 'yielded': 0, 'drafts': 11, 'accepted': 10, 'load_s': 0, 'slot': 0, 'queue_s': 0.0, 'first_text_s': None, 'seconds': 28.797, 'tps': 78.23, 'request': 2, 'at': '2026-12-19T22:48:29+0800', 'first_token_s': 28.609, 'first_reasoning_s': None, 'first_tool_s': None}
+strata-poly: the expert cache 2606 -> 2644 experts (4.36 GiB) for the VRAM free now, 367 MiB left
+strata-poly: conversation cache: parked 37953 tokens in 57.7 ms; parked=3 bytes=636925352 evictions=0
+strata serve: prompt 37947 tokens = 0 reused + 37947 read in 28449 ms (1333.9 tok/s), 16 generated in 305 ms (52.5 tok/s), drafts accepted 8 of 11
+request {'input': 37947, 'requested_max': 16, 'effective_max': 16, 'cached': 0, 'output': 16, 'effort': 'low', 'finish': 'length', 'images': 0, 'stream': False, 'store': True, 'thinking': 15, 'prefill_ms': 28448.9, 'yielded': 0, 'drafts': 11, 'accepted': 8, 'load_s': 0, 'slot': 0, 'queue_s': 0.0, 'first_text_s': None, 'seconds': 28.844, 'tps': 49.49, 'request': 3, 'at': '2026-12-19T22:48:58+0800', 'first_token_s': 28.547, 'first_reasoning_s': None, 'first_tool_s': None}
+strata-poly: 1461 of 115312 prompt tokens were not read again (1.3%); 3 conversations parked in 607 MiB, 0 pushed out; 353 MiB of VRAM free at the end
+strata-poly: the engine ends (exit code 0)
+strata-poly: conversation cache: parked 37948 tokens (disk, spill) in 0.1 ms; parked=3 bytes=636925352 evictions=0 disk_files=110 disk_bytes=20354490368
+strata-poly: conversation cache: parked 37953 tokens (disk, spill) in 0.1 ms; parked=3 bytes=636925352 evictions=0 disk_files=111 disk_bytes=20376129536
+strata-poly: DFlash2 stats: 21 rounds, 2.604 ms/round wall (38.2 ms ctx)

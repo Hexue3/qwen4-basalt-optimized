@@ -1,0 +1,9 @@
+[
+ {"name": "df2sw-base6", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--spec", "6"]},
+ {"name": "df2sw-spec4", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--spec", "4"]},
+ {"name": "df2sw-spec8", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--spec", "8"]},
+ {"name": "df2sw-spec10", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--spec", "10"]},
+ {"name": "df2sw-suffix0", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--suffix-draft", "0"]},
+ {"name": "df2sw-suffix6", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--suffix-draft", "6"]},
+ {"name": "df2sw-base6b", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--spec", "6"]}
+]

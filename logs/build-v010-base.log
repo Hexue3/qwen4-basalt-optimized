@@ -1,0 +1,92 @@
+[1/6] Refreshing the commit stamp
+[2/4] Building CXX object CMakeFiles\model_qwen4exp.dir\src\models\qwen4exp\serve\solo.cpp.obj
+C:\Qwen4-Basalt\src\basalt-0.10.0\include\basalt/core/trace_ring.hpp(72): warning C4324: 'basalt::core::trace::Ring': structure was padded due to alignment specifier
+C:\Qwen4-Basalt\src\basalt-0.10.0\include\basalt/core/trace_ring.hpp(73): warning C4324: 'basalt::core::trace::Ring': structure was padded due to alignment specifier
+C:\Qwen4-Basalt\src\basalt-0.10.0\include\basalt/core/trace_ring.hpp(74): warning C4324: 'basalt::core::trace::Ring': structure was padded due to alignment specifier
+C:\Qwen4-Basalt\src\basalt-0.10.0\include\basalt/kernels/cpu/pool.hpp(281): warning C4324: 'basalt::kernels::cpu::ExpertPool': structure was padded due to alignment specifier
+C:\Qwen4-Basalt\src\basalt-0.10.0\include\basalt/kernels/cpu/pool.hpp(282): warning C4324: 'basalt::kernels::cpu::ExpertPool': structure was padded due to alignment specifier
+C:\Qwen4-Basalt\src\basalt-0.10.0\include\basalt/kernels/cpu/pool.hpp(283): warning C4324: 'basalt::kernels::cpu::ExpertPool': structure was padded due to alignment specifier
+C:\Qwen4-Basalt\src\basalt-0.10.0\include\basalt/kernels/cpu/pool.hpp(284): warning C4324: 'basalt::kernels::cpu::ExpertPool': structure was padded due to alignment specifier
+C:\Qwen4-Basalt\src\basalt-0.10.0\include\basalt/kernels/cpu/pool.hpp(285): warning C4324: 'basalt::kernels::cpu::ExpertPool': structure was padded due to alignment specifier
+C:\Qwen4-Basalt\src\basalt-0.10.0\include\basalt/kernels/cpu/pool.hpp(288): warning C4324: 'basalt::kernels::cpu::ExpertPool': structure was padded due to alignment specifier
+C:\Qwen4-Basalt\src\basalt-0.10.0\include\basalt/kernels/cpu/pool.hpp(297): warning C4324: 'basalt::kernels::cpu::ExpertPool': structure was padded due to alignment specifier
+C:\Qwen4-Basalt\src\basalt-0.10.0\include\basalt/kernels/cpu/pool.hpp(313): warning C4324: 'basalt::kernels::cpu::ExpertPool::FusedExpert': structure was padded due to alignment specifier
+C:\Qwen4-Basalt\src\basalt-0.10.0\include\basalt/kernels/cpu/pool.hpp(321): warning C4324: 'basalt::kernels::cpu::ExpertPool::GroupHead': structure was padded due to alignment specifier
+C:\Qwen4-Basalt\src\basalt-0.10.0\include\basalt/kernels/cpu/pool.hpp(322): warning C4324: 'basalt::kernels::cpu::ExpertPool': structure was padded due to alignment specifier
+C:\Qwen4-Basalt\src\basalt-0.10.0\src\models\qwen4exp\serve\solo.cpp(133): warning C4458: declaration of 'sp' hides class member
+C:\Qwen4-Basalt\src\basalt-0.10.0\src\models\qwen4exp\serve\engine.hpp(185): note: see declaration of 'basalt::models::qwen4exp::serve::Engine::sp'
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\vector(1461): warning C4244: '=': conversion from 'const int64_t' to 'int', possible loss of data
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\vector(1461): note: the template instantiation context (the oldest one first) is
+C:\Qwen4-Basalt\src\basalt-0.10.0\include\basalt/program/ppl_gate.hpp(73): note: see reference to function template instantiation 'void std::vector<int,std::allocator<int>>::assign<const int64_t*,0>(_Iter,_Iter)' being compiled
+        with
+        [
+            _Iter=const int64_t *
+        ]
+C:\Qwen4-Basalt\src\basalt-0.10.0\include\basalt/program/ppl_gate.hpp(73): note: see the first reference to 'std::vector<int,std::allocator<int>>::assign' in 'basalt::program::PplGate::begin_stream'
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\vector(1491): note: see reference to function template instantiation 'void std::vector<int,std::allocator<int>>::_Assign_counted_range<_Iter>(_Iter,const unsigned __int64)' being compiled
+        with
+        [
+            _Iter=const int64_t *
+        ]
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\xutility(4813): warning C4244: '=': conversion from 'const int64_t' to 'int', possible loss of data
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\xutility(4813): note: the template instantiation context (the oldest one first) is
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\vector(1491): note: see reference to function template instantiation 'void std::vector<int,std::allocator<int>>::_Assign_counted_range<_Iter>(_Iter,const unsigned __int64)' being compiled
+        with
+        [
+            _Iter=const int64_t *
+        ]
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\vector(1475): note: see reference to function template instantiation '_OutIt *std::_Copy_n_unchecked4<const int64_t*,unsigned __int64,int*>(_InIt,_SizeTy,_OutIt)' being compiled
+        with
+        [
+            _OutIt=int *,
+            _InIt=const int64_t *,
+            _SizeTy=unsigned __int64
+        ]
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\xutility(462): warning C4244: 'initializing': conversion from 'const int64_t' to '_Ty', possible loss of data
+        with
+        [
+            _Ty=int
+        ]
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\xutility(462): note: the template instantiation context (the oldest one first) is
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\vector(1436): note: see reference to function template instantiation 'int *std::_Uninitialized_copy_n<const int64_t*,std::allocator<int>>(_InIt,size_t,int *,_Alloc &)' being compiled
+        with
+        [
+            _InIt=const int64_t *,
+            _Alloc=std::allocator<int>
+        ]
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\xmemory(1938): note: see reference to function template instantiation 'void std::_Uninitialized_backout_al<std::allocator<int>>::_Emplace_back<const int64_t&>(const int64_t &)' being compiled
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\xmemory(1844): note: see reference to function template instantiation 'void std::_Default_allocator_traits<_Alloc>::construct<_Ty,const int64_t&>(_Alloc &,_Objty *const ,const int64_t &)' being compiled
+        with
+        [
+            _Alloc=std::allocator<int>,
+            _Ty=int,
+            _Objty=int
+        ]
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\xmemory(730): note: see reference to function template instantiation '_Ty *std::construct_at<_Objty,const int64_t&>(_Ty *const ,const int64_t &) noexcept(<expr>)' being compiled
+        with
+        [
+            _Ty=int,
+            _Objty=int
+        ]
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\xutility(463): warning C4244: 'initializing': conversion from 'const int64_t' to '_Objty', possible loss of data
+        with
+        [
+            _Objty=int
+        ]
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\xutility(463): note: the template instantiation context (the oldest one first) is
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\xmemory(1844): note: see reference to function template instantiation 'void std::_Default_allocator_traits<_Alloc>::construct<_Ty,const int64_t&>(_Alloc &,_Objty *const ,const int64_t &)' being compiled
+        with
+        [
+            _Alloc=std::allocator<int>,
+            _Ty=int,
+            _Objty=int
+        ]
+C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Tools\MSVC\14.44.35207\include\xmemory(730): note: see reference to function template instantiation '_Ty *std::construct_at<_Objty,const int64_t&>(_Ty *const ,const int64_t &) noexcept' being compiled
+        with
+        [
+            _Ty=int,
+            _Objty=int
+        ]
+[3/4] Linking CXX static library model_qwen4exp.lib
+[4/4] Linking CXX executable C:\Qwen4-Basalt\src\basalt-0.10.0\bin\basalt.exe
+BUILD_EXIT=0 

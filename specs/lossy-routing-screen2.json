@@ -1,0 +1,6 @@
+[
+ {"name": "lr2-base", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []},
+ {"name": "lr2-rt6", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--route-tail-skip", "6"]},
+ {"name": "lr2-rt7rp05", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--route-tail-skip", "7", "--route-prior", "0.5"]},
+ {"name": "lr2-rt6rp05", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--route-tail-skip", "6", "--route-prior", "0.5"]}
+]

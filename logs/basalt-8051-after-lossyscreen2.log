@@ -1,0 +1,14 @@
+[server] legend   pp=prompt read  tg=generation  c=cached  acc=drafts accepted  dl=tokens per window  hit=expert cache  pcie=routed experts over PCIe
+[server] ready    http://127.0.0.1:8051/v1  openai+anthropic  stats http://127.0.0.1:8051/
+[server] Qwen4-35B-A3B  kv=nvfp4 ctx=262144 ple-io=direct drafter=dflash2 suffix-draft=3 reserve=256MiB pool=0 checkpoint-pool=512MiB ram-reserve=1024MiB resident-experts adapt-every=2 adapt-swaps=32 adapt-decay=0.98 pool-affinity=p-cores max-running=1 verify-window=8 requested-spec=6 temp=1.0 top_p=0.95 top_k=20
+[server] engine log: C:\Users\hhh\.cache\basalt\2b6e2668d86e1b56\engine.log
+[server] warning: this CPU has no AVX-512: the expert kernels run on AVX-2 (multi-token for the i-quant gate/up rows)
+[server] planning weight allocation
+[server] auto     ram-experts=17.1GB pool=5
+[server] ram      floor 3.5 GiB (0.0 file cache) of 21.3 GiB free, 0.0 GiB experts on SSD, RAM copy target 13.6 GiB
+[server] placed   cuda0 5.5GiB 1.9s
+[server] placed   ram 14.5GiB 6.3s
+[server] loaded   20.0GiB 12.8s  cuda0=5.5GiB ram=14.5GiB
+[server] kv       0.1/1.8GiB cuda0 elastic slots=1 ceiling=262144
+[server] slots    slots 1 × up to 262144 ctx, others queue
+[server] weights  loaded, ctx=262144 images=off

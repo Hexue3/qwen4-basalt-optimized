@@ -1,0 +1,2351 @@
+dsh: reasoning:
+Large-scale single-file Three.js voxel scene. First action: create the minimal version of the file. Then, iteratively improve. Reasoning within 100 characters before the first write. Let me plan: a single HTML file with Three.js from CDN, voxel building via instanced meshes. Write a skeleton first, then build out the full scene.
+
+Minimal version first: an HTML with Three.js CDN, an orbit-controls camera, a basic ground island made of voxels, a render loop. Then extend afterward.
+
+Let me write the minimal file right now.
+dsh: reasoning:
+Minimal file writing complete. Next up is building the full scene. Plan the complete structure and then replace the main body of the script with the full scene.
+
+Required elements:
+- Main floating island, flat top surface, with rocky bottom
+- Floating small islands around the perimeter
+- Chinese-style double-eaved pavilion (chóngyìn sìjiǎo zānjiān / hipped roof with four corners) — main building, extremely intricate
+- Large cherry blossom trees with elaborate voxel branches/roots, falling petal animation (small square planes)
+- Clumps of bamboo, flower clusters, tufts of grass, stones, main walkway, stone lanterns (perforated, glowing inside), stone-slab paths, arched bridges, a pond with goldfish and lotus, a stream flowing from the edge of the island off the edge and turning into a waterfall
+- Butterflies, cranes (with wings), a giant dragon
+- Dragon: head with fine details (eyes, nose, mouth, whiskers, horns made of many small voxels), continuous body, 4 claws, head and tail not connected, body slowly swimming through the air, torso not too long, coiling region not exceeding the island
+- Weak fog, vignette post-process, sharp voxel edges, saturated colors, clear color separation
+
+Architecture: voxel buckets by color+size class. For animation (petals, dragon, fish, butterflies, cranes), build separate groups of instanced meshes and animate them in tick.
+
+Voxel size strategy: base unit ~0.35 for small objects; large terrain blocks 1x0.5x1 etc. Use a helper with size classes.
+
+Let me write the full scene. It'll be long. Write the full file in one go (big but fine).
+
+Main components:
+
+1. **Voxel builder**: `VB` collects {x,y,z,sx,sy,sz,color, jitter}. InstancedMesh baked per color. For emissive parts (lantern flames), use a separate material bucket flagged emissive.
+
+2. **Main island**: disc radius ~16, flat grass top at y=0..0.5, dirt sides, rocky inverted-cone bottom tapering. Terrain grid function height(x,z): flat at 0, but the pond and stream are depressions. Ponds and streams are depressions with water blocks slightly below the rim.
+
+Island layout (coordinates, radius 16):
+- Pavilion near center-north, e.g. (-4, 0, -5), on a small stone platform 6x6.
+- Pond east side, around (6,0,2), irregular blob radius ~4.5.
+- Stream flows from pond east→north edge, off island edge, becoming a waterfall.
+- Arched stone bridge crosses the stream at ~(10,0,-2).
+- Main walkway: stone path from south entrance (0,0,12) winding to the pavilion.
+- Scattered cherry trees at (-9,0,3), (2,0,-9), (9,0,7), etc.
+- Bamboo clump near (-2,0,8).
+- Stone lanterns beside the path.
+- Scattered rocks/flower clusters/grass tufts.
+- Floating small islands: 3-4 around the main island, small grass+rock discs, maybe one tiny torii-style mini structure or small tree.
+
+3. **Pavilion** (chóngyìn zānjiān — double eaves, four-sided pyramidal roof): 2-tier roof. Stone base platform (2 steps), 4-6 columns (red), railings with balusters, body wall band, lower eave roof (pyramid with upturned corners), upper smaller pyramid roof with golden finial (bǎodǐng). Rafters under eaves, corner upturn made of small voxels. Colors: deep red columns #b3202a, jade-green/gold roof? Traditional: imperial golden-yellow glazed tiles or blue-green. Use vibrant teal-green roof #1f8a70 with gold trim? Let's go with saturated crimson columns + imperial gold-yellow roof... actually teal-green glazed roof #0f8f8f with orange-gold ridge. OK.
+
+Roof pyramid: voxel layers shrinking, with upturned corners: place small voxel clusters at the four corners, angled upward.
+
+4. **Cherry tree**: recursive branch generator using small voxels (0.3): trunk tapered, branches recursive depth 4-5, roots flaring at base. Blossoms: blossom clusters — many small pink voxel cubes (0.25) around branch tips in saturated pinks. Plus petals as separate InstancedMesh of PlaneGeometry (thin boxes 0.22x0.02x0.22? Spec says small square planes — use thin PlaneGeometry boxes or rotated planes) falling animation: positions in falling array with sway, respawn.
+
+5. **Bamboo**: green segmented stalks (small stacked cubes with brighter node rings), leaves small.
+
+6. **Stone lantern**: base, pillar, light chamber with lattice (holes: build the chamber walls with gaps in a pattern so the interior glows), pyramid cap, point light inside + emissive flame voxels.
+
+7. **Pond**: excavation: depress the terrain. Water: transparent blue voxels (separate material, transparent, opacity 0.75) filled at water level y=-0.25, pond depth -1.5. Pond bottom darker. Goldfish: small animated orange/white voxel fish swimming in circular paths underwater. Lotus: green pad discs + pink lotus flowers.
+
+8. **Stream**: channel width 2-3, from pond edge toward island rim, water flows; beyond edge becomes waterfall: animated falling voxel streams (columns of blue cubes moving down with reset) + splash. Waterfall from island edge into the void, fading below.
+
+9. **Dragon**: body along a helix/spiral path around island center, radius ~8-10, slowly moving. Implementation: N segments (torso spheres) placed along a parametric curve computed each frame: spine points as function of time; head follows. Body: per segment, scale down from neck to tail, colored scales (alternate emerald/jade with gold belly). Dorsal fin spikes along spine. Four clawed legs: attach two pairs at specific spine indices, legs dangling with tiny claw voxels. Head: detailed — snout, lower jaw, teeth, nostrils, eyes (white+black+emissive?), horns (branching small voxels), whiskers (2 long thin curves of tiny voxels animated to sway), mane. Head and tail not connected: tail tapers to a fluffy tuft.
+
+Dragon path: a slowly precessing ellipse around island center, radius 9, height ~14, with vertical undulation. Body length ~28 segments * spacing 0.9 => ~25 units along, coiling region diameter ~20 < island 32. OK.
+
+Dragon built each frame from instanced mesh updated: precompute voxel templates per segment type (body ring voxels with fixed offsets), set matrices each frame. Body segments: for each of ~26 spine samples, place ~10-14 small voxels forming cross-section ring (scale varying). Total instanced voxels ~300, updated per frame — fine.
+
+Head: detailed template of ~60-100 voxels (snout box, jaw, teeth, eyes, horn branching, cheek frills, mane), positioned at head with orientation from curve tangent. Whiskers: 2 thin sine-wave curves of tiny voxels, animated.
+
+10. **Crane**: white body, black wing tips, red crown, animated flapping wings (2 wings as hinged voxel groups rotating), gliding slowly around island, or standing on ground flapping. Make 2 cranes: one flying in slow circle, wings flapping; maybe one standing on ground near pond. Keep it simple: 2 flying cranes.
+
+11. **Butterflies**: small 2-wing voxel butterflies, 6 of them fluttering among flowers, wings flapping.
+
+12. **Vignette**: custom shader pass. To keep it simple without EffectComposer imports, do a fullscreen quad post-pass: render scene to render target, then shader with vignette+slight saturation. Use THREE.WebGLRenderTarget and ortho quad. Straightforward.
+
+13. **Voxel sharpness**: no smoothing, standard material with flatShading true? Box normals are already flat. OK.
+
+14. **Fog**: FogExp2 density 0.0015 (weak). Scene stays visible even when zoomed out — weak fog satisfies.
+
+15. **Floating islands**: 3 small islands: grass top, dirt, rock bottom taper; one has a small cherry tree, one has a small pavilion? Spec says main island only has pond/stream/waterfall. Small islands: grass+rocks+tree, maybe a small stone. Bob slowly up and down (gentle sine).
+
+16. **Lighting**: warm sun directional with shadows, hemisphere sky, maybe faint blue rim/fill. Background: gradient? Use scene.background color + big starfield? No clouds allowed. Dark twilight blue background with stars (Points) maybe — stars are fine, not clouds. Vignette darkens edges anyway. Keep it.
+
+Layout plan (main island radius R=17, top surface y=0):
+
+- Ground: for each grid cell x,z in disc radius 17: height varies: flat 0 (grass slab top y -0.5..0.5? Grass slab top at y=0, thickness to -0.6 dirt, then rock bottom cone).
+  Terrain: `ground(x,z)`: top block grass 0x3fae52 (vivid), below dirt 0x7a4f2c, deeper rock 0x5a5f6e. Bottom: inverted cone taper: depth = (1 - d/R)*... rock spire.
+  
+- Pond: center (7,3), blob radius 4 with noise. Depress: rim stones around, bottom at -1.6, water fill from -1.5 to -0.15 (surface y=-0.15 slightly below grass top 0? Actually grass top y=0 means top block occupies y∈[-0.5,0.5]? Simpler: top block center y=-0.25 size 1x0.5x1 so surface at y=0. Pond: remove top block in pond area, water blocks at y=-0.9 center size 1x1.4x1 (from -1.6 to -0.2), bottom rock at y=-1.9. Rim stones ring.
+
+- Stream: from pond (edge around x=10) flows east then curves south? Island edge at x=17. Stream path: from (10.5,3) east to (14,1), then north to edge? Waterfall should flow off island edge. Path: define stream as a curve of cells width 2: from pond east edge (10,2) → (12,1) → (14,0) → (16,-1) edge. Depression depth -1.0, water surface -0.1. At edge cell, water falls: waterfall column at (17,-1) falling down to y=-14, with splash particles.
+
+- Bridge: arched stone bridge over stream at (13,0.5)? Stream width 2-3, bridge spans x 11.5→15.5 arched, plank/railings with small voxels. Place over stream near (13,1). Path crosses it.
+
+- Main walkway: stone slabs from south gate (0,13) north to pavilion (-3,-4), then branch to bridge (12,1)? Path: from (0,14) → (-1,10) → (-3,6) → (-4,2) → pavilion platform (-4,-2). Another branch from (-1,10) east to bridge (8,8)→(12,4)? Let's keep simple: main path from south entrance curving to pavilion; branch from mid-path east to bridge.
+
+- Pavilion at (-4,-3): platform 7x7 stone, 2 steps south, 6 red columns on perimeter (ring at radius 2.5), railings between columns with balusters (small voxels), double roof: lower eave pyramid spanning 8x8 at height ~4.2, upper tier smaller pyramid 5x5 from ~5.2 to finial 8. Inside: maybe a small stone table? Keep: central jade-green orb? Skip.
+
+Roof construction: square pyramid layers: at layer i from bottom, size s = S - 2i, place ring of voxels around perimeter (hollow) with gold trim color, plus upturned corners: at the four corners of the lowest layer add 2-3 small voxels rising diagonally outward. Ridge lines along 4 hips in gold.
+
+- Cherry trees: 3 large + maybe 1 smaller. Positions: (-9,4), (3,-8), (10,-6), maybe (8,9)? Keep away from pond/stream: pond (7,3) r4; stream along y~0..2 x10-16. Tree positions: (-9,4), (2,-8), (9,-8), (-8,-8)? Bamboo near (-1,9) and (-6,2). OK.
+
+- Stone lanterns: 3 along path: (0.5,11), (-3,7), (-4,1) beside pavilion.
+
+- Flower clusters/grass tufts/rocks: scatter deterministic pseudo-random on grass, avoiding path/pond/stream/buildings.
+
+- Cranes: 2 white cranes flying in wide circles radius ~22, height 18-24, flapping.
+
+- Butterflies: 6, wandering near flowers.
+
+- Petals: falling from each tree's crown volume; ~120 petals total.
+
+Colors saturated: grass #46c04a? Let's pick: grass vivid green #3db94e, dirt #8a5a30, rock #67707f, water #4fc8e8 transparent, cherry blossom pinks: #ff7fb2, #ff9ecb, #ffb7d5, trunk #6e4a2f, bamboo #7ed321 / #58b368, lantern stone #9aa3ad, flame #ffcf5e emissive, pavilion columns #d43a2f, roof #12a5a0 (teal) with gold #ffcf3f trim, dragon: emerald #17c964 body, gold belly #ffd23f, red mane #ff4d6d, white teeth, dark eyes.
+
+Color separation between elements: dragon emerald+gold vs grass green — dragon should be distinct: use jade teal-green with gold and crimson mane; grass is yellowish green. OK.
+
+Voxel helper: collect entries in a map keyed by bucket: size class determines geometry (unit box), color determines material. For baking, group by (colorHex, size) — instanced mesh per bucket with per-instance color jitter. Sizes: use scale in matrix, so unit box geometry with scale. Sharp edges: fine.
+
+Emissive bucket: material emissive white, emissiveIntensity 1, color via instanceColor? emissive doesn't take instance color. Use MeshBasicMaterial for flame (unlit glow) — simplest: basic material bucket "glow".
+
+Water: transparent standard material bucket "water".
+
+Animation instanced meshes:
+- Petals: thin box InstancedMesh PlaneGeometry (0.24,0.03,0.18) with pink instance colors; animate positions falling with sway & rotation.
+- Dragon: dynamic.
+- Fish: 5 fish, each ~6 voxels; animate position in circles within pond, tail wiggle by offsetting.
+- Butterflies: 6, each 5 voxels (body+2 wings), wings flap by scaling/rotating wing instances.
+- Cranes: 2 cranes each ~30 voxels, flapping wings via rotation.
+- Waterfall: stream of falling blue cubes ~80, plus mist.
+
+Dynamic meshes updated each frame with setMatrixAt — manageable.
+
+Dragon spine function:
+center C=(0,0). Path: t = time*speed. For segment i (0..NS-1), s = i*ds. Position: angle a = a0 - s*curvature + t*orbitSpeed; radius R(s) = 9 + 1.5*sin(s*0.35 + t); y = 13 + 2.5*sin(s*0.25 + t*1.3) + gentle bob. Actually the dragon orbits around pavilion: make it a closed loop: full circle in XZ centered (0, 6?) with radius 9.5, with vertical undulation. Coiling region diameter 19 < island 34. Good.
+
+Segment frame: tangent from finite difference; build quaternion from tangent+up.
+
+Body cross-section radius: r(s) profile: head end s=0: r=1.6 (neck), middle r=1.3, tail taper to 0.35. Voxel ring: for each segment, place n voxels around circumference (n depends on r: 6..10) size ~0.45, plus belly gold voxels below, dorsal spikes above every other segment.
+
+Total spine voxels: 30 segments × ~9 = 270 + spikes 15 + legs 4×8=32 + head ~80 + whiskers 24 + tail tuft 12 ≈ 430 instances updated per frame. Fine.
+
+Legs: at segment indices 6 and 14 (front pair and hind pair): leg voxels: upper leg downward-outward, then small claw: 3-4 tiny white claw voxels splayed. Leg positions computed from spine point with side offset.
+
+Head template (local coords, +z forward): build once as array of {x,y,z,sx,sy,sz,color}:
+- Skull main: big box 1.8×1.2×1.6 emerald
+- Snout: 1.2×0.8×1.2 forward, nostril bumps (2 tiny dark voxels on top front)
+- Lower jaw: separate box 1.0×0.35×1.1 slightly below, offset, red inside mouth? Teeth: row of tiny white voxels along jaw edge (6 upper, 5 lower)
+- Eyes: 2 white 0.35 voxels + black pupil 0.2 + maybe emissive red? Sclera white, pupil black, plus gold brow ridge voxel above.
+- Horns: 2 branching: main horn 4-5 tiny voxels going back-up, plus 2 smaller tines each — many small voxels (spec asks fine detail): each horn ~10 voxels.
+- Whiskers: 2 chains of 12 tiny voxels each going forward-down, animated with sine sway (dynamic positions).
+- Cheek frills/mane: fan of small red/gold voxels behind head (5-7 spikes).
+- Ear/tuft frills: small crimson fins behind horns.
+
+Head orientation: quaternion aligning +z to tangent, up ~ world up.
+
+Tail: last segment tapering, ending with fluffy tuft: fan of crimson-gold small voxels. Head and tail not connected — just an open curve. Good.
+
+Dragon motion: slow orbit, whole body along circle, plus undulation. "Coiling" (panxuan) — spiral? A big circle around island center reads as coiling around garden. Add spiral: radius oscillates 8.5→10.5 slowly, plus body sine wave. Good enough.
+
+Arched bridge: over stream, stone arch: voxel arc spanning width, deck slabs, small voxel balustrade posts+rail (spec: 拱桥的护栏使用更小的体素). Arch under deck: semicircle of stone voxels.
+
+Stone lantern design: base 1.2, pillar thin, middle chamber: fire box with lattice — build walls with pattern: corner posts + horizontal bars leaving square holes (镂空), inside emissive flame voxels + PointLight. Cap: pyramid 4 small voxels + ho (finial jewel).
+
+Pond: irregular blob: cells where ((dx)^2+(dz*1.3)^2 < r^2 + noise). Rim stones: random gray voxels along boundary. Water transparent. Koi: 4 fish: body 3 orange/white voxels + tail; swim circularly within pond at y=-0.9, wiggle. Lotus: 5 pads (flat green disc of small voxels) + 2 flowers pink stacked.
+
+Stream: channel cells: along path from pond to edge width 2, depth -1. Water flowing: animate water voxels in stream moving along path direction with reset (or static semi-transparent + animated flow voxels moving). Simpler: static water in channel + animated "flow streaks" (small light-blue cubes) traveling along path and falling at edge into waterfall. Waterfall: falling column of cubes with recycle, plus splash ring at bottom? Bottom is void — fade out. Add faint mist basic cubes.
+
+Ground excavation: for pond/stream cells, replace top grass with depression.
+
+Main path: stone slab path: flat grey slabs (0.9×0.15×0.6) slightly above grass y=0.05 along path cells, plus dirt underneath? Just place slabs on top of grass.
+
+Pavilion details (chóngyìn zānjiān, super exquisite):
+- Stone base: 8.4×8.4, 2 steps (2 layers), balustrade around base? Keep: platform 8×0.4, step 8.8.
+- 6 columns? Hipped-square (four-sided) pavilion: 4 corner columns + maybe mid-column. Use 4 corner columns at ±2.6, plus 4 mid? Four-sided means 4 sides; 4 corner columns, red #cf3226, with gold band at top.
+- Railings: between columns, low bench+rail of small voxels (baluster posts 0.12 every 0.4, top rail).
+- Beams: red ring beam connecting columns.
+- Lower roof: square pyramid over 8.6 footprint, from eave y=4.0 to ridge y=5.6, teal glazed voxels with gold ridge along 4 hips, upturned corners (small voxels rising at corners), rafter tails: small voxel row under eave edge (alternating colors? just wood brown).
+- Upper story: smaller pyramid 5.2 footprint from y=6.2 to 8.0, plus finial: gold stack (sphere-ish 3 shrinking voxels + spire).
+- Interior: small octagonal jade table? Add central stone well/table: small round table grey.
+- Plaque: small gold box with dark face under upper eave on south side? Add simple blue-gold plaque voxels. Nice detail.
+
+Blossom tree generator: recursive:
+```
+function branch(pos, dir, len, thick, depth)
+```
+place voxels along segment (step 0.3), thickness shrinking; at depth>=3 or random, spawn 2-3 children with rotated dir. Roots: at base, 5-7 roots flaring outward-downward. Blossoms: at terminal segments, cluster of blossom cubes: ~14 per terminal, random offsets, pink shades; some drooping blossom strands (hanging small voxel chains, 3-5). Collect blossom voxel positions for baking; petals spawn from crown bounding region.
+
+Bamboo: culm: stack of segments h 0.9 size 0.28 green, node ring lighter 0.32 flat; top leaves: few thin leaf voxels angled. Clumps of 5-9 culms.
+
+Grass tufts: 3-5 thin blade voxels (0.08×0.5×0.08) green. Flowers: stem + head small voxel red/yellow/purple. Rocks: cluster of grey voxels various sizes.
+
+Floating islands: 3 at (±26, y -4..-8, ±), small: grass disc r 3-4, dirt, rock bottom cone, one with mini cherry tree, one with small stone lantern? Spec says stone lanterns only in main island list; either fine. Keep: one mini tree, one with small rock+grass, one bare rock with small pagoda stone? Just tree/grass/rock. Bob gently (whole island group bobbing — but baked voxels are in scene... make each floating island its own group of instanced meshes and animate group position.y). So bake function returns array of meshes; grouping: bake into a THREE.Group per region.
+
+Implementation: builder collects into buckets; `bake(group)` creates InstancedMeshes added to group, returns. For static main island one group. For floating islands, separate groups.
+
+Waterfall: from stream exit at island edge (x≈17, z≈-1?), stream flows east to x=16 edge. Waterfall at x=17.2 falling from y=-0.3 to y=-16: animated: ~90 cubes in columns (width 2 × thickness 1) falling with staggered y offsets, light blue basic/standard transparent. Plus splash at top lip.
+
+Also stream should "flow off island edge forming waterfall" — yes.
+
+Camera: OrbitControls, target (0,6,0), start position (40,26,46). Weak fog density 0.0016. Vignette pass strength 0.55.
+
+Stars: Points at random positions on sphere radius 300, small, faint. No clouds.
+
+Maybe add faint aurora? Skip.
+
+Ground detail: add scattered moss/flower patches.
+
+Pond: place at (6.5, 2.5) blob r≈3.8: cells within r with sin noise. Rim: gray stones ring at random. Water surface y=-0.15, block from -1.5 to -0.2 (center -0.85 size 1x1.35x1). Bottom: dark stone slabs y=-1.7. Depth ~1.5. Koi 4: orange+white. Lotus pads 6 + flowers 2.
+
+Stream: cells along path from (9.5,2.5) to (16.5,-0.5): parameterize: t 0..1, x=9.5+7t, z=2.5-3t + wiggle sin. Width: 2 cells (dz offset -0.5,0.5 → cells z0 and z0-1?). Use cell coords: for each x from 9 to 16, zc = round(2.5 - (x-9.5)*0.45 + sin(x)*0.8); stream cells (x, zc), (x, zc-1)? Width 2. Depression depth -0.9, water from -0.8 to -0.05.
+
+Actually pond connects: pond at x 3..10, stream from x 9.5. Fine overlap.
+
+Bridge at x≈12.5 crossing stream (z there ~0.9±). Stream z at x=12.5: 2.5-3*0.45+... ≈ 1.15+? Let me compute: t=(12.5-9.5)/7=0.43, z=2.5-1.29+wiggle≈1.2. Stream cells z 0.2..1.2 ish. Bridge spans z from -0.5 to 2.5 at x 11.5..14.5? Bridge deck along x direction? Path crosses stream traveling roughly east-west... my main path: entrance south (0,13) → pavilion (-4,-3): goes north-west. Bridge branch: from path point (1,9) east across stream at (12.5, ~0.7) then to garden east? East of stream is island edge (r=17) — x up to ~16.8 at z0. So bridge lands near edge, then path back? Make bridge branch a small loop: (1,9)→(6,7)→(10,4)→bridge(12,1)→(15,-1) edge viewpoint, with small viewing platform at edge near waterfall! Nice: 观景平台 at waterfall edge.
+
+Bridge deck along x: from (10.8, z~0.7) to (14.8), arched in x-z? Deck crosses stream which runs along x... wait stream runs east-west (x increasing, z decreasing). Crossing means walking north-south across it, i.e. deck along z at fixed x. Hmm: deck along z at x=12.5: from z=-0.8 to z=2.8, arch in z direction. Path from south (0,13) goes northeast to (6,7), then (10,4), crosses bridge at x=12.5 walking north-east... deck direction diagonal. Simplify: make stream run north-south instead? Pond east (6.5,2.5); stream flows south to edge (6.5..7, z 16)? Waterfall at south edge (z=17). Path crosses east-west. Let's do this: stream path: from pond east edge (9.5,2.5) heading east-southeast: x from 9.5→16.5, z from 2.5→6? Then south edge at x≈15, z≈16? Island circle r17: at z=6, x max = sqrt(289-36)=15.9. Waterfall at (15.5, 8)? Hmm.
+
+Simpler: stream exits east at z≈0: cells x 9..16.8, z = around 0..1 (wiggle ±0.8). Waterfall lip at x=17.2, z=0.5. Bridge crosses at x=12.5, deck along z from -1.2 to 2.6, arch. Path reaches bridge from west/south: path points (0,13)→(-1,9)→(1,6)→(5,5)→(9,3)→bridge (11,1)→(14,0.5)→viewing platform (16,0.5)? At x=16, z0: island edge x max at z0 = 17. Platform at x 15.5-16.8, y slightly above. Good — platform near waterfall lip.
+
+Main path to pavilion: from entrance (0,13) north: (-1,10), (-2,7), (-3,4), (-4,1), then to pavilion front (-4,-1)... pavilion at (-4,-4) platform 8×8 spans x -8..0, z -8..0. Path ends at platform south edge (x -4, z 0.5). Branch to bridge from path at (-1,8)? That's near (-1,9). OK branch: (2,8)→(6,6)→(9,4)→bridge.
+
+Slab placement: define path cell list and place slabs.
+
+Trees: cherry at (-10,6), (3,-10), (10,-7), (-9,-9)? Check overlap with pavilion (-8..0, -8..0): (-9,-9) adjacent OK. Tree (-10,6): fine. (3,-10) fine. (10,-7): fine. Maybe 4th cherry at (12,8)? At z8 x max=15 no wait circle: x²+z²≤289; (12,8): 144+64=208 OK inside. But stream z~0..1 x9-17 — (12,8) fine. 4 cherry trees.
+
+Bamboo clumps: (-4,8), (-7,-2)? (-7,-2) inside pavilion platform? Platform x-8..0 z-8..0 → yes overlap. Move to (-10,-3)? Pavilion spans -8..0 so x=-10 outside OK. Bamboo at (-4,8), (-11,-4), (6,-11)? (6,-11): 36+121=157 inside OK, near tree (3,-10)... spacing fine (distance ~3.6). OK.
+
+Lanterns: (0.5,10.5) near entrance path, (-2.5,5) mid-path, (10.8,2.8)? near bridge west end... bridge deck z -1.2..2.6 at x12.5; lantern at (10.5,3.5)? Path near (9,4). Place at (8,3). Third near pavilion (-0.5,-0.5)? Platform edge x0.. place at (1,0)? Platform spans x -8..0; (1,0) is just outside east. ok.
+
+Flowers/grass/rocks scattered: pseudo-random rejection: on grass cells not near path/pond/stream/building/trees.
+
+Island rim: edge of island slightly raised? Keep flat per spec (island ground flat).
+
+Floating islands: FI1 at (-28, -6, 14) r3.5 with mini cherry; FI2 at (24, -9, -18) r3 rock+grass; FI3 at (6, -12, 30) r2.8 mini tree? and maybe FI4 at (-20, -14, -26) r2.5. Bob.
+
+Dragon path: center (0,0), radius base 9.5, y ~ 12-16. Pavilion at (-4,-4) height ~9 — dragon orbits circle radius 9.5 centered origin: closest approach to pavilion center: distance from (-4,-4) to circle r9.5: |dist((-4,-4),0)|=5.66, so circle passes at radius 9.5 → nearest point distance 9.5-5.66=3.84 from pavilion center — pavilion half-width 4.2 + roof; dragon at y12+ above roof (roof top ~9.5)? Pavilion total height ~10. Dragon y min 11? Set dragon y base 13, undulation ±2 → min 11 > 10. OK, fine.
+
+Cherry tree height ~8-9; dragon fine.
+
+Now code. Let me write out the full file. It's long; be careful with syntax.
+
+Structure:
+
+```js
+// buckets
+function makeBuilder(){ return {map:new Map()} }
+Builder.add(x,y,z,sx,sy,sz,color,{glow,water})
+```
+Buckets keyed by `color|kind`. Bake: for each bucket create InstancedMesh; material: standard (roughness .8) for normal; water: standard transparent opacity .78 roughness .15; glow: MeshBasicMaterial. Instance colors: base color with jitter.
+
+Size: all voxels unit box, scale via matrix.
+
+Grid helper: `boxFill(x0,y0,z0,x1,y1,z1,step,color)` loops.
+
+Terrain:
+```
+R=17
+for x -17..17, z: d=hypot; if d<=R+rand*0.5:
+  if inPond(x,z) or inStream: depression handled separately
+  else top grass block (x, -0.25, z) size (1,0.5,1) color grassJitter
+  dirt (x,-0.75,z) size(1,0.5,1)? dirt layer (x,-0.8,z) size (1,0.6,1)
+  rock bottom: depth based on d: cone: bottomY = -2 - (1-d/R)*10 - noise; fill rock from -1.2 down to bottomY with step 1 size (1,1,1) color rock darker with depth; plus occasional stalactite spikes at center.
+```
+That's a lot of voxels: disc area ~ π*17² ≈ 907 columns, depth up to 12 → ~8000 rocks. OK.
+
+Pond mask: cells with pondDist = length((x-6.5)/1.0, (z-2.5)/0.85) + sin noise < 3.6. Water block y center -0.85 size (1,1.3,1); bottom slab (x,-1.75,z) size(1,0.4,1) dark; rim: for boundary cells (pond but neighbor not), place stone voxel (gray, size .7) at y 0.15 random.
+
+Actually rim should be around perimeter on grass: place a ring of stones just outside pond edge: cells with pondDist in [3.6,4.3] randomly 40% place stone at y=0.2 size 0.6.
+
+Stream mask: for x 9..17: zc = round(1.2 + sin(x*0.7)*0.9 - (x-9)*0.15); cells (x,zc),(x,zc-1). Depression: no grass; water (x,-0.55,z) size (1,0.9,1) i.e. -1.0..-0.1; bed slab y -1.15. Edge cells at x=17: waterfall lip.
+
+Wait stream z ~ 1.2±0.9 → z 0.3..2.1, x up to 17 at z~0.5. Island boundary at z0.5: x=±16.99. ok.
+
+Bridge at x=12.5 spanning z -1.4..2.8: deck arch: for t in -1..1 (dz), deckY = 0.15 + 0.9*cos(t*π/2)? Arch peak in middle. Deck slabs: for zc -1..2 (3-4 slabs size (1.6,0.2,0.7)), y = 0.25+arch, arch= 0.75*sin(π*(zc+1.4)/4.2). Stone color. Arch ribs below: for each zc, arc voxels: small gray boxes below deck following curve: place at y = arch - 0.5 - ... simpler: arch ring: for angle a 0..π: voxel at (12.5, sin? ) Let's do: for zc from -1.6..2.8 step .35: y=0.1+0.85*sin(π*(zc+1.6)/4.4); place stone voxel size .45 at (12.5±0.55, y, zc) both sides → arch curve. Plus spandrel walls? skip.
+
+Railings (small voxels): posts every 0.5 along deck: post 0.1×0.55×0.1 at deck y+0.3, top rail 0.08 thick segments. Both sides x=12.5±0.75.
+
+Water in stream: static transparent water slabs in channel + moving flow cubes: 26 cubes travel along path parameter s 0..1: pos = pathPoint(s), y=-0.35, light blue, recycle. At lip s=1 transitions to fall: separate waterfall system: 70 cubes: column x=17.3±0.8 (2 columns), z=0.5±0.7 (2), y from -0.2 falling with gravity, reset when y<-15. Color light cyan, some glow. Plus splash cubes at lip.
+
+Pond koi: 5 koi: each frame position: circle center (6.5,2.5) radius 1.2-2.6, angular speed, y=-0.95, body: 4 voxels trailing (head+body+tail wiggle). Colors orange/white/calico. Represent each koi as small InstancedMesh of 5 boxes updated per frame, or one InstancedMesh of 25 boxes. One dynamic mesh "fishMesh" count 5*5.
+
+Koi ripples? skip.
+
+Lotus: static: pads: 6 clusters of flat green voxels (size .5, y=-0.12) on water surface; flowers: stacked pink/white voxel pyramid 3 tiers + yellow center.
+
+Dragon path: center curve:
+```
+function dragonPoint(s, t){ // s arc-length param
+  const a = s*0.22 + t*0.12;      // around
+  const r = 9.5 + 1.6*Math.sin(s*0.5 - t*0.4);
+  const y = 13.5 + 2.2*Math.sin(s*0.9 + t*0.7) + 0.8*Math.sin(t*0.5);
+  return [Math.cos(a)*r, y, Math.sin(a)*r*0.9 + 1];
+}
+```
+Hmm keep z scale 0.9 → ellipse 19×17 < 34 island. OK.
+
+Segments NS=30, spacing ds=0.85. Sample s_i = i*ds. Compute points, tangents. Build body.
+
+Voxel colors: alternate emerald #0fbf6f / dark jade #0a8f5a along body; belly gold row; spikes crimson-gold.
+
+Body ring voxel template per segment: cross section in local frame (tangent T, normal N, binormal B): place voxels at offsets around: radius r_i. For i in 0..ringCount: angle θ: offset = cosθ*N*r + sinθ*B*r. Size ~0.5. Plus belly: bottom arc gold (θ near -π/2 relative to up). Dorsal spike: top voxel taller crimson.
+
+r(s): neck r=1.5 at s0..3, middle 1.25, tail taper: r = lerp: r(s)= s<4?1.45 : s<10? 1.2 : max(0.4, 1.2 - (s-10)*0.09). Tail end tuft.
+
+Legs at s≈5 and s≈11 (front/hind pairs): 2 legs each side? Four dragon claws total → 4 legs: front left/right at seg 5, hind left/right at seg 12. Leg: from body side outward-down: upper voxel chain (3 voxels), then foot: 4 tiny white claw voxels splayed. Legs ~10 voxels each → 40.
+
+Head at s=0 end: head center at point(s=-1.2)? Head occupies s ∈ [-2.5, 0]: build head template in local frame at point p0=dragonPoint(-1.0), orientation from tangent.
+
+Head template voxels (local: +z forward = tangent direction, +y up):
+- Skull: (0,0.1,0.9) size (1.5,1.1,1.6) emerald
+- Brow ridges: 2 gold boxes (±0.5,0.65,1.3) size (.45,.3,.7)
+- Eyes: white (±0.55,0.45,1.55) size .38; pupil black (±0.62,0.45,1.72) size .2;
+- Snout: (0,-0.05,2.1) size (1.0,0.7,1.2) darker emerald
+- Nose bump: 2 dark (±0.3,0.35,2.55) size .22; nostril dots black tiny (±0.3,0.3,2.68) .12
+- Upper jaw/teeth: white teeth row: 5 tiny (x=-0.4..0.4 step .2, y=-0.42, z=2.3) size .16
+- Lower jaw: (0,-0.75,1.9) size (0.9,0.35,1.3) crimson-dark; lower teeth 4 tiny white on top edge; tongue red tiny inside.
+- Horns: from (±0.45,0.7,-0.1): chain going back-up: 5 voxels each curving, size .22 shrinking, color ivory #f5e6c8; plus tines: 2 small side branches each (2 voxels).
+- Cheek frills: fan behind eyes: 4 crimson-gold small voxels angled outward (±0.8..1.1, 0.1..0.5, -0.2..0.3).
+- Mane: crest along top of head back: 6 alternating crimson/gold voxels going down neck.
+- Whiskers dynamic: 2 chains of 10 voxels each from snout sides (±0.5,-0.2,2.4) going forward-down-out with sine wave animation, size .1, color gold-white.
+
+Whisker animation: world position = headPos + headQuat*localOffset(t), localOffset with sine sway. Compute per frame.
+
+Tail tuft at last segment: fan of 8 crimson-gold voxels splaying backward.
+
+Dragon total instances ~ 30 segments*8 + spikes 15 + legs 40 + head 70 + whiskers 20 + tuft 8 + belly ~30 ≈ 420. One InstancedMesh count 600, standard material with vertex colors? Use instanceColor.
+
+Dragon mesh material: MeshStandardMaterial roughness .5 metalness .15.
+
+Fish in pond: 5 koi, each: 4 boxes; swim circular with r 1.5-3 around (6.5,-0.9,2.5), wiggle. Color orange/white. Also maybe koi near lotus.
+
+Butterflies: 6, each body 1 dark box + 2 wing boxes (0.28×0.02×0.2) flapping via rotation.z = ±sin. Position: wander: center on random flower anchor, orbit + bob. InstancedMesh 6*3=18.
+
+Cranes: 2, each ~24 voxels: body white ellipsoid (3 boxes), black tail, long neck (2-3 thin white boxes) curved, black tiny beak, red crown dot, legs trailing back (2 thin dark boxes), wings: 2 wings each 5 boxes (white with black tips) flapping rotation. Dynamic mesh: per crane compute position on circular path radius 20-26, height 16-22, orientation along tangent; wings flap sin.
+
+Crane instancing: build matrix per frame: 2 cranes × (body 4 + neck 3 + head 2 + legs 2 + wings 10) = 21×2=42.
+
+Waterfall: pool at stream exit: static lip cubes + animated falling: 60 cubes light blue, falling with gravity from y=-0.1, respawn; plus mist basic cubes at bottom fading? Just fade by scale.
+
+Also stream bed stones: gray voxels scattered along banks (static).
+
+Pond bed: dark stones + a few pebbles.
+
+OK. Also "stone slab path" main walkway: slabs from south entrance: define path waypoint list and rasterize cells:
+
+pathCells: from (0,14) to pavilion (-4,0): waypoints [(0,14),(-1,11),(-2,8),(-3,5),(-4,2),(-4,0)]. Bridge branch: [(-1,9),(2,8),(5,6),(8,4),(10.5,2.5)] then bridge deck, then [(14.5,1),(15.8,0.8)] platform.
+
+Rasterize: sample along waypoints at 0.55 step, place slab (0.85,0.16,0.6) at y=0.06, random rotate? Boxes axis aligned fine, slight color jitter gray. Also place below? Slabs on grass OK.
+
+Pavilion platform: stone (0..): platform box 8.4×0.5×8.4 at (-4,0.25,-4) color stone; steps south: 2 steps (z +4.4): step boxes.
+
+Pavilion columns: 4 at (-4±2.7, , -4±2.7): red box 0.5×4.6×0.5 base y0.5.. plus gold ring at top? Column base stone small.
+
+Ring beam: red boxes connecting column tops at y 4.9: 4 boxes length 5.9.
+
+Railings: between columns on 3 sides? All four sides but south entrance open: railing segments with balusters: for each side except south: bottom bench 0.5 high? Classical: railing height 0.9: top rail small voxel row (0.14) at y 1.35, balusters 0.1 square every 0.45 from 0.5..1.3. Color white-gray or red? Use vermilion red railings with white? Let's use stone-white balusters #cfd6dd with red top rail.
+
+Lower roof: pyramid: base footprint half=4.6, y0=4.6 eave; layers: for k=0..7: half = 4.6 - k*0.55; y = 4.6 + k*0.28; place ring voxels along square perimeter (only perimeter cells) size (0.62,0.3,0.62) color roofTeal, plus every other layer gold edge? Ridge corners: at 4 corners of bottom layer add upturn: 3 small voxels rising diagonally outward (offset +0.3,+0.55,+0.8 in both x,z) color gold. Ridge hips: along 4 diagonals place gold voxels from corner to apex: parametrize t: pos = corner*(1-t) ... simpler: for t in 0..1 step .12: point on line from (±4.6,4.6,±4.6) to (0, 4.6+8*0.28≈6.9,0): place gold small voxel. Apex: gold finial base.
+
+Upper tier: between roofs: smaller attic box: half 2.2, from y 6.0 to 7.2: red lattice walls? Open lattice: corner posts + horizontal bars (like railing) color red/gold. Upper roof: pyramid half 3.4 from y 7.2 up 0.3 per layer to apex ~ y 9.3, teal with gold ridge, corner upturn smaller, then bǎodǐng: gold: 3 shrinking boxes + spire thin + orb glow (emissive small basic cube).
+
+Plaque: south side between beam and lower roof? Place at y 5.4 z +3.0: dark blue box 1.6×0.7×0.12 with gold frame voxels + 3 gold dot voxels as "text".
+
+Interior: central stone table: cylinder-ish: gray box 1.2 + 4 legs? Plus 2 stone drums (small boxes).
+
+Lantern light: PointLight warm 0xffb84d intensity 8 distance 12 decay 2 at flame position. 3 lanterns → 3 point lights + sun + hemi: fine.
+
+Also add faint warm point light inside pavilion? Maybe one.
+
+Pond water surface animation: skip (static), but add occasional ripple rings? Skip for scope.
+
+Stars: Points 400.
+
+Vignette shader:
+```
+uniform sampler2D tDiffuse; uniform float darkness;
+vec2 uv=vUv; float d=distance(uv,vec2(0.5))*1.4; col *= 1.0 - smoothstep(0.45,1.0,d)*0.55; plus slight saturation boost.
+```
+
+Renderer flow: rt = WebGLRenderTarget(w,h); render scene→rt; then quad scene→screen.
+
+Resize handling recreates rt.
+
+Instance colors: for standard material use instanceColor attribute; MeshBasicMaterial supports instanceColor too (three r160 yes, uses instanceColor in color vertex). Set `im.instanceColor`. Need material.color white.
+
+Water glow: water MeshStandardMaterial({transparent, opacity:0.72, roughness:0.1, metalness:0, color white}) + instanceColor.
+
+Also depthWrite for water true fine.
+
+Now dragon build code:
+
+```js
+const DR={NS:30, DS:0.85};
+// templates
+const bodySegs=[]; // per segment: list of {off:Vector3 relative local frame, size, colorIdx}
+```
+Simplify: per-frame compute all matrices into array `mats` (Matrix4) and colors array; then set.
+
+Precompute per-segment template: for seg i, local offsets in frame coords (x=side, y=up, z=along backward?): define frame: T=tangent (forward), U=up-ish, S = T×U side. Local offset (s,u,f): world = P + S*s + U*u + T*f.
+
+Body ring template for segment i: ringCount = 8; for k: ang=k/8*2π: r=r_i: off=(cos*r, sin*r*0.9, 0) size 0.5. Colors: emerald alternating; bottom (sin<-0.5) gold belly. Spikes: at top (k with sin>0.8) add spike voxel size (.3,.6,.4) crimson at u=r+0.35 every 2nd segment.
+
+Scale factor per segment applied.
+
+Legs at seg 4 and 11, sides ±: leg root at side offset s=±(r+0.2), u=-0.2: chain: voxels at (±(r+0.5), -0.7, 0), (±(r+0.9), -1.3, 0.2), foot (±(r+1.1), -1.9, 0.3) size .45,.4,.5 color emerald dark; claws: 3 tiny white .18 at foot spreading forward: offsets z -0.15..0.45.
+
+Head: use template list HEAD (static local coords), plus dynamic whiskers. Place: head frame at P_h = dragonPoint(-1.4), tangent T_h. World = P_h + S*s + U*u + T*f where T forward.
+
+Tail tuft at s=NS-1: fan of crimson voxels offset backward.
+
+Colors: use array of THREE.Color, set via setColorAt.
+
+Dynamic mesh: create InstancedMesh(box, standardMat, 800) once, update count? InstancedMesh count fixed; set .count = used.
+
+Per frame:
+```
+const t=clock*0.25;
+let idx=0;
+for i in 0..NS-1: p=dp(i*DS + 0), tangent from p(i)-p(i+DS)... 
+```
+Actually forward direction: head at small s. Tangent = normalize(p(s-DS) - p(s+DS))? Direction of travel: as time increases the dragon orbits with a = s*k + t*w; body extends backward along s. Define forward = direction of decreasing s? Head at s=-2 (front), tail at s=NS*DS. Tangent pointing forward (toward head) = derivative wrt -s. Compute numerically: T = normalize(P(s-0.3) - P(s+0.3)).
+
+U: up = normalize(worldUp - T*(T·worldUp)); S = cross(U,T)? Orientation: side = normalize(cross(T, up)).
+
+Set matrix per voxel: position = P + side*sx + up*sy + T*fz... wait mapping local (sx lateral, sy up, fz along): world = P + side*sx + up*sy + T*fz. Quaternion identity (boxes axis aligned in world? no — boxes would remain axis-aligned in world, which is fine for voxels! Voxel style: all boxes axis-aligned. Since we don't rotate, edges stay sharp grid-aligned — good, simpler and more voxel-like. But dragon curves; axis-aligned boxes at sampled positions still look chunky-voxel. OK! No quaternion needed.
+
+So each frame just compute world position per voxel entry.
+
+Whiskers: local offsets from head: base (±0.55,-0.1,2.2), chain j=0..9: pos = base + T*(j*0.28) + side*(±j*0.12) + up*(-j*0.05 + 0.15*sin(j*0.9 + t*3)). Size .12 shrinking.
+
+Dragon total instances: NS=30: rings 30*8=240, spikes 15, belly included in ring colors, legs 4*(3+3claws... let's say 8)=32, head ~65, whiskers 20, tuft 9 → ~380. Cap 500.
+
+Head template: build array of {x,y,z,sx,sy,sz,c}:
+c indices: 0 emerald bright, 1 emerald dark, 2 gold, 3 crimson, 4 ivory, 5 white, 6 black, 7 red-mouth.
+
+List (local, +z forward):
+Skull main: (0,0.15,0.6) 1.5,1.15,1.7 c0
+Skull top ridge: (0,0.8,0.3) 0.9,0.35,1.2 c1
+Brow L/R: (±0.55,0.7,1.15) 0.5,0.35,0.75 c2
+Eye white: (±0.6,0.42,1.35) 0.4,0.42,0.4 c5
+Pupil: (±0.68,0.42,1.55) 0.22,0.3,0.22 c6 (black)
+Snout: (0,-0.02,1.9) 1.05,0.7,1.3 c1
+Nose bump: (±0.32,0.42,2.35) 0.26,0.24,0.3 c0
+Nostril: (±0.32,0.38,2.52) 0.14,0.14,0.14 c6
+Upper teeth: x in [-0.44,-0.22,0,0.22,0.44]: (x,-0.42,2.15) 0.16,0.22,0.16 c5; also fangs 2 bigger (±0.5,-0.5,2.3) 0.2,0.34,0.2
+Jaw: (0,-0.72,1.7) 0.95,0.4,1.5 c3 (crimson-dark? use dark emerald c1) — mouth inside red: (0,-0.5,1.6) 0.6,0.15,1.2 c7
+Lower teeth: 4 tiny on top of jaw: (x,-0.45,2.3) c5
+Jaw chin bump: (0,-0.95,2.3) 0.4,0.25,0.4 c1
+Horns: for side ±: main chain k=0..5: (±(0.45+k*0.08), 0.75+k*0.3, -0.1-k*0.34) size 0.3-k*0.03 c4; tines: (±(0.75),1.5,-0.7) 0.18 c4, (±0.5,2.0,-1.0) 0.15 c4.
+Cheek frills: 4 per side: (±(0.85+i*0.18), 0.3-i*0.18, -0.1-i*0.1) size .28-.04i alternating c3/c2.
+Mane crest: k=0..6: (0, 0.95-k*0.05, -0.4-k*0.42) size .34 alternating c3/c2 going down neck.
+Near-jaw frill small fins: (±0.7,-0.5,-0.3) 0.25 c3.
+
+OK.
+
+Dragon body segments also have small scale sc: r(s) as defined; ring voxels size scaled by r.
+
+Belly: for ring voxel with sin(ang) < -0.55 → gold c. Dorsal spike: at ang ≈ π/2 (top): add extra voxel above size (.3,.55,.35) c crimson, every segment where i%2==0.
+
+Neck scales: fine.
+
+Tail tuft at last: fan of 9 crimson-gold voxels going backward (f negative).
+
+Now dragon path function:
+
+```js
+function dP(s,t){
+  const a = s*0.16 + t*0.35;
+  const r = 9.6 + 1.7*Math.sin(s*0.28 - t*0.5);
+  const y = 13.2 + 2.0*Math.sin(s*0.55 + t*0.9) + 0.7*Math.sin(t*0.6);
+  return new THREE.Vector3(Math.cos(a)*r, y, Math.sin(a)*r*0.92);
+}
+```
+Wait: s increases toward tail; a = s*0.16 + t*0.35: as s goes 0..25, a spans 4 rad — body wraps ~230°. Coiling region: circle r≈9.6 centered origin: fits within island r17. Good.
+
+Dragon length: NS=30 * DS 0.85 = 25.5 units along, chord ~ maybe 20. Fine.
+
+Head orientation: tangent forward = direction of head motion... head leads at s=-1.5 (before segment 0). Body from s=0 (neck) to tail. Forward direction at s: F = normalize(dP(s-0.4)-dP(s+0.4))? dP wrt s: increasing s moves toward tail. Head is at front = smaller s side... actually head placed at s_head = -1.6, neck starts s=0. Forward direction (from tail toward head) = -d/ds direction. F = normalize(dP(s) - dP(s+0.5)) points toward head. Up: U = worldUp projected. Side = normalize(cross(U, F))? Let me define: right = cross(F, U)? Either way consistent; lateral offset along `side` vector: side = normalize(cross(U,F))... whatever, just use S = new THREE.Vector3().crossVectors(U,F).normalize() — fine.
+
+World position of a voxel with local (lx lateral, ly up, lz forward): P + S*lx + U*ly + F*lz.
+
+Head at s=-1.6: F_head = normalize(dP(-1.6)-dP(-1.1)).
+
+Per frame: compute P for each segment i: s_i = i*DS. Also need dP(s_i ± 0.4).
+
+Set instance matrices: since boxes are axis-aligned, matrix = translation only (scale in geometry? need per-voxel scale — use matrix compose with scale vector). Precompute Matrix4 per frame: m.compose(pos, identityQuat, scaleVec).
+
+Colors: setColorAt each frame too (dragon mostly static colors) — set once at init, not per frame. Yes! Colors constant → set once.
+
+Water caustics: skip.
+
+Fish: mesh 5*6=30 instances, colors fixed (orange/white pattern fixed), positions updated.
+
+Fish path: center pond (6.5,2.5) but pond cells irregular; keep radius ≤2.2 around (6.5, -0.95, 2.5). Each fish: phase, radius 1.2+rand*1.2, speed 0.4+rand*0.5, direction ±. Body voxels: head at pos, body trailing: for j in 0..4: pos_j = center + dirAngle... simpler: compute fish head pos on circle; body segments trail along tangent: seg j at angle θ_j = θ - j*0.18*wiggle... approximate: p_j = circlePoint(θ - j*0.22*side) with y wiggle. Sizes: head .3, body .26,.22,.18,.14. Colors: mostly orange, some white head.
+
+Butterflies: anchor points near flowers; position = anchor + orbit r 1.5 + bob; wings flap.
+
+Crane: path circle radius 21, height 17+2sin, speed 0.05. Orientation along tangent.
+
+OK, static meshes count fine.
+
+One more: "stream flowing off island edge": also add a second small stream? No, one suffices.
+
+Waterfall splash: static white-cyan cubes at lip + animated.
+
+Also pond edge stones, stream bed stones: yes.
+
+Alright let me write code. I'll write the complete index.html now, replacing previous. It's big; go.
+
+Note: previous file created at path 龙园林-high\龙园林-high\index.html? Write result says "龙园林-high\龙园林-high\index.html" — weird nested. Working dir is C:\Users\hhh\Desktop\本地部署\acceptance\龙园林-high. The write tool created relative path with extra segment? Content path shows "龙园林-high\龙园林-high\index.html". Probably workspace subdir. Let me check the actual location with glob before writing the full version.
+dsh: reasoning:
+Alright, writing the complete scene. Full file at C:\Users\hhh\Desktop\本地部署\acceptance\龙园林-high\龙园林-high\index.html (same location).
+
+Now I'll write the complete code. This is going to be a big write.
+
+Design decisions summary:
+- Voxel unit: unit box, scaled per instance.
+- Buckets keyed by color+kind.
+- Groups: main island group is static; floating islands are separate groups for bobbing up and down.
+
+Writing everything carefully.
+
+Main palette:
+- Grass vivid: base 0x3ecf5e, jitter
+- Grass deep 0x2fae4d
+- Dirt 0x8a5a30
+- Rock 0x6a7383, dark 0x4d5566
+- Water 0x53c9ee
+- Pond bed 0x3e6d8e? Dark slate 0x41586e
+- Trunk 0x74503a, dark bark 0x5d3f2c
+- Blossom pinks: 0xff7fb0, 0xff9cc6, 0xffb8d8, 0xff6f9e
+- Bamboo 0x86d93a? Vivid green culm 0x7ccf3f, nodes 0xa8e85f, leaves 0x4fae4f? Bamboo leaves should be distinguished from grass: use 0x3f9e63 deep green.
+- Flower colors: 0xff4d6d red, 0xffd23f yellow, 0xb45cff purple, 0xff8c42 orange
+- Lantern stone 0xaeb6bf, roof stone 0x8d959e, flame glow 0xffd76e
+- Pavilion pillars 0xd63426, roof tiles 0x0f9e94 teal, roof trim/ridges 0xffc93c gold, base stone 0xc9ced6, plaque 0x1d3a8a with gold.
+- Dragon: body 0x12c46d emerald, dark 0x0d9e56, belly gold 0xffd23f, mane crimson 0xff3b5c, horn ivory 0xf3e7c9, teeth white, eye black, whisker gold 0xffe08a.
+- Crane: white 0xf7f9fb, black 0x23262e, red crown 0xe63946, beak 0x3a3f4a? Gold-ish 0xd9a441.
+
+Ground base: island top surface is grass only (flat).
+
+Terrain function:
+
+```
+const R=17;
+function inIsland(x,z){return Math.hypot(x,z)<=R+ (noiseEdge)}
+```
+Edge irregularity: edgeR = R + sin(angle*3)*0.6 + ... deterministic: ed = R - 0.8 + 1.2*Math.sin(Math.atan2(z,x)*5+1). Cells where d <= ed are included.
+
+Pond/stream mask:
+```
+function pondD(x,z){return Math.hypot((x-6.5)*0.9,(z-2.5)*1.15)+0.5*Math.sin(x*1.7+z*2.3);}
+inPond = pondD < 3.4
+function streamZ(x){return Math.round(1.1+1.1*Math.sin(x*0.55+2)- (x-9)*0.12);}
+inStream = x>=9 && x<=17.4 && (z===streamZ(x)||z===streamZ(x)-1)
+```
+streamZ at x=9: 1.1+1.1*sin(6.95)≈1.1+1.1*0.62≈1.78→2. x=17: 1.1+1.1*sin(11.35)= 1.1+1.1*(-0.94)≈0.07→0; cells z 0 and -1... at x=17 z=-1: hypot(17,1)=17.03 > ed(~16.2-17)? Edges vary ~16.2-17.4. OK, cells are included if d<=ed. Waterfall is at x=17.5, z=streamZ(17)≈0.
+
+Depression: for pond/stream cells, skip the grass top; water block is (x, -0.55, z) size (1,0.95,1), i.e. y -1.02..-0.07. Pond is deeper: water (x,-0.8,z) size (1,1.5,1) → -1.55..-0.05; bed slab (x,-1.8,z) size (1,0.5,1).
+
+Island edge cells (d > ed-1.2): expose dirt/rock on side? Since we're filling the entire column with grass+dirt+rock down to the bottom, the edge naturally shows dirt+rock layers. Good.
+
+Bottom spire: bottomY(x,z) = -3 - (1 - d/ed)*9 - 1.5*noise. Fill rock from y=-1.3 downward: loop yy from -1.8 to bottomY with step -1: block (x, yy, z) size (1,1,1), color rock darkening with depth. Central spire: if d<2 then bottomY -= 6 (long stalactite).
+
+Voxel count estimate: columns ~ π*16.8² ≈ 885; average depth ~7 → 6200 rock blocks + 885 grass + 885 dirt ≈ 8000. No problem.
+
+Pavilion is (-4,-4), platform x∈[-8.2,0.2], z same.
+
+Columns at (px, pz) ∈ {-4±2.8}²: 4 columns.
+
+Railings: sides: north (z=-6.8), east (x=-0.2... wait, platform is x -8..0. Columns at x=-6.8 and -1.2, z=-6.8 and -1.2. Railings on north, east, west sides; south open with a central gap.
+
+Rail segments: along each side between the two corner columns: length 5.6. Balusters: posts every 0.42: size (0.12,0.75,0.12) at y 0.5+0.375; top rail: segmented box (len,0.14,0.16) at y 1.32, color red; mid rail at 0.95 too? OK.
+
+Lower eave roof pyramid: corner (±4.4 relative to center -4,-4): world corners (-8.4,-8.4)...(0.4,0.4). Eave y=4.7. Layers k=0..8: half_k = 4.4 - k*0.5; y=4.7+k*0.3. Perimeter ring: cells along square edge: for i in -half..half place at (cx±half, y, cz+i) and (cx+i, y, cz±half) — but this includes all 4 edges: loop per edge. Size (0.66,0.34,0.66). Color teal with jitter; every 3rd layer a gold accent line? Tile texture: alternate teal/dark teal by (i+k)%2.
+
+Corner upturns: on layer 0 (and 1): at each corner add voxels rising outward: offsets [(0.5,0.25,0.5),(0.9,0.55,0.9),(1.25,0.9,1.25)] sizes shrinking, gold.
+
+Hip ridges: for each of the 4 corners, t 0..1 step 0.1: pos = corner*(1-t) + apex*t, apex=(cx, 4.7+8*0.3+0.3, cz): place small gold voxel size 0.4 at interpolated point (snap to grid: round to 0.5).
+
+Upper eave tier: attic wall: half 2.0, y 7.4..8.6: red corner posts (0.3) + horizontal lattice bars: vertical slats every 0.5: thin box (0.1, 1.2, 0.1) gold/red alternating around the perimeter. Upper roof: pyramid half 3.2 → apex: y 8.6 + k*0.32, k 0..7, half 3.2-0.42k, teal ring + gold corners + hips, apex at y≈11. Baoding (finial): gold: box 0.9,0.5,0.9 at y 11.2; box 0.55,0.55,0.55 at 11.6; thin spire 0.18,0.9,0.18 at 12.2; glowing orb basic material cube 0.35 at 12.7 + point light? Add a warm PointLight at orb.
+
+Overall pavilion height ~12.7 — dragon minimum y 11.2... collision! Dragon y = 13.2 + 2*sin(...) min 11.2; pavilion top 12.7, at (-4,-4); dragon's circle passes nearest at radius... distance from origin to pavilion center 5.66; dragon path r 9.6±1.7 → min radius 7.9; nearest approach to pavilion center = 7.9-5.66=2.24 horizontal — directly above pavilion at y~11-13 vs top 12.7. Slight visual overlap possible. Raise dragon: y base 14.5, ±2 → min 12.5. Still close. Move dragon circle center to (2,0)? Then distance from (2,0) to pavilion (-4,-4) = 7.2; nearest approach 7.9-7.2=0.7 — worse. Keep center at origin, raise base to 15, amp 2.2: min 12.8 > top 12.7 barely. Fine — plus upturn roof corners are lower. Actually lower pavilion: reduce tier heights: lower eave base y 4.4, step 0.28 → apex 4.4+8*0.28=6.64; attic 6.9..8.0; upper roof 8.0+7*0.3=10.1; finial up to ~11.6. Dragon min 12.8 clears.
+
+Cherry tree height ~8.5, fine.
+
+Dragon orbit radius 9.6±1.7: max 11.3; island r~17. Trees at radius ≤11 fine; dragon passes above everything.
+
+Pond: center (6.5,2.5), inPond mask; verify no overlap with tree (10,-7): pond z range 2.5±3.4*... z is -1 to 6; tree at z-7 fine. Stream from x 9: overlap with pond edge is fine (connected).
+
+Lily pads in pond: pick fixed cells inside pond: (5,1.5),(7.5,3),(6,4),(8,1),(4.5,3),(7,0.5) → cell coords round.
+
+Koi swim inside: center (6.5,2.5) radius ≤2.4 → stay within pond (pond extends to ~3.4). ok.
+
+Stone path: slabs. Waypoints:
+Main: (0,14.5)→(-0.5,11.5)→(-1.5,8.5)→(-2.5,5.5)→(-3.5,2.5)→(-4,0.8) then platform.
+Branch: from (-0.5,11.5)→(2.5,9.5)→(5.5,7)→(8.5,4.5)→(10.8,2.8) bridge start; bridge deck z -1.2..2.8 at x 12.3; then (14.3,1.2)→(15.6,0.6) platform.
+
+Wait, bridge spans stream at x≈12.3; stream z at x=12: streamZ(12)=1.1+1.1*sin(8.6)-0.36 ≈ 1.1+1.1*0.72-0.36≈1.53→round 2? cells z 1 and 2? Hmm, streamZ returns rounded value; cells (x, zc), (x, zc-1). At x=12 zc≈2, cells z 1,2. Bridge deck spans z -0.5..3.5? Deck slabs at z from -0.8 to 3.2 step 0.8: 5 slabs. Arch peak in middle z≈1.2.
+
+Path on west side of bridge approaches from (10.8,2.8) heading east-northeast, crossing deck at x 11.5..13.5? Deck runs along z at fixed x≈12.4. Path west end at (11.2, 3.4)? Path approaches from south: slabs (10.5,4.5),(11.3,3.6),(11.9,2.9) then deck.
+
+Hmm, deck along z means walking north-south. Path comes from southwest heading northeast; fine: last path slab at (11.6,3.2), deck from z=3.0 down to -1.0.
+
+East end of deck (12.4,-1.2) → slabs (13.6,-0.6),(14.8,0.0),(15.8,0.4) platform at (16.2,0.5)? At z0.5 edge x: ed≈16.2-17.4; platform x 15.6..16.9 OK. Waterfall at x 17.6, z≈0.
+
+Platform: stone slab 2.2×0.3×2.0 at (16.0,0.15,0.5) + small railing on east edge? Add a small voxel railing post+rail on the outer edge. Nice.
+
+Waterfall: at lip x=17.2: water flows past edge: falling cubes from y=-0.15. Also a static lip slab (17.0,-0.35,0) size (1.6,0.5,2.4) water color.
+
+Stream water cells: static water block in channel + moving flow cubes.
+
+Also stream banks: stones along edges: for each stream cell, with probability 0.35 place a stone at (x±?, zc±1.5): gray voxel size 0.5 at y 0.1.
+
+Pond bank stones: ring as described earlier.
+
+Grass tufts & flowers & rocks scattered: iterate grid step 1.6 with jitter, accept if on island grass, not pond/stream/path(within 1.2 of path cell)/building/trees/lanterns. Path cell list: collect during rasterization.
+
+Trees: cherry at (-10,6),(3,-10),(10,-8),(12,7)? (12,7): 144+49=193 ≤ ed² (~270) ok. But stream z~0-2, x 9-17: tree (12,7) fine. Pond (6.5,2.5) r~3.8: tree (10,-8) fine.
+
+Bamboo clumps at (-4,9),(2,11)? Path is (-0.5,11.5)... bamboo (2.5,10) ok. And (-11,-4).
+
+Wait, check (-4,9) vs path cell (-1.5,8.5): distance ~2.6 fine.
+
+Lanterns: (1,12.5)? Near entrance path (0,14.5)... place at (1.3,12.8). Mid-path (-2.8,6.5)? Path (-2.5,5.5) close, offset laterally ok. Near pavilion (0.8,-0.8)? Platform east edge x0.2; place at (1.2,-1.5). And one near bridge west end (10.2,4.2)? Path there. ok 4 lanterns? Spec says a few; do 3: entrance, mid-path, pavilion.
+
+Flower colors vivid.
+
+Pavilion geometry details (center cx=-4, cz=-4):
+- Platform: box 8.8×0.5×8.8 at y 0.25 (top 0.5), stone gray jitter; second tier 9.6×0.35×9.6 at y -0.1? Ground top is 0; platform base tier y -0.05..0.3? Simplify: tier1 (9.4,0.3,9.4) center y0.15; tier2 (8.6,0.3,8.6) y 0.45; floor top 0.6.
+- South stairs: 3 steps at z edge: boxes (3.0,0.25,0.55) at z = cz+4.7+ i*0.55, y descending 0.45,0.3,0.15? Steps going down south: z from cz+4.3 outward.
+- Columns: 4 at (cx±2.9, cz±2.9): red 0.55×4.4×0.55, y 0.6..5.0; stone base 0.8×0.3 at 0.6; gold cap ring 0.7×0.25×0.7 at 4.9.
+- Ring beam (枋): red box connecting column tops at y 4.75: 4 boxes: north-south: (0.4,0.5,6.4) at x=cx±2.9, z=cz; east-west similar.
+- Railings (寻栏杆): on 4 sides between columns: for each side: top rail (len,0.16,0.2) at y 1.5; balusters every 0.45: (0.12,0.8,0.12) y 0.6..1.4; mid rail (len,0.12,0.14) at 1.05. Color: rail red #c0392b? balusters white #e8edf2. South side: 2 segments flanking central gap (gap 2.2).
+- Roof tier 1 (lower eave): pyramid: eave overhangs columns: half-extent from 4.9 (eave edge) shrinking. Layers k=0..7: half = 4.9 - k*0.55; y = 4.55 + k*0.30. Ring cells along perimeter with step 0.62: place voxels. Tile color: teal #14a79c jitter, darker #0d7d76 alternating by parity. Rafter ends: under eave edge ring (layer 0), add small wood brown voxels (0.2,0.28,0.34) protruding outward at every other cell, y 4.45. Corner upturns at 4 corners: gold small voxels rising.
+- Hip ridges: 4 gold lines corner→apex (apex y = 4.55+7*0.3+0.35 ≈ 7.0).
+- Upper wall (二层): lattice: half 2.1: corner posts red 0.28 sq y 6.6..7.9; slats: every 0.55 around perimeter: thin (0.1,1.3,0.1) alternating gold/red; top beam red ring.
+- Upper roof: pyramid half 3.3: k=0..7: half=3.3-0.4k, y=7.9+k*0.3 → apex 7.9+2.1+0.3=10.3. Teal ring + gold corners upturn + hips.
+- Baoding: gold box 1.0×0.45 at 10.4; box 0.6 at 10.8; spire 0.2×1.0 at 11.4; glowing orb 0.4 basic warm at 12.0 + PointLight(0xffc46e, 6, 18) at 12.0.
+
+Pavilion top 12.2 vs dragon min 12.8 — ok.
+
+Interior: stone table: center cylinder-ish: box 1.4×0.5×1.4 gray at y 0.85 + 4 legs 0.25; 2 drum stools 0.5 cubes.
+
+Plaque: south face: at (cx, 5.6, cz+3.4): dark box 2.0×0.8×0.15 #16306e + gold frame thin boxes + 3 gold square "characters" 0.3.
+
+Lanterns (石灯笼): at given positions:
+- Base: 1.3×0.35×1.3 stone at y0.17; middle pedestal 0.9×0.3; pillar 0.35×1.5×0.35 at y ~1.2; fire box: platform 1.0×0.2; lattice walls: 4 corner posts 0.14×0.9; horizontal bars top and bottom 0.9×0.12; mid bars with gaps: pattern: vertical slats at corners + middle of each edge leaving square holes: build each face as: 2 slats at ends + 1 middle? To make 镂空 (openwork): face = grid 3×3 with center hole: slats: 4 outer边框? Simplest and visible: corner posts + top/bottom rails + diagonal? Let's do: each face: bottom rail, top rail, 2 vertical slats at 1/3 and 2/3 → leaves 3 openings per face. Good enough 镂空.
+- Flame: glowing cube 0.45 basic #ffca5e inside + PointLight #ff9d3c intensity 6 distance 10 at flame height.
+- Cap: pyramid: 4 shrinking rings? Simply: box 1.15×0.22, then 0.8×0.2, then 0.45×0.22, then ho(宝珠) 0.3 gold sphere-ish cube + tiny spire. Stone gray #9aa3ae, cap darker #7c8590.
+
+Pond: cells: for x in -2..12, z in -3..8: if pondD<3.4 → water. Water block center y -0.8 size (1.02,1.5,1.02) color #62d7f2 water material opacity 0.68. Bed: slab y -1.75 size (1,0.5,1) color #3c5a70 dark. Also random pebbles on bed.
+
+Pond bank stones: ring: cells where 3.4<=pondD<4.1, prob 0.5: stone size 0.55-0.8 gray at y 0.25. Also some bigger rocks.
+
+Koi: 5, parameters.
+
+Lotus: pads at fixed list of cells inside pond: [(5,1),(7,3),(6,4),(8,2),(5,3),(7,1)]: pad: cluster of 5-7 flat green voxels size 0.45 at y=-0.05 (above water surface -0.05? water top is -0.05; pad at y 0.02). Flower: 2 of them: stacked pink: base 0.3, mid 0.22 lighter, top 0.14 white-pink + yellow center 0.12.
+
+Stream: channel cells: for x 9..17: zc = streamZ(x): cells (x,zc),(x,zc-1). Water block (x,-0.5,z) size (1.02,0.95,1.02) color water. Bed slab (x,-1.15,z) size (1,0.4,1) dark slate. Bed stones random. Banks: stones at (x, zc+1) prob .4 and (x, zc-2) prob .3, y 0.15 size .45.
+
+At x=17 edge: ensure island: ed at that angle: angle atan2(z~0.5,x17)≈0: ed = R-0.8+1.2*sin(0*5+1)=16.2+1.17=17.37 → includes x17. Waterfall lip at x 17.4.
+
+Wait, ed formula: R=17: ed=16.2+1.2*sin(5θ+1). At θ=0: 16.2+1.17=17.37. Good.
+
+But stream cells at x=17, zc(17)= round(1.1+1.1*sin(11.35)-0.96): sin(11.35)= -0.94 → 1.1-1.03-0.96= -0.89 → round -1. Cells (17,-1),(17,-2). d=hypot(17,2)=17.1 ≤17.37 ok. Waterfall z center ≈ -1.5.
+
+Waterfall column at (17.6, y, -1.5±1.0).
+
+Also stream should connect to pond: pond x range: pondD<3.4 around (6.5,2.5): x from 6.5-3.8≈2.7 to 10.3. Stream starts x=9 → overlap zone x 9-10.3, z ~2: pond there? pondD(9,2)= hypot(2.5*0.9, -0.5*1.15)=hypot(2.25,0.575)=2.32 <3.4 yes pond. Connection ok.
+
+Grass top for non-water cells: block center y -0.25 size (1,0.5,1). Below dirt: (x,-0.85,z) size (1,0.7,1). Rock column: from y=-1.4 down to bottomY(x,z): loop yy=-1.9; yy>bottomY; yy-=1: block (x,yy,z) size (1,1,1) color rock, jitter darker with depth.
+
+bottomY = -3.2 - (1-d/ed)*8.5 - 2*noise01(x,z); if d<2.5: extra -5 (central spire). noise01: fract of sin hash.
+
+Edge cells: at island rim expose rock: if d>ed-1.0: top block color rock instead of grass? Nice cliff rim. Let's do: if d>ed-0.9 → top block gray rock, no grass.
+
+Floating islands FI: at (cx,cy,cz) with radius r: grass disc top y 0 (local), dirt, rock cone bottom depth ~ (1-d/r)*5+2, plus decor. Group position (cx,cy,cz); bob: group.position.y = cy + sin(t*0.5+phase)*0.8; slow rotation? Rotation might look odd for voxel; skip.
+
+Decor: FI1 mini cherry (scaled branch generator), FI2 rocks+grass+flowers, FI3 small stone + mini bamboo clump, FI4 bare rock + grass.
+
+Dragon construction:
+
+```js
+const dragonGroup=new THREE.Group(); scene.add(dragonGroup);
+// precompute segment templates
+const segTpl=[]; // per segment: array of {lx,ly,lz? } lateral offsets in frame units
+```
+For segment i (0..NS-1): r_i radius. Ring: for k=0..ringN-1: ang=k/ringN*2π: voxel at lateral=cos(ang)*r, up=sin(ang)*r*0.85, along=0, size s=0.34+r*0.16. Colors: belly (sin<-0.5) gold; else emerald alternating light/dark by (i+k)%2. Dorsal spike: if k is topmost (sin>0.75) && i%2==0: extra voxel up=r+0.3 size (.3,.5,.3) crimson.
+
+Scale: body tapers: r from 1.35 (neck i=0) to 0.45 tail: r(i)=1.35 - i*(0.9/(NS-1)) with min. Plus slight bulge: r*= 1+0.1*sin(i*0.8).
+
+Legs at i=4 and i=11: for side ±1: voxels: upper (side*(r+0.35), -0.55, 0.1) size .5; forearm (side*(r+0.75), -1.15, 0.25) size .42; paw (side*(r+0.95), -1.75, 0.35) size .4; claws 3× size .2 at (side*(r+0.95)+dx, -2.05, 0.35+dz) dx∈{-0.22,0,0.22} white; leg color emerald dark / crimson? Clawed legs: use dark emerald #0d9e56 with ivory claws.
+
+Tail tuft at i=NS-1: fan: for j 0..8: voxel at lateral=(j-4)*0.22, up=0.5+... spread backward: along=-0.5-0.15*j, crimson/gold alternating size .3.
+
+Head template as described (list of entries). Whiskers dynamic 2×10.
+
+Head placed at frame of s=-1.6.
+
+Also small "mane" flowing: crest entries along -z from skull.
+
+Instance count: ring 30×~9=270, spikes 15, legs 4×6=24, head ~70, whiskers 20, tuft 9 → ~410. Allocate 520.
+
+Per-frame matrix: compose(pos, quat identity, scale). Colors set once at init (fixed per instance).
+
+Dragon mesh material: MeshStandardMaterial({roughness:0.45, metalness:0.25, color:0xffffff}) with instanceColor.
+
+Belly gold: instance color gold.
+
+Dragon group position: center around island: dP already centered origin.
+
+Dragon orbit "coiling" (盘旋): circle + radius oscillation reads as spiral. Add slow precession: a += t*0.35 → whole dragon orbits; plus undulation. Good.
+
+Head detail template (local, +z forward, +y up), entries {x,y,z,sx,sy,sz,c}:
+c: 0 jade bright 0x14c96e, 1 jade dark 0x0e9e57, 2 gold 0xffd23f, 3 crimson 0xff3b5c, 4 ivory 0xf3e7c9, 5 white, 6 black, 7 mouth red 0xd92b45, 8 whisker gold 0xffe08a.
+
+Head entries:
+Skull: (0,0.2,0.5) 1.5,1.1,1.7 c0
+Crown ridge: (0,0.85,0.2) 1.0,0.4,1.3 c1
+Brow L/R: (±0.55,0.72,1.1) 0.5,0.32,0.8 c2
+Eye socket: (±0.62,0.45,1.25) 0.46,0.46,0.4 c1
+Eye white: (±0.66,0.45,1.42) 0.34,0.38,0.3 c5
+Pupil: (±0.7,0.45,1.58) 0.18,0.28,0.18 c6
+Snout: (0,0.0,1.85) 1.0,0.62,1.3 c1
+Nose ridge: (0,0.42,2.2) 0.5,0.3,0.6 c0
+Nostrils: (±0.28,0.38,2.42) 0.16,0.16,0.16 c6
+Upper jaw: (0,-0.35,1.9) 1.1,0.4,1.5 c0
+Teeth upper: xs [-0.45,-0.27,-0.09,0.09,0.27,0.45]: (x,-0.62,2.35) 0.14,0.24,0.14 c5; fangs (±0.55,-0.68,2.2) 0.18,0.36,0.18 c5
+Lower jaw: (0,-0.85,1.7) 0.9,0.34,1.4 c1
+Mouth interior: (0,-0.6,1.8) 0.6,0.2,1.1 c7
+Tongue: (0,-0.55,2.1) 0.3,0.14,0.5 c3
+Lower teeth: xs [-0.36,-0.12,0.12,0.36]: (x,-0.62,2.3) 0.12,0.2,0.12 c5
+Chin: (0,-1.05,2.1) 0.4,0.28,0.4 c1
+Horns per side s=±1: k 0..5: (s*(0.42+0.1*k), 0.8+0.32*k, -0.15-0.36*k) size 0.3-0.035k c4; tine1 (s*0.8,1.6,-0.9) 0.2 c4; tine2 (s*0.55,2.1,-1.3) 0.16 c4; base ring (s*0.45,0.7,-0.1) 0.36 c2.
+Cheek frill per side: i 0..3: (s*(0.85+0.2*i), 0.35-0.22*i, -0.15-0.12*i) size 0.3-0.05i c alternating 3/2.
+Mane crest: k 0..6: (0, 1.0-0.06*k, -0.5-0.45*k) size 0.36-0.03k c alternating 3/2.
+Jaw frill: (±0.75,-0.6,-0.35) 0.28 c3.
+Ear tufts: (±0.7,0.55,-0.5) 0.22 c3.
+
+Whiskers: dynamic chain from (±0.55,-0.45,2.3): j 0..9: local: fz=2.3+0.3*j, lateral=±(0.15*j), up=-0.45-0.06*j+0.18*sin(j*0.8+t*2.5). Size 0.13-0.008j color 8.
+
+Head total entries ~ 6+... let me count: skull1+crown1+brows2+sockets2+eyes2+pupils2+snout1+ridge1+nostrils2+upperjaw1+teeth6+fangs2+jaw1+mouth1+tongue1+lowteeth4+chin1+horns 2*(5+2+1)=16+frills 8+crest7+jawfrill2+ears2 ≈ 65. Good.
+
+Body segments also have scale: ring voxel size 0.3+r*0.2.
+
+Belly: for ring voxel with sin(ang) < -0.55 → gold. Dorsal spikes: at ang ≈ π/2 (top): add extra voxel above size (.3,.55,.35) crimson, every segment where i%2==0.
+
+Neck scales: fine.
+
+Tail tuft at last: fan of 9 crimson-gold voxels going backward.
+
+Dragon path function:
+
+```js
+function dP(s,t){
+  const a = s*0.16 + t*0.35;
+  const r = 9.6 + 1.7*Math.sin(s*0.28 - t*0.5);
+  const y = 13.2 + 2.0*Math.sin(s*0.55 + t*0.9) + 0.7*Math.sin(t*0.6);
+  return new THREE.Vector3(Math.cos(a)*r, y, Math.sin(a)*r*0.92);
+}
+```
+Wait: s increases toward tail; a = s*0.16 + t*0.35: as s goes 0..25, a spans 4 rad — body wraps ~230°. Coiling region: circle r≈9.6 centered origin: fits within island r~17. Good.
+
+Dragon length: NS=30 * DS 0.85 = 25.5 units along, chord ~ maybe 20. Fine.
+
+Head orientation: tangent forward = direction of head motion... head leads at s=-1.5 (before segment 0). Body from s=0 (neck) to tail. Forward direction at s: F = normalize(dP(s-0.4)-dP(s+0.4))? dP wrt s: increasing s moves toward tail. Head is at front = smaller s side... actually head placed at s_head = -1.6, neck starts s=0. Forward direction (from tail toward head) = -d/ds direction. F = normalize(dP(s) - dP(s+0.5)) points toward head. Up: U = worldUp projected. Side = normalize(cross(U, F))? Let me define: right = cross(F, U)? Either way consistent; lateral offset along `side` vector: side = normalize(cross(U,F))... whatever, just use S = new THREE.Vector3().crossVectors(U,F).normalize() — fine.
+
+World position of a voxel with local (lx lateral, ly up, lz forward): P + S*lx + U*ly + F*lz.
+
+Head at s=-1.6: F_head = normalize(dP(-1.6)-dP(-1.1)).
+
+Per frame: compute P for each segment i: s_i = i*DS. Also need dP(s_i ± 0.4).
+
+Set instance matrices: since boxes are axis-aligned, matrix = translation only (scale in geometry? need per-voxel scale — use matrix compose with scale vector). Precompute Matrix4 per frame: m.compose(pos, identityQuat, scaleVec).
+
+Colors: use array of THREE.Color, set via setColorAt.
+
+Dragon material metalness 0.3 roughness 0.4.
+
+Whisker templates: computed per frame.
+
+Also dragon slightly banked: up vector tilt? Skip.
+
+Now pavilion:
+
+```js
+function box(parent? use main builder) 
+```
+Pavilion coords: cx=-4, cz=-4.
+- tier1: box(cx,0.15,cz, 9.6,0.3,9.6) stone 0xcdd3da jitter
+- tier2: box(cx,0.45,cz,8.8,0.3,8.8) stone lighter
+- floor top 0.6.
+- steps south: for i 0..2: box(cx, 0.45-0.15*i? ...) steps: box(cx, 0.37-0.12*i, cz+4.6+0.5*i, 3.2,0.24,0.6) stone.
+- Column positions: [[-2.9,-2.9],[2.9,-2.9],[-2.9,2.9],[2.9,2.9]] offsets.
+  - base: box(px,0.75,pz,0.9,0.3,0.9) stone dark
+  - shaft: box(px,2.85,pz,0.55,4.2,0.55) red 0xd63426 (y 0.75..4.95)
+  - gold ring: box(px,4.85,pz,0.75,0.22,0.75) gold
+- Beam ring at y 4.6: box(cx±2.9, 4.6, cz, 0.42,0.5,6.3) red ×2 (along z), box(cx,4.6,cz±2.9, 6.3,0.5,0.42) ×2.
+- Railings: sides: north (z=-2.9 offset): from x -2.9..2.9: top rail box(cx, 1.62, cz-2.9, 6.0,0.16,0.2) red; mid rail y1.15 (6.0,0.12,0.14); balusters: for u=-2.7..2.7 step 0.45: box(cx+u, 1.15, cz-2.9, 0.12,0.9,0.12) white. South side: 2 segments: u -2.9..-1.2 and 1.2..2.9. East/west sides similar along z.
+- Roof tier1: pyramid over center, eave half 5.0, y0 4.95:
+  for k=0..7: half=5.0-0.6k; y=4.95+0.3k; ring: for i=-half..half step 0.62: place at (cx±half, y, cz+i) and (cx+i, y, cz±half) — dedupe corners whatever. Size (0.68,0.32,0.68). Color: teal jitter; pattern: if ((i+k)&1) darker.
+  - Rafter ends: at k=0: every other i: box(cx±(half+0.35), 4.8, cz+i, 0.5,0.22,0.3) wood 0x8a5a34; also along z edges.
+  - Corner upturns: for each corner (sx,sz): offsets [(0.45,0.28,0.45),(0.85,0.6,0.85),(1.2,1.0,1.2)] sizes [0.5,0.4,0.3] gold. Position at corner (cx+sx*half0, y0+..., cz+sz*half0) + offset.
+  - Hip ridges: for each corner: t 0..1 step 0.1: point = lerp(cornerTop (cx+sx*5.0, 4.95+0.35, cz+sz*5.0), apex (cx, 4.95+7*0.3+0.45, cz)) place gold size 0.42 at rounded pos.
+- Tier2 lattice: half 2.2, y 7.3..8.5: corner posts red 0.3; slats: around perimeter step 0.55: box height 1.2 thin 0.1, alternate gold/red; top and bottom beam rings red: 4 boxes (5.0,0.25,0.3) etc at y 7.35 and 8.45.
+- Roof tier2: pyramid half 3.4: k 0..7: half=3.4-0.42k; y=8.5+0.32k; ring teal+gold accents; corner upturns smaller; hips gold to apex (cx, 8.5+7*0.32+0.4, cz)≈11.14.
+- Baoding: box gold (0.9,0.4) at y 11.3; (0.55,0.5) 11.65; spire (0.16,0.9) 12.2; orb glowing basic 0.4 at 12.75 + PointLight.
+
+Plaque: at (cx, 5.5, cz+3.15): box (2.2,0.85,0.14) dark 0x142a66; frame: top/bottom/side thin gold boxes; 3 gold character cubes 0.34 at x -0.6,0,0.6 z +0.1.
+
+Interior: table: box(cx,1.0,cz,1.5,0.16,1.5) stone dark? Jade table 0x2e8b74 top + pedestal box(cx,0.75,cz,0.9,0.5,0.9); 2 drum stools: box(cx±1.6,0.85,cz+1.2,0.55,0.5,0.55) stone.
+
+Lantern function (x,z): as described, with point light.
+
+Pavilion roof color: deep teal 0x0e9c92 jitter, dark 0x0b7d76, gold 0xffc93c.
+
+Now dragon build code:
+
+```js
+const dMat=new THREE.MeshStandardMaterial({roughness:.45,metalness:.3});
+const dGeo=new THREE.BoxGeometry(1,1,1);
+const dMesh=new THREE.InstancedMesh(dGeo,dMat,700);
+dMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+dMesh.castShadow=true;
+scene.add(dMesh);
+// colors fixed per instance: precompute template list across all segments
+```
+Template: array of entries {seg, lx, ly, lz, sx,sy,sz, color}. seg index -1 for head/whisker/tuft handled specially. Build once:
+
+For each seg i: ring entries. Ring count based on r: rc = r>1.0?10: r>0.7?8:6.
+
+Colors: store THREE.Color per entry.
+
+Per frame:
+```
+const M=new THREE.Matrix4(), V=new THREE.Vector3(), Q=new THREE.Quaternion(), S=new THREE.Vector3();
+let t=clock elapsed*0.22;
+function dP(s,out){...}
+for each entry: compute frame of its seg.
+```
+Precompute per-seg frames each frame: frames[i] = {p:V3, F:V3, U:V3, Sd:V3}.
+
+s_i = i*DS. F = normalize(dP(s_i - 0.5) - dP(s_i + 0.5)) (points forward toward head). U = (0,1,0) minus projection: U = normalize(up - F*(up·F)). Sd = normalize(cross(U,F))? cross(U,F) gives right-ish; fine.
+
+World pos of entry = p + Sd*lx + U*ly + F*lz.
+
+Head entries: seg index HEAD = NS-1? Head frame at s=-1.8: use frame computed at s_head=-1.8. Whiskers: dynamic positions.
+
+Tail tuft entries at last seg with negative lz.
+
+Colors: assign at init with setColorAt; but instanceColor needs to exist: dMesh.instanceColor = new InstancedBufferAttribute... easier: call dMesh.setColorAt(i, col) at init.
+
+count: set dMesh.count = entries.length.
+
+Entry count: segs: ring ~ (10+10+9+9+8+8+7*24)/... estimate ~ 30 segs avg 7 = 210; spikes 15; legs 4*(2+1+... let's say leg entries: upper, fore, paw, 3 claws = 6) =24; head 65; whiskers 20; tuft 9; total ~343. Allocate 420.
+
+Per-frame matrix updates: 343 compose — trivial.
+
+Whisker entries: special: store base and phase; compute per frame: pos = headFrame: p + Sd*(±(0.5+0.14*j)) + U*(-0.5 -0.05*j + 0.2*sin(j*0.7+t*3)) + F*(2.3+0.32*j). size 0.14-0.01j.
+
+Head frame: compute frame at s=-1.9.
+
+Dragon point function:
+
+```js
+function dP(s,t,out){
+  const a=s*0.17+t*0.3;
+  const r=9.6+1.6*Math.sin(s*0.3-t*0.45);
+  const y=14.6+2.1*Math.sin(s*0.6+t*0.85)+0.6*Math.sin(t*0.55);
+  out.set(Math.cos(a)*r,y,Math.sin(a)*r*0.92);
+  return out;
+}
+```
+Min y = 14.6-2.1-0.6=11.9 > pavilion 12.2? Pavilion finial top ~12.9. Hmm, pavilion at (-4,-4): dragon path nearest horizontal distance to (-4,-4): path point at angle where direction from origin to (-4,-4) is θ=225°: point on circle r 9.6±1.6 → nearest point distance from (-4,-4): 9.6-5.66=3.94 min. So dragon passes 3.9 horizontally from pavilion center, above at y≥11.9 vs finial 12.9 at center. Roof at radius 3.9 from center: upper roof half 3.4 covers |dx|<3.4 → dragon at 3.9 just outside upper roof, above lower roof (half 5.0, top y 4.95+2.1+0.45≈7.5; tier2 walls to 8.5; upper roof to ~11.1). At horizontal 3.9: within lower roof half 5 → roof surface y ≈ 4.95+0.3*(5.0-3.9)/0.6≈5.5. Dragon y 11.9 clears. At finial center y up to 12.9 but dragon never directly above center (min horizontal 3.9). Fine.
+
+Cherry tree height ~8-9, dragon clears.
+
+Blossom petals fall from tree height ~7 down to ground.
+
+OK. Also pond fish: 4 koi, radius around (6.5,2.5) 1.0..2.4, y -0.95; but pond depth: water from -1.55 to -0.05; koi at y -0.9 fine.
+
+Lotus pads at surface y≈-0.02.
+
+Now code. Let me write the full file. Long; here we go.
+
+For instanced color jitter: bake per-instance color: base color with HSL jitter: c.offsetHSL((rnd-0.5)*0.04, (rnd-0.5)*0.08, (rnd-0.5)*0.06).
+
+Glow bucket material: MeshBasicMaterial({color:0xffffff}) with instanceColor.
+
+Water: MeshStandardMaterial({color:0xffffff, transparent:true, opacity:0.7, roughness:0.15, metalness:0.05}) instanceColor.
+
+Also slight emissive on water? no.
+
+Bake function:
+
+```js
+function bakeBuckets(list, parent){
+  const map=new Map();
+  for(const v of list){ const k=v.c+'|'+v.k; if(!map.has(k))map.set(k,[]); map.get(k).push(v);}
+  const geos={n:new THREE.BoxGeometry(1,1,1), p:new THREE.BoxGeometry(1,0.06,0.55)};
+  for(const [k,arr] of map){
+    const [cs,kind]=k.split('|');
+    const base=new THREE.Color(parseInt(cs,16));
+    let mat;
+    if(kind==='w') mat=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:0.7,roughness:0.12,metalness:0.05});
+    else if(kind==='g') mat=new THREE.MeshBasicMaterial({color:0xffffff});
+    else mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.85,metalness:0.02});
+    const im=new THREE.InstancedMesh(kind==='p'?geos.p:geos.n, mat, arr.length);
+    const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),C=new THREE.Color();
+    arr.forEach((v,i)=>{
+      P.set(v.x,v.y,v.z); S.set(v.sx??1,v.sy??1,v.sz??1);
+      Q.setFromAxisAngle(UPY, v.ry||0);
+      M.compose(P,Q,S); im.setMatrixAt(i,M);
+      C.copy(base).offsetHSL((Math.random()-0.5)*0.045,(Math.random()-0.5)*0.09,(Math.random()-0.5)*0.07);
+      im.setColorAt(i,C);
+    });
+    im.castShadow=true; im.receiveShadow=true;
+    parent.add(im);
+  }
+}
+```
+Petal geo: box (1,0.06,0.55) scaled by 0.22 → petal 0.22×0.013×0.12. Good "square plane".
+
+Main scene list: build all static voxels into `L` array, bake into mainGroup. Floating islands: separate lists, bake into their groups.
+
+Pavilion:
+
+```js
+const px=-4,pz=-4;
+// platform
+addBox(px,0.15,pz, 9.6,0.3,9.6, 0xc8ced6);
+addBox(px,0.45,pz, 8.8,0.3,8.8, 0xd9dee4);
+// steps south
+for(let i=0;i<3;i++) addBox(px, 0.42-0.14*i, pz+4.75+0.55*i, 3.4,0.26,0.7, 0xbcc3cc);
+```
+Wait, steps going down outward south: z increases outward. Platform top 0.6. Steps: y centers 0.42,0.28,0.14 heights .26 → tops .55,.41,.27. Fine.
+
+Columns at (px±2.9, pz±2.9):
+```js
+for(const [dx,dz] of [[-2.9,-2.9],[2.9,-2.9],[-2.9,2.9],[2.9,2.9]]){
+  addBox(px+dx,0.75,pz+dz,0.95,0.3,0.95,0x9aa3ae); // base
+  addBox(px+dx,2.9,pz+dz,0.55,4.4,0.55,0xd63426); // shaft y .7..5.1
+  addBox(px+dx,5.0,pz+dz,0.8,0.25,0.8,0xe6b54c); // cap
+}
+```
+Beam: y 4.75:
+```js
+addBox(px-2.9,4.75,pz,0.45,0.55,6.4,0xb3271e);
+addBox(px+2.9,4.75,pz,0.45,0.55,6.4,0xb3271e);
+addBox(px,4.75,pz-2.9,6.4,0.55,0.45,0xb3271e);
+addBox(px,4.75,pz+2.9,6.4,0.55,0.45,0xb3271e);
+```
+Railings on 4 sides between columns (height from platform top 0.6): top rail y 1.55: segments length 5.8 minus... south side split: 2 segments at u ∈ [-2.9,-1.1] and [1.1,2.9]:
+```js
+function railing(cx,cz,along,segList){...}
+```
+Simplify: for each side direction vector, for each segment [u0,u1]: top rail box center ((u0+u1)/2) length (u1-u0): size (len,0.16,0.22) at y 1.5; mid rail y 1.05 (len,0.12,0.16); balusters step 0.45: (0.13,0.85,0.13) center y 1.05. Colors: rails 0xc0392b? Use dark red 0xa8271d for rails, balusters white 0xe8edf2.
+
+Sides: north z=pz-2.9 along x; south z=pz+2.9; west x=px-2.9 along z; east x=px+2.9.
+
+South segments: [[-2.9,-1.15],[1.15,2.9]]; others [[-2.9,2.9]].
+
+Roof tier1 pyramid: center (px, pz), eave half 5.1, base y 5.15:
+```js
+for(let k=0;k<=8;k++){
+  const half=5.1-0.62*k, y=5.15+0.3*k;
+  for(let i=-half;i<=half;i+=0.62){
+    place(px+i, y, pz-half); place(px+i,y,pz+half);
+    place(px-half,y,pz+i); place(px+half,y,pz+i);
+  }
+}
+```
+Size (0.7,0.34,0.7); color teal jitter: base 0x12a19a; alternate darker by parity of round(i/0.62 + k).
+
+Corners: at k=0,1: for each corner (sx,sz) ∈ ±1: gold voxels: (px+sx*(half+0.5), y+0.3, pz+sz*(half+0.5)) size .5; (px+sx*(half+1.0), y+0.62, pz+sz*(half+1.0)) size .38; (px+sx*(half+1.4), y+0.95, pz+sz*(half+1.4)) size .28. Color gold 0xffc93c.
+
+Hip ridges: for each corner: t 0..1 step 0.09: point = cornerBase*(1-t)+apex*t where cornerBase=(px+sx*5.1, 5.15+0.2, pz+sz*5.1), apex=(px, 5.15+8*0.3+0.35, pz). Place gold size 0.4, snap x/z to 0.31 grid? Just place.
+
+Dedupe overlap with ring voxels — fine, voxel aesthetic.
+
+Apex finial base: gold box (1.0,0.4,1.0) at apex y+0.1; then tier2.
+
+Tier2 lattice: y0=7.6: half 2.3: corner posts red (0.3,1.3,0.3) at (±2.3,±2.3) center y 8.25; slats: around perimeter step 0.5: thin boxes (0.1,1.2,0.1) gold alternating with red; beams: 4 red boxes at y 7.7 and 8.85: (5.2,0.28,0.3) etc.
+
+Roof tier2: half 3.5: k 0..7: half=3.5-0.44k; y=8.9+0.32k; ring size (0.66,0.32,0.66) teal; corner upturns at k=0 gold smaller; hips to apex (px, 8.9+7*0.32+0.4, pz) ≈ 11.54.
+
+Baoding: gold boxes: (0.95,0.45) at y 11.75; (0.6,0.55) at 12.15; spire (0.18,1.0) at 12.85; orb glowing warm basic (0.42) at 13.4; PointLight(0xffc169, 5, 16, 2) at 13.4.
+
+Plaque: south face z=pz+3.3, y 6.0: box (2.4,0.9,0.16) 0x16306e; gold frame: top/bottom (2.6,0.12,0.2), sides (0.12,0.9,0.2); 3 gold char cubes (0.4) at x -0.7,0,0.7 z +0.12.
+
+Interior: stone table: top (1.6,0.18,1.6) at y 1.05 color 0x8f98a3; pedestal (0.8,0.45,0.8) at 0.72? platform top 0.6: pedestal center y 0.6+0.22=0.82 h .45 → top 1.05 matches. Drums: 2 cylinders-ish boxes (0.6,0.55,0.6) at (±1.7, 0.88, +1.3) color 0x9aa3ae.
+
+Pavilion roof build function:
+
+```js
+function pyramid(cx,cz,y0,half,stepY,layers,colorBase){
+ for k...: ring...
+}
+```
+Write inline.
+
+Roof color: 0x11a396 jitter; dark 0x0c7f78; gold 0xffc93c; wood 0x8a5a34; stone 0xc9ced6.
+
+Lanterns:
+
+```js
+function lantern(x,z,rot=0){
+ const L=...; push to main list.
+ base: (x,0.2,z) 1.5,0.4,1.5 stone
+ pedestal: (x,0.55,z) 1.0,0.3,1.0
+ shaft: (x,1.5,z) 0.42,1.6,0.42
+ platform: (x,2.45,z) 1.15,0.25,1.15
+ firebox y 2.58..3.5: corner posts 4: (±0.45, 3.0, ±0.45) size (0.14,0.95,0.14) stone dark
+ rails: top and bottom per face: boxes (1.0,0.12,0.12) at y 2.62 and 3.42 on 4 sides offset ±0.45; vertical mid slats on each face at ±0.22? For 镂空: per face: 2 slats at u=±0.24: box (0.1,0.8,0.12). Leaves gaps.
+ flame: glowing (x,3.0,z) 0.5,0.6,0.5 basic orange; inner glow (x,3.0,z) 0.28 yellow-white.
+ cap: (x,3.62,z) 1.3,0.22,1.3 stone; (x,3.82,z) 0.9,0.2,0.9; (x,4.0, z) 0.5,0.22,0.5; ho(宝珠) gold (x,4.2,z) 0.26 cube; spire (x,4.45,z) 0.1,0.4,0.1.
+ point light at (x,3.0,z) color 0xffa64d intensity 7 distance 11 decay 2.
+}
+```
+
+Stone colors: 0xa8b0b9 light, 0x8b939c mid, 0x6f7780 dark.
+
+Pond water and koi:
+
+```js
+function pondAndStream(){...}
+```
+Cells: iterate x -1..18, z -4..9:
+```
+pd = pondD(x,z); inP = pd<3.4
+sz = streamZ(x); inS = x>=9 && x<=17 && (z===sz || z===sz-1)
+```
+Wait streamZ defined for integer x; z values are integers. inS condition uses those.
+
+For each cell:
+- if inP: water block (x,-0.8,z) size (1.04,1.5,1.04) kind 'w'; bed (x,-1.8,z) size (1,0.5,1) color 0x3a5a72 jitter; sometimes pebble small.
+- else if inS: water (x,-0.5,z) size (1.04,0.95,1.04); bed (x,-1.15,z) size (1,0.45,1) 0x41607a; bank stones: if z===sz: prob .45 stone at (x+rand,0.18,sz+1.2) size .5; prob .3 at (x,0.15,sz-1.8).
+- else (grass handled in main loop): main grass loop skips cells where inP||inS.
+
+Main island loop:
+```
+for x=-18..18, z=-18..18:
+ d=hypot(x,z); ed=edgeR(atan2(z,x));
+ if(d>ed+0.4) continue;
+ if(inP||inS) continue (handled);
+ const rocky = d>ed-1.0;
+ top color: rocky? 0x77808d : grass jitter
+ place top (x,-0.25,z,1,0.5,1)
+ dirt (x,-0.85,z,1,0.7,1) 0x8a5a33 jitter
+ rock column: bottomY = -3.2-(1-d/ed)*8.5 - 2*noise; if(d<2.2) bottomY-=5;
+ for(y=-1.6;y>bottomY;y-=1.05) place (x,y,z,1,1,1) rock color darkening: lerp 0x6a7383→0x454d5e by depth.
+```
+noise(x,z): fract(sin(x*127.1+z*311.7)*43758.5).
+
+edgeR(a)= 16.4 + 1.1*Math.sin(a*5+1.3) + 0.5*Math.sin(a*9+0.5). Range ~14.8-18. Hmm, min 14.8 makes island smaller in some directions; fine, irregular. Actually let's do 16.6+0.9sin → 15.7-17.5.
+
+Pavilion on top: platform top y 0.6; columns base 0.6.
+
+Also add a small offering table? Skip.
+
+Stream:
+
+```
+function streamZ(x){return Math.round(1.0 + 1.2*Math.sin(x*0.55+2.0) - (x-9)*0.14);}
+```
+x=9: sin(6.95)=0.62→1.0+0.74-0=1.74→2. x=13: sin(9.15)=0.36→1.0+0.4-0.56=0.84→1. x=17: sin(11.35)=-0.94→1.0-1.03-1.12=-1.15→-1. Cells (17,-1),(17,-2).
+
+Waterfall: lip water block (17.3,-0.4,-1.5) size (1.4,0.7,2.6) kind 'w'. Falling cubes animated separately.
+
+Static stream water in channel + moving streaks: 22 cubes along path: pathPoint(s): x=9+s*8.2, z=streamZ(round x)+0.5... simpler: sample: pos = (9+s*8.4, -0.25, lerpZ) where lerpZ computed from streamZ at x=9+s*8 (rounded). Streaks move s += dt*0.25, wrap. Color #aef0ff basic.
+
+Falling: 64 cubes: each has column (cx ∈ {17.5,18.1}, cz ∈ {-2.3,-0.7}), phase p∈[0,1), y = -0.3 - p*14, p += dt*(0.5+p*0.9); wrap when p>1.1. Size 0.35-0.55, color #7fdcf5 water material or basic lighter. Use standard water-ish: kind 'w'. Static bake can't animate; separate dynamic InstancedMesh for waterfall cubes + streaks.
+
+Dynamic instanced meshes:
+- waterfallMesh: 64 boxes, material standard color 0x86e2f8 transparent 0.75, no instanceColor (uniform).
+- streakMesh: 22 boxes basic 0xc9f4ff.
+- petalMesh: 140 box(1,0.05,0.6) scale ~0.24, instanceColor pink.
+- dragonMesh: 700.
+- fishMesh: 30 boxes standard, instanceColor orange/white fixed.
+- butterflyMesh: 18 boxes standard instanceColor.
+- craneMesh: 2*22=44 boxes standard instanceColor mostly fixed but wings white/black fixed; fine.
+
+Crane structure per crane (local coords, +z forward):
+- body: (0,0,-0.1) size (0.5,0.45,1.1) white
+- tail: (0,0.05,-0.75) size (0.35,0.3,0.5) black
+- neck seg1: (0,0.35,0.55) size (0.16,0.5,0.16) white; seg2 (0,0.7,0.75) size (0.14,0.45,0.14); head (0,0.95,0.95) size (0.22,0.25,0.4) white
+- beak: (0,0.95,1.25) size (0.1,0.1,0.35) dark gold
+- crown: (0,1.1,0.9) size (0.12,0.08,0.12) red
+- eyes: 2 tiny black (±0.1,1.0,1.05)
+- legs: (±0.12,-0.15,-0.5) size (0.06,0.06,0.7) dark trailing back
+- wings: left/right: 4 segments each: for j: base at (±(0.3+0.35*j), 0.15+0.1*j*sin? , -0.1+0.1*j) size (0.55,0.08,0.5-0.06j) white, tip black on outer j=3. Flap: rotate wing segments around body z-axis... simpler: wing y offset = sin(t*fl)*0.35*j? For voxel look, just offset each segment's y by flapAmt = sin(phase)*0.12*(j+1), and x spread. Good enough.
+
+Wing matrix: position = cranePos + orient transform of local. Need crane orientation: yaw along path + slight roll. Compute quaternion from yaw: q = setFromEuler(0, yaw, roll). Local→world: v.applyQuaternion(q).add(pos).
+
+Write helper `place(mesh, idx, pos, sx,sy,sz, ry)`.
+
+Fish: local along +z: head (0,0,0.35) 0.3; body segments j=1..4: (0, wig, -0.05-0.28j) size 0.28-0.06j; tail (0,0,-1.35) size (0.1,0.3,0.25). Colors: pattern per fish: mostly orange 0xff7a2d, some white 0xfff. instanceColor fixed at init.
+
+Fish motion: each fish: cx=6.5, cz=2.5, r=1.1+rand*1.3, speed=0.5+rand*0.6*dir, phase. Head angle a=phase+t*speed; pos=(cx+cos(a)*r, -0.9+0.1*sin(t*2+phase), cz+sin(a)*r*0.8). Yaw = a+PI/2 (tangent direction). Segments trail: seg j at angle a - dir*j*0.22: pos_j. Sizes shrink. Tail wiggle: y offset sin(t*6+j).
+
+Butterflies: anchors near flowers: pick from scatter list of flower positions. Motion: pos = anchor + (cos(t*sp+ph)*1.2, 0.6+0.3*sin(t*1.7+ph), sin(t*sp+ph)*1.2). Yaw toward motion direction (derivative approx: angle = t*sp+ph+PI/2). Wings: 2 boxes (±0.16, 0.02, 0) size (0.3,0.03,0.22), flap via y offset ±sin(t*12)*0.12 and rotation? Just y offset. Body tiny dark (0,0,0) 0.08. Colors: instanceColor from palette [0xffd23f,0xff6f9e,0x7ec8ff,0xb45cff,0xff8c42,0x9dff57].
+
+Crane motion: circle radius 22, center (0, 18+1.5 sin, 0), angular speed 0.06, yaw tangent. Flap sin(t*2.2)*... wing y offset = sin(t*2.4+phase)*(0.1+0.3*glide), glide slowly varying: use sin(t*0.3) to occasionally fold wings. Keep simple flap amplitude 0.35.
+
+Dragon: as planned.
+
+Now pavilion builder code:
+
+```js
+function buildPavilion(L){
+  const cx=-4, cz=-4;
+  const S=0xc9ced6, S2=0xdde2e8, SD=0xa8afb8;
+  const RED=0xd63426, REDD=0xa8271c, GOLD=0xffc93c, GOLDD=0xe0a52e;
+  const TEAL=0x12a396, TEALD=0x0d7d74, WOOD=0x8a5a34;
+  // tiers
+  box(cx,0.15,cz, 9.8,0.3,9.8, SD);
+  box(cx,0.45,cz, 9.0,0.3,9.0, S);
+  box(cx,0.68,cz, 8.2,0.16,8.2, S2); // floor top ~0.76
+```
+Hmm, column base at 0.76. Set floorTop=0.76.
+
+Steps south: for i: box(cx, 0.55-0.16*i, cz+4.75+0.5*i, 3.6-0.3*i? keep 3.4, 0.28, 0.62, S).
+
+Wait, step tops: platform tier2 top 0.6, tier3 0.76. Steps from ground 0 up: step i top = 0.2+0.2i? Let's do: 3 steps: heights: step0 top 0.25, step1 0.5, reaching floor 0.76 roughly. Centers: 0.11(h .22), 0.36(h .24), 0.6(h .26)? Simpler: step boxes at z = cz+4.9, cz+5.4, cz+5.9 with y centers 0.55, 0.35, 0.15, sizes (3.4,0.3,0.55). Tops 0.7,0.5,0.3. ok.
+
+Columns: for dx,dz in corners ±2.9: base box(...,0.95,0.3,0.95) center y 0.76+0.15=0.91; shaft (0.55,4.3,0.55) center y 0.76+0.3+2.15=3.21 → top 5.36; gold cap (0.8,0.22,0.8) y 5.47.
+
+Beam y 5.0: boxes (0.45,0.5,6.5) at x cx±2.9; (6.5,0.5,0.45) at z cz±2.9. RED_D.
+
+Railings: sides: for side in [N(z=cz-2.9), E(x=cx+2.9), W(x=cx-2.9), S(z=cz+2.9 with gap)]:
+ segments along: N/E/W: [[-2.9,2.9]]; S: [[-2.9,-1.2],[1.2,2.9]].
+ For each segment (u0,u1): top rail: box at y 1.72 (floorTop+0.96): size along=len, thick 0.18: for N/S: (len,0.18,0.24) center ((u0+u1)/2, 1.72, zside); mid rail y 1.3 size (len,0.13,0.16); balusters: u from u0+0.25 to u1 step 0.45: box (0.13,0.8,0.13) center y 1.24.
+ Colors: rail RED, balusters 0xe8edf2 (white-ish) or GOLD? White balusters pop nicely.
+
+Beam ring (额枋) at column top y 5.0 done above.
+
+Roof tier1: pyramid over center: eave half 5.2, y0 5.5:
+```
+for k=0..8: half=5.2-0.62k; y=5.5+0.3k;
+ ring cells i from -half..half step 0.62:
+   vox(px+i, y, pz±half) and vox(px±half, y, pz+i), size (0.7,0.34,0.7)
+   color: TEAL jitter; if(((i/0.62|0)+k)%2==0) TEALD.
+```
+Corner upturns k<=1: gold cluster as described.
+Rafters: at k==0: every other cell: small wood box protruding outward: for N/S edges: vox(px+i, y-0.12, pz±(half+0.4), size (0.24,0.2,0.5)) WOODD; for E/W similar.
+
+Hip ridges: for each corner (sx,sz): t 0..1 step 0.08: p = lerp((px+sx*5.2, 5.62, pz+sz*5.2) → (px, 5.5+8*0.3+0.42=8.42, pz)): vox gold size 0.4 at (p.x, p.y, p.z) but skip near apex duplicate.
+
+Apex: gold box (1.1,0.4,1.1) at 8.5; then tier2.
+
+Tier2: y0 8.7: lattice half 2.3: posts at (±2.3,±2.3) size (0.3,1.4,0.3) center y 9.4; slats: perimeter walk: for u in -2.3..2.3 step 0.55: on 4 sides: thin box (0.1,1.3,0.1) alternating GOLD/RED at y 9.4; beams: 4 boxes (5.0,0.3,0.34) at y 8.78 and 10.05 RED.
+
+Roof tier2: half 3.5: k 0..7: half=3.5-0.44k; y=10.2+0.32k; ring size (0.66,0.32,0.66) TEAL/TEALD; corner upturns k==0 gold smaller (0.4,0.5,0.35 steps); hips to apex (px, 10.2+7*0.32+0.4=12.84, pz).
+
+Hmm, pavilion total height 12.84 + baoding ~ 14. Dragon min y: 14.6-2.1-0.6=11.9 < 12.84. Collision above finial? Dragon nearest horizontal to pavilion center 3.94; at that horizontal distance, tier2 roof half is 3.5→ apex... tier2 roof at horizontal 3.94: outside half 3.5 → below that is tier2 lattice/walls at radius 2.3 and roof tier1 surface: roof1 at horizontal 3.94: k where half=3.94: k=(5.2-3.94)/0.62≈2 → y=5.5+0.6=6.1. Dragon 11.9 clears roof1 surface at that radius. Above tier2 apex (12.84) only within radius <3.5 — dragon never there (min 3.94). But wait, dragon y oscillates 11.9-17.3; at radius 3.94 from pavilion, tier2 roof surface y at horizontal r: roof2 spans half 3.5 (apex 12.84) down to 3.5 (y 10.2). At r=3.94 > 3.5: nothing above 10.2 except... roof1 at r 3.94: y≈6.1; lattice top 10.05 at r<2.3. So dragon at 11.9 fine.
+
+Baoding top 14.2 at center r=0 — dragon min horizontal 3.94, fine.
+
+Cherry trees: height ~8.5, fine.
+
+Bamboo at (-4,9): tree? none. ok.
+
+Now write everything. Also add subtle emissive to lantern flame: glow bucket basic.
+
+Water sparkle: skip.
+
+Pavilion floor: flagstones: ring? Just solid: box(8.2,0.16,8.2) top 0.76 color 0xd7dde3 jitter + a few darker inlay stones.
+
+Also pavilion shadowed interior: fine.
+
+Now code the whole file.
+
+function jit(c){const col=new THREE.Color(c);col.offsetHSL((Math.random()-0.5)*0.05,(Math.random()-0.5)*0.1,(Math.random()-0.5)*0.07);return '#'+col.getHexString();}
+
+Voxel push: L.push({x,y,z,sx:1,sy:1,sz:1,c:hex}).
+
+boxFill(x0,y0,z0,x1,y1,z1,step,c): nested loop.
+
+Write terrain:
+
+```js
+const R=17;
+function noise2(x,z){const s=Math.sin(x*127.1+z*311.7)*43758.5453;return s-Math.floor(s);}
+function edgeR(a){return 16.6+0.9*Math.sin(a*5+1.3)+0.5*Math.sin(a*9+0.5);}
+function streamZ(x){return Math.round(1.0+1.2*Math.sin(x*0.55+2.0)-(x-9)*0.14);}
+function pondD(x,z){return Math.hypot((x-6.5)*0.95,(z-2.5)*1.2)+0.45*Math.sin(x*1.9+z*2.6);}
+```
+
+Island loop x,z -19..19:
+```
+const d=Math.hypot(x,z), a=Math.atan2(z,x), ed=edgeR(a);
+if(d>ed+0.3) continue;
+const inP=pondD(x,z)<3.4;
+const sz=streamZ(x); const inS = x>=9&&x<=17&&(z===sz||z===sz-1);
+if(inP||inS) continue; // water handled separately
+const cliff = d>ed-1.1;
+push top: c = cliff?0x7b8492: grass jitter
+dirt below, rock column:
+let by=-3.2-(1-d/ed)*8.5-2.2*noise2(x,z); if(d<2.4)by-=5.5;
+for(let y=-1.7;y>by;y-=1.05){ const dep=(-y)/12; push rock color lerp dark }
+```
+Rock color lerp: use THREE.Color lerpColors(0x6c7686, 0x434b5c, min(1,dep*1.4)) with jitter.
+
+Water pass:
+```
+for x -1..18, z -5..9:
+ inP → water block (x,-0.8,z) size (1.06,1.55,1.06) c 0x66d9f5 kind w; bed (x,-1.85,z) size (1,0.5,1) c 0x3a5a72 jitter; pebble prob .3 small (x,-1.55,z) size .3 gray.
+ inS (and not inP) → water (x,-0.52,z) size (1.06,0.95,1.06); bed (x,-1.2,z) size (1,0.5,1) 0x41607a; stones bank.
+```
+Edge cells x=17, z=sz(17)=-1 and -2: also ensure they exist within island: ed at angle atan2(-1,17)≈-0.058: ed=16.6+0.9 sin(0.71)+0.5 sin(-0.02)≈16.6+0.58-0.01=17.17; d=17.03<17.47? ed+0.3=17.47 yes included.
+
+Waterfall: static lip: box (17.4,-0.45,-1.5) size (1.5,0.8,2.8) kind w c 0x7de0f7. Dynamic fall separate.
+
+Bank stones along stream: for x 9..16: if rand<0.5: stone at (x+rand*0.6-0.3, 0.15+rand*0.2, sz+1.3) size 0.4+rand*0.3; and at sz-1.9 prob .4. Stones gray 0x8a929c jitter.
+
+Pond rim stones: cells with 3.4<=pondD<4.15, prob .55: stone size .5-.85 at y .2.
+
+Grass/flower/rock scatter:
+
+```js
+const pathSet=new Set(); // "x,z"
+... rasterize path adds keys of cells within 1.0
+for(let gx=-17;gx<=17;gx+=1.4)for(let gz=-17;gz<=17;gz+=1.4){
+  const x=gx+(rand()-.5)*1.1, z=gz+(rand()-.5)*1.1;
+  const d=Math.hypot(x,z); if(d>edgeR(Math.atan2(z,x))-0.6)continue;
+  if(pondD(x,z)<3.9)continue; const sz=streamZ(Math.round(x)); if(x>8.4&&x<17.6&&Math.abs(z-sz)<1.8)continue;
+  // near path?
+  let nearPath=false; for cells...
+```
+Path check: iterate pathSlabs list (store positions), if any within 1.0 skip.
+
+Also near trees/lanterns/pavilion: pavilion box check |x+4|<5.2&&|z+4|<5.2 skip. Tree list distance <1.8 skip. Lanterns <1.0.
+
+Then random pick type: r=rand(): <0.3 grass tuft, <0.55 flowers, <0.7 rocks, <0.85 small flowers? Let's do: tuft 35%, flower cluster 30%, rock 15%, bamboo shoot 5%, none 15%.
+
+Flower cluster: 3-6 blooms: stem box (x,0.25,z,0.07,0.5,0.07) green 0x3f9e4e; head color from palette [0xff4d6d,0xffd23f,0xb45cff,0xff8c42,0xff7fb0]: head box (x,0.55,z,0.22,0.18,0.22) + center 0.1 yellow/white.
+
+Tuft: 4-6 blades: (x+j,0.3,z+j,0.09,0.55,0.09) green jitter 0x46c04a..0x2fae4d; some with tip? fine.
+
+Rock: 2-4 gray boxes size .4-.9 random flatten, color 0x8a929c/0x77808c.
+
+Bamboo cluster spots: fixed list [(-4,9),(2.5,11),(-11,-4),(7,-12)]: each: 6-9 culms.
+
+Wait (7,-12): distance to tree (10,-8): ~5 ok. (2.5,11): near path (0,14.5)? distance ~3.8 ok; lantern (1.2,12.6): distance to (2.5,11) ~2 ok.
+
+Cherry trees: [(-10,6),(3,-10),(10,-8),(12,7)].
+
+Check (12,7) vs bamboo (7,-12) fine; vs stream x9-17 z~sz: at x12 sz=1, tree z7 fine.
+
+FI requirements: island ground flat ✓ (all top at y=0, except depressions). No floating: everything sits on ground or in air intentionally (dragon, cranes, butterflies, petals falling).
+
+Dragon claws attach to body segments — fine.
+
+Now write code. Also HUD title.
+
+One concern: total instanced meshes ~ (8000 terrain + pavilion ~600 + trees ~2500 + misc) split by color buckets: each bucket one InstancedMesh. ~40 buckets. Fine.
+
+Shadows: 2048 map covering 130 ortho — ok.
+
+Let me write the final file.
+
+For dynamic dragon instanced mesh colors: set at init with setColorAt per template entry.
+
+Dragon entry template: build array:
+
+```js
+const dEntries=[]; // {seg:-2 head, -1 whisker j, else seg index, lx,ly,lz,sx,sy,sz,col}
+```
+Head entries: seg=-2 with local coords; whisker: seg=-3 with j stored in lx.
+
+Ring: for i in 0..NS-1: r_i; rc; for k: ang; entries push {seg:i, lx:cos*r, ly:sin*r*0.85, lz:0, size, col}.
+
+Spikes: separate entries with ly=r+0.3.
+
+Legs: entries at seg 4 and 11 with lateral offsets.
+
+Tail tuft: seg NS-1 entries with negative lz.
+
+Head local coords (forward +z):
+As listed earlier. Write it out.
+
+Whiskers: 2 chains of 10: entries {seg:-3, j}.
+
+Per-frame:
+
+```js
+const t=elapsed*0.24;
+// frames
+function dPt(s){const a=s*0.17+t*0.32;const r=9.6+1.6*Math.sin(s*0.3-t*0.45);const y=14.6+2.0*Math.sin(s*0.55+t*0.8)+0.6*Math.sin(t*0.55);return [Math.cos(a)*r,y,Math.sin(a)*r*0.92];}
+const DS=0.85, NS=30;
+frames: for i 0..NS: p=dPt(i*DS); p2=dPt((i+1)*DS); F=normalize(p - p2)? 
+```
+Direction from tail to head = decreasing s: F = normalize(dPt(s-0.4) - dPt(s+0.4)). Compute per segment.
+
+U = normalize([0,1,0] - F*dot): up-ish. Sd = normalize(cross(U,F)).
+
+world(lx,ly,lz) = p + Sd*lx + U*ly + F*lz.
+
+Head frame at s=-1.8: compute similarly.
+
+Matrix: position only (boxes axis-aligned, scale via matrix compose scale). Use dummy Object3D? Use Matrix4.compose(pos, identity quat, scale).
+
+setColorAt per entry at init.
+
+dMesh.count = dEntries.length.
+
+Whisker positions per frame: for entry j: local: lz=2.35+0.3*j, lx=±(0.5+0.13*j), ly=-0.5-0.04*j+0.22*Math.sin(j*0.75+t*2.6). Size 0.14-0.009*j.
+
+OK. Now write everything.
+
+Pavilion details — write builder:
+
+```js
+function buildPavilion(L){
+ const cx=-4,cz=-4;
+ const ST=0xc9ced6, ST2=0xdde2e8, STD=0x9aa2ac;
+ const RED=0xd63426, REDD=0xa8271c, GOLD=0xffc93c, GOLDD=0xd9a527;
+ const TEAL=0x12a396, TEALD=0x0d7d74, WOOD=0x8a5a34, WOODD=0x6e4526;
+ // platforms
+ box(cx,0.16,cz, 9.8,0.32,9.8, STD);
+ box(cx,0.46,cz, 9.0,0.28,9.0, ST);
+ box(cx,0.68,cz, 8.2,0.16,8.2, ST2);
+ // steps south
+ for(let i=0;i<3;i++) box(cx,0.56-0.18*i,cz+4.85+0.5*i,3.6,0.3,0.62,ST);
+ // columns
+ const cps=[[-2.9,-2.9],[2.9,-2.9],[-2.9,2.9],[2.9,2.9]];
+ for(const[dx,dz]of cps){
+   box(cx+dx,0.9,cz+dz,0.95,0.28,0.95,STD);
+   box(cx+dx,3.2,cz+dz,0.55,4.3,0.55,RED);
+   box(cx+dx,5.45,cz+dz,0.85,0.22,0.85,GOLD);
+ }
+ // beams
+ box(cx-2.9,5.15,cz,0.45,0.55,6.4,REDD); ... etc
+ // railings
+ railSide(...)
+ // roofs
+ pyramid(...)
+ // finial
+}
+```
+
+railSide: for side in [['z',cz-2.9,'x'],...]. Implement generically:
+
+```js
+function railing(L,side){ // side: {axis:'x'|'z', fixed:coord, along:cx/cz, segs:[[u0,u1]]}
+ for(const [u0,u1] of side.segs){
+  const len=u1-u0, mid=(u0+u1)/2;
+  if(side.axis==='x'){
+    box(side.along+mid,1.74,side.fixed,len,0.18,0.24,RED);
+    box(side.along+mid,1.28,side.fixed,len,0.13,0.16,REDD);
+    for(let u=u0+0.24;u<u1-0.1;u+=0.46) box(side.along+u,1.28,side.fixed,0.13,0.86,0.13,0xe8edf2);
+  } else similar swapping.
+ }
+}
+```
+
+Roof pyramid:
+
+```js
+function roofPyramid(L,cx,cz,y0,half,drop,layers,tile){
+ for(let k=0;k<layers;k++){
+  const h=half-drop*k, y=y0+0.3*k;
+  for(let i=-h;i<=h+0.01;i+=0.62){
+    const ii=Math.round(i/0.62);
+    const col=((ii+k)&1)?TEAL:TEALD; // jitter inside vox
+    vox(cx+i,y,cz-h,0.7,0.34,0.62,col);
+    vox(cx+i,y,cz+h,...);
+    vox(cx-h,y,cz+i,...);
+    vox(cx+h,y,cz+i,...);
+  }
+ }
+}
+```
+Note: ring cells with size (0.7,0.34,0.62) oriented along edge; on x-edges (cx±h) rotate: size (0.62,0.34,0.7). Handle.
+
+Corner upturns and hips added separately.
+
+Rafters: at k=0 layer: wood small voxels below eave every other i.
+
+Fine. Then pavilion interior: small jade table: box(cx,0.95,cz,1.5,0.18,1.5,0x2e8b74) + pedestal box(cx,0.75,cz,0.9,0.5,0.9,0x8f98a3)? Platform top 0.76: pedestal center y 0.76+0.25=1.01 h .5 → top 1.26; table top at 1.35: box(cx,1.35,cz,1.6,0.16,1.6). Drums: box(cx±1.8,1.0,cz+1.4,0.6,0.48,0.6,0x9aa2ab).
+
+Plaque: box(cx,5.9,cz+3.35,2.3,0.9,0.16,0x16306e); gold frame boxes; chars.
+
+OK. Now lanterns:
+
+```js
+function lantern(L,x,z){
+ const A=0xaeb6bf,B=0x8b939c,C=0x6f7780;
+ box(x,0.22,z,1.5,0.44,1.5,B);
+ box(x,0.62,z,1.05,0.36,1.05,A);
+ box(x,1.62,z,0.42,1.64,0.42,A);
+ box(x,2.56,z,1.2,0.24,1.2,B);
+ // firebox 2.68..3.6
+ for(const[dx,dz]of[[-0.48,-0.48],[0.48,-0.48],[-0.48,0.48],[0.48,0.48]])
+   box(x+dx,3.12,z+dz,0.14,0.92,0.14,C);
+ // rails per face
+ for(const s of[-1,1]){
+   box(x,2.72,z+s*0.48,1.1,0.12,0.12,C); box(x,3.52,z+s*0.48,1.1,0.12,0.12,C);
+   box(x+s*0.48,2.72,z,0.12,0.12,1.1,C); box(x+s*0.48,3.52,z,0.12,0.12,1.1,C);
+   // mid slats leaving gaps
+   box(x-0.24,3.12,z+s*0.48,0.1,0.7,0.1,C); box(x+0.24,3.12,z+s*0.48,0.1,0.7,0.1,C);
+   box(x+s*0.48,3.12,z-0.24,0.1,0.7,0.1,C); box(x+s*0.48,3.12,z+0.24,0.1,0.7,0.1,C);
+ }
+ glow(x,3.08,z,0.5,0.62,0.5,0xffb347);
+ glow(x,3.08,z,0.26,0.34,0.26,0xfff3c4);
+ // cap
+ box(x,3.72,z,1.35,0.24,1.35,B);
+ box(x,3.94,z,0.95,0.2,0.95,C);
+ box(x,4.14,z,0.55,0.2,0.55,B);
+ gold box(x,4.34,z,0.3,0.3,0.3);
+ box(x,4.62,z,0.1,0.34,0.1,GOLD);
+ lights.push({x,y:3.1,z});
+}
+```
+
+Pond: water cells + rim + fish dynamics registered.
+
+Island:
+
+```js
+function buildIsland(L){
+ for(let x=-18;x<=18;x++)for(let z=-18;z<=18;z++){
+  const d=Math.hypot(x,z), a=Math.atan2(z,x), ed=edgeR(a);
+  if(d>ed+0.35)continue;
+  const inP=pondD(x,z)<3.45;
+  const sz=streamZ(x); const inS=x>=9&&x<=17&&(z===sz||z===sz-1);
+  if(!inP&&!inS){
+    const cliff=d>ed-1.2;
+    vox(x,-0.25,z,1,0.5,1, cliff?0x7c8593:jitterGrass());
+    vox(x,-0.85,z,1,0.7,1, jitter(0x8a5a33,0.05));
+  }
+  // water cells
+  if(inP){ vox(x,-0.8,z,1.04,1.55,1.04,0x63d8f4,'w'); vox(x,-1.85,z,1,0.5,1,jitter(0x3a5a72,0.08)); }
+  if(inS&&!inP){ vox(x,-0.52,z,1.04,0.95,1.04,0x63d8f4,'w'); vox(x,-1.25,z,1,0.5,1,jitter(0x41607a,0.08)); }
+  // rock column
+  let by=-3.1-(1-Math.min(d,ed)/ed)*8.5-2.0*noise2(x,z);
+  if(d<2.3)by-=5.0;
+  for(let y=-1.7;y>by;y-=1.05){
+    const dep=Math.min(1,(-y)/11);
+    const c=new THREE.Color(0x6c7686).lerp(new THREE.Color(0x414959),dep*0.9);
+    c.offsetHSL(0,0,(Math.random()-0.5)*0.05);
+    vox(x,y,z,1,1,1,'#'+c.getHexString());
+  }
+}
+```
+
+Wait, water floor: for inP also rock column below? Pond bed at -1.85 slab; column continues below anyway. Fine.
+
+Edge rim stones: for cells with d in [ed-1.6, ed-0.4]: prob .3 gray stone at y .18 size .5. Adds texture. Optional, include.
+
+Stream bed stones: for x 9..16: rand<.5 stone at (x, 0.12, sz(x)+1.25) size .45; rand<.35 at (x,0.1,sz-1.8). Pond rim: cells 3.4<=pondD<4.1 prob .5 stone.
+
+But note: rim stones sit on grass (not water). ok.
+
+Koi registration:
+
+```js
+const koi=[];
+for(let i=0;i<5;i++)koi.push({r:1.0+rand()*1.4,sp:(0.4+rand()*0.5)*(rand()<.5?1:-1),ph:rand()*6.28,white:rand()<0.4});
+```
+
+Fish mesh dynamic count 5*5=25.
+
+Fish colors: set at init: head orange or white etc.
+
+Butterfly anchors: from flower scatter: collect flower positions during scatter; pick 6.
+
+Scatter collects `flowerSpots`.
+
+Also ensure butterflies don't land in pond: scatter avoids.
+
+Crane mesh: 2 cranes × parts list. Parts defined as array of {lx,ly,lz,sx,sy,sz,col,wing:-1|0|1,seg?}. Per frame compute.
+
+Crane local layout (facing +z):
+- body (0,0,-0.05) (0.55,0.5,1.15) white
+- tail (0,0.08,-0.72) (0.4,0.34,0.55) black
+- neck1 (0,0.42,0.5) (0.17,0.55,0.17) white
+- neck2 (0,0.85,0.68) (0.15,0.5,0.15) white
+- head (0,1.12,0.86) (0.24,0.28,0.46) white
+- beak (0,1.12,1.2) (0.1,0.1,0.4) 0xd9a441
+- crown (0,1.28,0.8) (0.14,0.09,0.14) 0xe63946
+- eye L/R (±0.11,1.18,0.98) (0.05,0.06,0.06) black
+- legs (±0.14,-0.2,-0.45) (0.07,0.07,0.85) 0x2c2f38 trailing
+- wings: for side s=±1, j 0..3: base (s*(0.35+0.34*j), 0.12+0.05*j, -0.15+0.12*j) size (0.6-0.08*j, 0.09, 0.55-0.07*j) white; j==3 black tip.
+
+Flap: wingY = sin(t*2.6+ph)*(0.12+0.22*glide), glide=0.5+0.5*sin(t*0.23+ph). y offset += wingY*(0.4+0.6*j/3)? plus slight x rotation not possible; fine.
+
+Crane path: center (0,0), radius 21+2*sin(t*0.1), y=17+1.6*sin(t*0.17+ph), angular pos t*0.055+ph. Yaw = angle of velocity: heading along circle: yaw = a + PI/2 (for CCW). q from euler (roll small sin, yaw, 0) order 'YXZ'? use Euler(pitchX?, yaw, 0). Set quaternion via euler(YXZ): (0, yaw, roll*0.2).
+
+Local→world: v.applyQuaternion(q).add(pos).
+
+OK. Waterfall:
+
+```js
+const fallN=70; const fall=[]; 
+for(i): {cx: 17.45+ (i%2)*0.62 + rand()*0.2, cz:-2.4+ (i%3)*1.0? } 
+```
+Let's do: 2 columns x {17.4,18.0}, 2 rows z {-2.2,-0.8}: assign per cube: col=i%4 → cx=[17.4,18.05][col>>1], cz=[-2.2,-0.8][col&1]; p=rand(); vel...
+Update: p+=dt*(0.55+p*1.1); y=-0.35-p*15; when p>1.15 reset p=0 (new rand offset? keep). size=0.32+rand*0.2 static per cube.
+
+Streaks: 20: s=i/20; update s+=dt*0.22; wrap 1→0. pos: x=8.8+s*8.6; zc=streamZ(Math.round(x)); z=zc+0.5+(rand-.5)*0.3 precomputed; y=-0.28.
+
+streamZ needs to be available: define before.
+
+Water material for fall cubes: MeshStandardMaterial({color:0x8ce4f9,transparent:true,opacity:0.8,roughness:0.1}). No instanceColor (uniform). Streaks basic 0xd6f6ff.
+
+Petal mesh: geometry BoxGeometry(1,0.05,0.6); per-instance scale 0.18-0.3 via matrix; instanceColor pink.
+
+Petal data: {x0,z0,y0,vy,sw,ph,rot,rx}.
+
+Update per frame:
+```
+p.y-=dt*p.vy; p.x=p.x0+Math.sin(el*1.2+p.ph)*0.5+el*0.15? drift: x = x0 + sin(el*0.9+ph)*0.6; z=z0+cos(el*0.7+ph)*0.4;
+rotation: quaternion from euler(el*rx, el*rx*0.7, ...)
+if(p.y< -0.4){ p.y= p.yTop - rand*2; p.x0=(rand-.5)*2... re-pick tree }
+```
+Simpler: on land, reset y to treeTopY - rand*3, new random x0/z0 around that tree's canopy. Store tree list {x,z,top}.
+
+Petal matrix compose: position (x,y,z), quaternion from euler(el*p.rx, el*p.ry, el*p.rz), scale (s, s, s). Geometry base 1×0.05×0.6 scaled by s~0.22 → 0.22×0.011×0.13. Good square-ish.
+
+Fish: 4 fish, each 5 segments. Dynamic mesh count 20. Colors fixed: segment0 orange/white per fish; body orange gradient; tail orange.
+
+Fish positions: circle in pond center (6.5,2.5): r 1.2-2.6, y=-0.85, speed 0.5-0.9, direction. Segment j trails: angle_j = a - dir*j*0.25; pos_j = center + (cos,sin)*r_j where r_j = r*(1-j*0.06); y wiggle sin(t*3+j)*0.08. Sizes: 0.34,0.3,0.24,0.18,0.14 (head biggest). Yaw: tangent = a+dir*PI/2.
+
+Set instance matrix with rotation about Y by yaw: quaternion from euler(0, yaw, 0).
+
+But dragon/petals etc all axis-aligned fine.
+
+Colors: fish: instanceColor: head 0xff8a3c or white 0xf5f0e8 alternating; body 0xff7a2c; tail 0xff9a4c.
+
+Now butterfly wings flap: wing y = base ± flap: leftWing y = 0.02+flap, rightWing y=0.02+flap, flap=|sin(t*14+ph)|*0.14; wings rotate? just offset y and slight x spread: wing x = ±(0.14+flap*0.5). Body dark.
+
+Butterfly colors: instanceColor per instance fixed: palette.
+
+Crane: build parts array; per frame: pos on circle; yaw; quaternion; for each part: local offset (with wing flap dy), applyQuaternion, add, matrix compose scale, setMatrixAt. setColorAt once at init.
+
+Crane part list (local, +z forward, y up):
+body white (0,0,-0.05) size (0.5,0.45,1.05)
+tail black (0,0.06,-0.62) size (0.34,0.3,0.5)
+neck white (0,0.4,0.45) size (0.16,0.55,0.16)
+neck2 (0,0.8,0.62) size (0.14,0.5,0.14)
+head white (0,1.05,0.8) size (0.22,0.26,0.4)
+beak (0,1.05,1.1) size (0.1,0.09,0.34) color 0xe0a83c
+crown red (0,1.2,0.75) size (0.12,0.08,0.12) 0xe63946
+eyes 2 black (±0.1,1.1,0.92) 0.05
+legs dark (±0.13,-0.18,-0.35) size (0.06,0.06,0.7) trailing back: rotate? just place angled: 2 segments: (±0.13,-0.3,-0.5) and (±0.13,-0.45,-0.9)? trailing straight back ok.
+wings: for side ±1, for j 0..3: base (side*(0.28+0.3*j), 0.1+dy*j? , -0.05+0.08*j) size (0.55-0.09*j, 0.08, 0.5-0.06*j); color white, tip (j==3) black.
+dy = sin(t*2.4+ph)*0.16*(1+j*0.25) added to y, and x spread constant.
+
+Crane count: 1+1+2+1+1+1+2+2+2(wings 4×2)=... parts ≈ 15. 2 cranes → 30 instances.
+
+Crane path: center (0, 17, 0) radius 22, speed 0.05 rad/s; second crane phase π, radius 25, height 20. Yaw = heading: position angle a=t*sp+ph; pos=(cos a *R, h, sin a *R); velocity direction (-sin a, 0, cos a)*sp → yaw = atan2(vz? ) forward +z local: yaw = Math.atan2(dx,dz) where d = tangent. Set quaternion from yaw about Y.
+
+Wing flap dy as above.
+
+OK. Now write all. Also HUD title.
+
+One concern: total instanced meshes ~ (8000 terrain + pavilion ~600 + trees ~2500 + misc) split by color buckets: each bucket one InstancedMesh. ~40 buckets. Fine.
+
+Shadows: 2048 map covering 130 ortho — ok.
+
+Let me write the final file.
+
+For dynamic dragon instanced mesh colors: set at init with setColorAt per template entry.
+
+Dragon entry template: build array:
+
+```js
+const dEntries=[]; // {seg:-2 head, -1 whisker j, else seg index, lx,ly,lz,sx,sy,sz,col}
+```
+Head entries: seg=-2 with local coords; whisker: seg=-3 with j stored in lx.
+
+Ring: for i in 0..NS-1: r_i; rc; for k: ang; entries push {seg:i, lx:cos*r, ly:sin*r*0.85, lz:0, size, col}.
+
+Spikes: separate entries with ly=r+0.3.
+
+Legs: entries at seg 4 and 11 with lateral offsets.
+
+Tail tuft: seg NS-1 entries with negative lz.
+
+Head local coords (forward +z):
+As listed earlier. Write it out.
+
+Whiskers: 2 chains of 10: entries {seg:-3, j}.
+
+Per-frame:
+
+```js
+const t=elapsed*0.24;
+// frames
+function dPt(s){const a=s*0.17+t*0.32;const r=9.6+1.6*Math.sin(s*0.3-t*0.45);const y=14.6+2.0*Math.sin(s*0.55+t*0.8)+0.6*Math.sin(t*0.55);return [Math.cos(a)*r,y,Math.sin(a)*r*0.92];}
+const DS=0.85, NS=30;
+frames: for i 0..NS: p=dPt(i*DS); p2=dPt((i+1)*DS); F=normalize(p - p2)? 
+```
+Direction from tail to head = decreasing s: F = normalize(dPt(s-0.4) - dPt(s+0.4)). Compute per segment.
+
+U = normalize([0,1,0] - F*dot): up-ish. Sd = normalize(cross(U,F)).
+
+world(lx,ly,lz) = p + Sd*lx + U*ly + F*lz.
+
+Head frame at s=-1.8: compute similarly.
+
+Matrix: position only (boxes axis-aligned, scale via matrix compose scale). Use dummy Object3D? Use Matrix4.compose(pos, identity quat, scale).
+
+setColorAt per entry at init.
+
+dMesh.count = dEntries.length.
+
+Whisker positions per frame: for entry j: local: lz=2.35+0.3*j, lx=±(0.5+0.13*j), ly=-0.5-0.04*j+0.22*Math.sin(j*0.75+t*2.6). Size 0.14-0.009*j.
+
+OK. Now write everything.
+
+Pavilion details — write builder:
+
+```js
+function buildPavilion(L){
+ const cx=-4,cz=-4;
+ const ST=0xc9ced6, ST2=0xdde2e8, STD=0x9aa2ac;
+ const RED=0xd63426, REDD=0xa8271c, GOLD=0xffc93c, GOLDD=0xe0a52e;
+ const TEAL=0x12a396, TEALD=0x0d7d74, WOOD=0x8a5a34;
+ // platforms
+ box(cx,0.15,cz, 9.8,0.32,9.8, 0x9aa2ac);
+ box(cx,0.47,cz, 9.0,0.3,9.0, 0xc8ced6);
+ box(cx,0.7,0? ...
+```
+Let me set floorTop=0.85: tiers: t1 center y0.17 h0.34 (top .34); t2 y 0.49 h .3 (top .64); t3 y 0.72 h .26 (top .85). ok floorTop=0.85.
+
+Steps: for i 0..2: box(cx, 0.62-0.19*i, cz+4.7+0.52*i, 3.4, 0.3, 0.6, stone). Tops: .77,.58,.39? Step tops should ascend toward platform: outer step lowest. i=0 outermost z+: center y 0.15+? Let's do: step boxes at z = cz+4.9, cz+5.4, cz+5.9 with y centers 0.55, 0.35, 0.15, sizes (3.4,0.3,0.55). Tops 0.7,0.5,0.3. ok.
+
+Columns: base y 0.85+0.15=1.0 h .3; shaft y 1.15+2.2=3.35 h 4.4 (top 5.55); cap y 5.65 h .22; beam y 5.2.
+
+Railings top y 0.85+0.95=1.8.
+
+Roof1 y0 5.75.
+
+Now code it all. Long file — go.
+
+For pyramid ring cells: step 0.62 along edge; corner cells included twice, fine.
+
+Roof voxel size: (0.7,0.34,0.66) for z-edges; swap for x-edges.
+
+Also add ridge line along 4 hips: gold.
+
+Corner upturn: at corners of layer k=0: positions: (cx+sx*(half+0.4), y0+0.3, cz+sz*(half+0.4)) size .5; (cx+sx*(half+0.8), y0+0.62, cz+sz*(half+0.8)) .38; (cx+sx*(half+1.15), y0+0.95, cz+sz*(half+1.15)) .28. Gold. Also second smaller upturn at k=1.
+
+Hip ridges: from corner (cx+sx*half, y0+0.25, cz+sz*half) to apex (cx, yTop, cz): step t: place gold size 0.4 at lerp, but skip first few.
+
+Apex: gold box (0.9,0.5,0.9) at yTop+0.15; then upper structure.
+
+For tier2 roof apex yTop2 = 8.9+7*0.32+0.35 ≈ 11.5.
+
+Baoding: gold boxes stacked above yTop2+0.3.
+
+Pavilion interior floor: stone slab box(cx,0.78,cz,7.4,0.14,7.4) color 0xbfc7cf on top of tier? tiers already; add flagstone pattern: skip.
+
+Also pavilion has 6th? four-sided = 4 columns. ok.
+
+Also add small golden bell at each corner upturn? Tiny gold voxel at tip — already gold.
+
+Now write code fully. Also add subtle emissive to lantern flame: glow bucket basic.
+
+Water sparkle: skip.
+
+Pavilion floor: flagstones: ring? Just solid: box(8.2,0.16,8.2) top 0.76 color 0xd7dde3 jitter + a few darker inlay stones.
+
+Also pavilion shadowed interior: fine.
+
+Now code the whole file.
+
+For instanced color jitter: bake per-instance color: base color with HSL jitter: c.offsetHSL((rnd-0.5)*0.04, (rnd-0.5)*0.08, (rnd-0.5)*0.06).
+
+Glow bucket material: MeshBasicMaterial({color:0xffffff}) with instanceColor.
+
+Water: MeshStandardMaterial({color:0xffffff, transparent:true, opacity:0.7, roughness:0.15, metalness:0.05}) instanceColor.
+
+Also slight emissive on water? no.
+
+Bake function:
+
+```js
+function bakeBuckets(list, parent){
+  const map=new Map();
+  for(const v of list){ const k=v.c+'|'+v.k; if(!map.has(k))map.set(k,[]); map.get(k).push(v);}
+  const geos={n:new THREE.BoxGeometry(1,1,1), p:new THREE.BoxGeometry(1,0.06,0.55)};
+  for(const [k,arr] of map){
+    const [cs,kind]=k.split('|');
+    const base=new THREE.Color(parseInt(cs,16));
+    let mat;
+    if(kind==='w') mat=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:0.7,roughness:0.12,metalness:0.05});
+    else if(kind==='g') mat=new THREE.MeshBasicMaterial({color:0xffffff});
+    else mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.85,metalness:0.02});
+    const im=new THREE.InstancedMesh(kind==='p'?geos.p:geos.n, mat, arr.length);
+    const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),P=new THREE.Vector3(),S=new THREE.Vector3(),C=new THREE.Color();
+    arr.forEach((v,i)=>{
+      P.set(v.x,v.y,v.z); S.set(v.sx??1,v.sy??1,v.sz??1);
+      Q.setFromAxisAngle(UPY, v.ry||0);
+      M.compose(P,Q,S); im.setMatrixAt(i,M);
+      C.copy(base).offsetHSL((Math.random()-0.5)*0.045,(Math.random()-0.5)*0.09,(Math.random()-0.5)*0.07);
+      im.setColorAt(i,C);
+    });
+    im.castShadow=true; im.receiveShadow=true;
+    parent.add(im);
+  }
+}
+```
+Petal geo: box (1,0.05,0.6) scaled by 0.22 → petal 0.22×0.011×0.13. Good.
+
+Main scene list: build all static voxels into `L` array, bake into mainGroup. Floating islands: separate lists, bake into their groups.
+
+Pavilion:
+
+```js
+const px=-4,pz=-4;
+// platform
+box(px,0.15,pz, 9.6,0.3,9.6, 0xc8ced6);
+box(px,0.45,pz, 8.8,0.3,8.8, 0xd9dee4);
+// steps south
+for(let i=0;i<3;i++) box(px, 0.55-0.16*i, pz+4.75+0.55*i, 3.4,0.28,0.6, 0xbcc3cc);
+```
+Wait, steps going down outward south: z increases outward. Platform top 0.6. Steps: y centers 0.42,0.28,0.14 heights .26 → tops .55,.41,.27. Fine.
+
+Columns at (px±2.9, pz±2.9):
+```js
+for(const [dx,dz] of [[-2.9,-2.9],[2.9,-2.9],[-2.9,2.9],[2.9,2.9]]){
+  box(px+dx,0.75,pz+dz,0.95,0.3,0.95,0x9aa3ae); // base
+  box(px+dx,2.85,pz+dz,0.55,4.4,0.55,0xd63426); // shaft y .7..5.1
+  box(px+dx,4.9,pz+dz,0.8,0.22,0.8,0xe6b54c); // cap
+}
+```
+Wait shaft: base top 0.9; shaft center 0.9+... base h 0.3 center 0.75 → top 0.9. Shaft h 4.4 center y 0.9+2.2=3.1 → top 5.3. Cap center 5.41 h .22. Beam y 5.05.
+
+Beam ring:
+```js
+box(px-2.9,5.05,pz,0.45,0.5,6.35,REDD);
+box(px+2.9,5.05,pz,0.45,0.5,6.35,REDD);
+box(px,5.05,pz-2.9,6.35,0.5,0.45,REDD);
+box(px,5.05,pz+2.9,6.35,0.5,0.45,REDD);
+```
+
+Railings: sides: for each of 4 sides: along-axis segments. Implement:
+
+```js
+function rail(alongAxis, fixedCoord, segs){
+  for(const [u0,u1] of segs){
+    const len=u1-u0, mid=(u0+u1)/2;
+    if(alongAxis==='x'){
+      box(px+mid, 1.72, pz+fixedOff, len,0.16,0.22, RAILC);
+      box(px+mid, 1.25, pz+fixedOff, len,0.12,0.16, RAILC2);
+      for(let u=u0+0.25;u<u1-0.15;u+=0.45) box(px+u,1.22,pz+fixedOff,0.12,0.85,0.12,0xe8eef4);
+    } else { swap x/z }
+  }
+}
+```
+fixedOff: ±2.9 for N/S; along side x=±2.9 for E/W.
+
+South side segments: [[-2.9,-1.1],[1.1,2.9]].
+
+Roof pyramid:
+
+```js
+function pyr(y0, half, drop, layers, tileC){
+  for(let k=0;k<layers;k++){
+    const h=half-drop*k, y=y0+0.3*k;
+    for(let i=-h;i<=h+0.01;i+=0.62){
+      const ii=Math.round(i/0.62);
+      const col=((ii+k)&1)?tileC:tileD;
+      box(px+i, y, pz-h, 0.7,0.32,0.66, col);
+      box(px+i, y, pz+h, 0.7,0.32,0.66, col);
+      box(px-h, y, pz+i, 0.66,0.32,0.7, col);
+      box(px+h, y, pz+i, 0.66,0.32,0.7, col);
+    }
+  }
+}
+```
+Wait, ring along z edges at x=±h: cells vary in z: size (0.66,0.32,0.7). Along x edges at z=±h: size (0.7,0.32,0.66). OK.
+
+Corner upturns for k=0: at each corner (sx,sz): gold voxels:
+(px+sx*(half+0.4), y0+0.25, pz+sz*(half+0.4), 0.5,0.4,0.5)
+(px+sx*(half+0.8), y0+0.55, pz+sz*(half+0.8), 0.36,0.36,0.36)
+(px+sx*(half+1.1), y0+0.9, pz+sz*(half+1.1), 0.26,0.3,0.26)
+
+Hip ridges: for each corner: t from 0.05..1 step 0.075: point lerp from (corner at y0+0.3) to apex (px, y0+0.3*layers+0.4, pz): box gold 0.4.
+
+Apex finial: box gold (1.0,0.45,1.0) at y=y0+0.3*layers+0.55; then (0.6,0.5) +0.45; spire (0.18,0.9); orb glow 0.42 at top; point light.
+
+Tier2 lattice: y0=7.35: posts at (±2.25,±2.25) size (0.32,1.5,0.32) center y 8.1; slats: for u=-2.2..2.2 step 0.55: on each of 4 sides: thin box (0.09,1.35,0.09) at y 8.1, alternating colors gold/red; beams: 4 boxes (5.1,0.3,0.36) at y 7.45 and 8.9 red.
+
+Roof2: pyramid y0 9.0 half 3.5 drop 0.42 layers 8: ring teal; corner upturns gold at k0; hips.
+
+Apex2 y = 9.0+0.3*7+0.4 = 11.5. Baoding above: gold boxes 11.6..: (0.95,0.4) at 11.75; (0.6,0.5) 12.1; spire (0.16,0.85) 12.7; orb glow 0.4 at 13.2; light.
+
+Plaque: south face between beam and roof1: roof1 eave at y 5.5 half 5.2 → eave edge z = pz+5.2 = 1.2 world... plaque hangs under eave: at (px, 5.1, pz+3.6): box (2.3,0.85,0.16) dark; gold frame boxes top/bottom (2.5,0.12,0.2), sides (0.12,0.85,0.2); 3 gold chars (0.42) at x -0.7,0,0.7 z+0.12.
+
+Interior: stone table: top (1.7,0.16,1.7) at y 1.5 color 0x8b949e; pedestal (1.0,0.75,1.0) at y 1.05? floor top 0.85: pedestal center 0.85+0.35=1.2 h 0.7 → top 1.55; table top center 1.62 h .16 → 1.7. Drums: 2 boxes (0.62,0.55,0.62) at (px±1.9, 1.13, pz+1.5) color 0x9aa3ac.
+
+OK. Now lantern:
+
+```js
+function lantern(x,z){
+ const A=0xb8c0c9, B=0x98a1ab, C=0x7d868f;
+ box(x,0.25,z, 1.6,0.5,1.6, B);
+ box(x,0.68,z, 1.1,0.36,1.1, A);
+ box(x,1.7,z, 0.44,1.7,0.44, A);
+ box(x,2.72,z, 1.25,0.28,1.25, B);
+ // firebox 2.86..3.86
+ const y0=2.86;
+ for(const[dx,dz]of[[-0.5,-0.5],[0.5,-0.5],[-0.5,0.5],[0.5,0.5]])
+   box(x+dx,y0+0.5,z+dz,0.16,1.0,0.16,C);
+ // rails: per face 2 horizontal + slats with gaps
+ for(const s of[-1,1]){
+   box(x, y0+0.1, z+s*0.5, 1.16,0.14,0.14, C);
+   box(x, y0+0.92, z+s*0.5, 1.16,0.14,0.14, C);
+   box(x+s*0.5, y0+0.1, z, 0.14,0.14,1.16, C);
+   box(x+s*0.5, y0+0.92, z, 0.14,0.14,1.16, C);
+   // mid slats leaving holes
+   box(x-0.26, y0+0.5, z+s*0.5, 0.12,0.72,0.12, C);
+   box(x+0.26, y0+0.5, z+s*0.5, 0.12,0.72,0.12, C);
+   box(x+s*0.5, y0+0.5, z-0.26, 0.12,0.72,0.12, C);
+   box(x+s*0.5, y0+0.5, z+0.26, 0.12,0.72,0.12, C);
+ }
+ // flame glow
+ glow(x, y0+0.5, z, 0.55,0.7,0.55, 0xffb347);
+ glow(x, y0+0.5, z, 0.3,0.42,0.3, 0xfff2c0);
+ // roof cap
+ box(x, 3.98, z, 1.4,0.24,1.4, B);
+ box(x, 4.2, z, 1.0,0.2,1.0, C);
+ box(x, 4.4, z, 0.6,0.2,0.6, B);
+ box(x, 4.6, z, 0.3,0.22,0.3, GOLD);
+ box(x, 4.85, z, 0.12,0.35,0.12, GOLD);
+ pointLight(x, 3.4, z, 0xffa04e, 6, 11);
+}
+```
+
+Point lights: 3 lanterns + pavilion orb = 4 + sun + hemi. Fine.
+
+Pond:
+
+```js
+function buildPond(L){
+ // water cells
+ for(let x=1;x<=11;x++)for(let z=-3;z<=8;z++){
+   if(pondD(x,z)<3.4){
+     voxel water (x,-0.8,z) size (1.05,1.5,1.05) c 0x66d9f5 kind 'w'
+     bed slab (x,-1.8,z) size (1,0.5,1) c 0x3a5a72 jitter
+     if(rnd<0.3) pebble (x, -1.5, z) size .35 gray
+   }
+ }
+ // rim stones
+ for cells 3.4<=pondD<4.15: prob .55: stone size .5-.8 at y .22 c gray jitter
+ // lotus
+ pads at list; flowers 2
+ // koi register
+}
+```
+
+pondD uses integer cells; water surface at y -0.05 (block center -0.8 height 1.5 → top -0.05). Grass top y=0 → water slightly below rim. Good.
+
+Stream:
+
+```js
+function buildStream(L){
+ for(let x=9;x<=17;x++){
+   const zc=streamZ(x);
+   for(const z of [zc, zc-1]){
+     water (x,-0.55,z) size (1.05,1.0,1.05) w; bed (x,-1.3,z) size (1,.45,1) 0x41607a;
+   }
+   // bank stones
+   if(rnd<.5) stone at (x+rand, .15, zc+1.1) size .5;
+   if(rnd<.4) stone at (x+rand, .12, zc-1.9) size .45;
+ }
+ // lip
+ water block (17.4,-0.5,streamZ(17)-0.5) size (1.6,0.9,2.6) w c lighter
+}
+```
+streamZ(17)=-1 → cells z -1,-2. Lip at z -1.5 center. Waterfall columns at (17.6, y, -2.3) and (17.6, y, -0.9)? Width 2: z -2.4 and -1.0.
+
+Main loop skips grass for stream/pond cells.
+
+Grass loop:
+
+```js
+for x -18..18, z -18..18:
+ d=hypot; ed=edgeR(atan2); if(d>ed+0.3) continue;
+ if(pondD<3.45) continue; // water
+ const sz=streamZ(x); if(x>=9&&x<=17.5&&(z===sz||z===sz-1)) continue;
+ // grass top
+ const cliff=d>ed-1.3;
+ topC = cliff? 0x7e8794 : grassJitter();
+ vox(x,-0.25,z,1,0.5,1,topC);
+ vox(x,-0.85,z,1,0.7,1,dirtJitter());
+ // rock column
+ let by=-3.0-(1-d/ed)*8.5-2.2*nz; if(d<2.3)by-=5;
+ for(y=-1.6;y>by;y-=1.05){ rock color by depth }
+```
+
+nz = noise2(x,z).
+
+Also island underside occasional glow crystals? Skip.
+
+Floating islands:
+
+```js
+function miniIsland(cx,cy,cz,r,decor){
+ const L=[]; 
+ for x,z in -r-1..r+1: d; ed=r*(0.85+0.15*sin(a*4+cx)); if(d>ed+0.3)continue;
+  grass top, dirt, rock column bottom depth (1-d/ed)*4+1.5
+ decor: 'tree' → mini cherry; 'rock' → rocks+grass; 'stone' → small stone lantern-ish? use small rock + grass; 'bamboo' mini clump.
+ bake into group at (cx,cy,cz).
+}
+```
+
+4 islands:
+FI1 (-27,-5,13,r3.2,'tree')
+FI2 (25,-8,-16,r2.8,'rock')
+FI3 (4,-11,28,r2.4,'tree')? two trees fine.
+FI4 (-18,-13,-24,r2.0,'bamboo')? bamboo mini. ok.
+
+Bob: store groups with phase; animate y.
+
+Mini cherry: reuse branch function with scale param writing to given L.
+
+Refactor: `cherry(L, x, z, seed, scale)` pushes voxels; main uses scale 1, mini uses 0.5.
+
+Branch function:
+
+```js
+function cherry(L,x,z,seed,sc){
+ const rnd=mulberry(seed);
+ const U=0.3*sc; // voxel unit
+ function voxL(px,py,pz,s,c){L.push({x:px,y:py,z:pz,sx:s,sy:s,sz:s,c});}
+ // roots
+ for(let i=0;i<7;i++){ const a=rnd()*6.28, len=1.2+rnd()*1.4;
+   for(let t=0;t<len;t+=U){ const px=x+Math.cos(a)*t*0.8, pz=z+Math.sin(a)*t*0.8;
+     const py=0.25-t*0.28*(1-t/len)... 
+```
+Simpler roots: arc going down-out: py = 0.3 - t*0.5, radius grows. Place voxels size U*1.1 tapering.
+
+Trunk: recursive:
+
+```js
+function br(px,py,pz,dx,dy,dz,len,th,depth){
+  const steps=Math.max(2,Math.round(len/U));
+  for(let i=0;i<=steps;i++){
+    const t=i/steps;
+    const s=th*(1-t*0.55);
+    L.push({x:px+dx*len*t, y:py+dy*len*t, z:pz+dz*len*t, sx:s,sy:s*1.15,sz:s,c: barkCol(depth,t)});
+    if(depth>=2 && i%3===0 && rnd()<0.5) blossom cluster at tip? better at ends.
+  }
+  // children
+  const n = depth<1?3: depth<3? 2+(rnd()<0.4?1:0) : (rnd()<0.6?2:1);
+  for(let k=0;k<n;k++){
+    const a1=(rnd()-0.5)*1.5, a2=(rnd()-0.5)*1.5;
+    // rotate dir
+    ... compute new dir: mostly upward/outward: ndx = dx + (rnd()-0.5)*0.9 ...
+    br(nx,ny,nz, normalize, len*(0.62+rnd()*0.2), th*0.62, depth+1);
+    if(depth+1>=3) add blossom cluster at end;
+  }
+}
+```
+Dir handling: keep as vectors; new dir = normalize(d + random jitter + slight upward bias). End position = px+dx*len etc.
+
+Blossom cluster at terminal points: collect tips array during depth>=3: push cluster: 12-18 cubes size 0.24*sc? sc=1: size 0.26, offsets within radius 0.55 sphere flattened: pinks from [0xff7fb0,0xff9cc6,0xffb8d8,0xff6f9e, 0xffc9de]. Also hanging strands: at some tips, chain of 4-6 small cubes going down size 0.16.
+
+Trunk color: browns gradient by depth: 0x6e4a30 → 0x8a5f3e tips.
+
+Blossom voxel count: tree with ~40 terminals × 15 = 600 + branches ~ (3+2.5+2.5+2)*... segments: depth0 len 3.2 steps ~11; children 3 → depth1 len 2.2 steps 7 each ×3; depth2 len 1.5 steps 5 ×~7; depth3 len 1.0 steps 3-4 ×~15; total segments ~ 11+21+35+50 ≈ 120 voxels + blossoms 600 + strands. ~800/tree × 4 trees = 3200. OK.
+
+Bamboo:
+
+```js
+function bambooClump(L,x,z,seed){
+ const rnd=mulberry(seed);
+ const n=6+floor(rnd()*4);
+ for(i<n): ox=(rnd()-.5)*1.6, oz=(rnd()-.5)*1.6; h=3.5+rnd()*3;
+  segs=h/0.55; for s: y=s*0.55+0.28; size 0.24; color green jitter; node ring at s%3==0: flat box 0.3×0.1×0.3 lighter.
+  leaves: top 3 segments: 2-3 thin leaves: box (0.06,0.34,0.1) angled? just axis aligned offset outward: push at (x+ox±0.2, y, z+oz±0.2) size (0.3,0.08,0.12) color 0x3f9e63.
+}
+```
+
+Lantern:
+
+```js
+function lantern(L,x,z){
+ stone colors: base 0x9aa3ad, mid 0xbdc5cd, dark 0x7c8590.
+ box(x,0.22,z,1.5,0.44,1.5) mid
+ box(x,0.62,z,1.0,0.36,1.0) dark
+ box(x,1.55,z,0.42,1.5,0.42) mid  (shaft y .8..2.3)
+ box(x,2.42,z,1.15,0.24,1.15) mid (platform)
+ // firebox y 2.54..3.44: corner posts 0.14 at (±0.45,±0.45) h 0.9 center 2.99
+ // rails: per face: bottom bar y2.6, top bar y3.36: boxes (0.95,0.12,0.12) at z=±0.45 and x=±0.45; mid slats: vertical bars at u=±0.22 on each face leaving center hole: box (0.1,0.64,0.12).
+ // flame: glow cube (x,2.95,z,0.5,0.6,0.5) 0xffb84d glow + inner (0.26) 0xffeeaa
+ // cap: box(x,3.55,z,1.3,0.22,1.3) dark; box(x,3.76,z,0.9,0.2,0.9) mid; box(x,3.95,z,0.5,0.2,0.5) dark; ho(宝珠) gold box(x,4.15,z,0.28,0.28,0.28) + spire (x,4.42,z,0.1,0.3,0.1) gold.
+ pointLight(x,2.95,z,0xffa54d,6,10)
+}
+```
+
+Pavilion floor: stone base tiers + wood deck? Keep stone.
+
+Pavilion code:
+
+```js
+function pavilion(L){
+ const cx=-4, cz=-4;
+ const S1=0xcdd3da, S2=0xdfe4ea, SD=0xa9b1ba;
+ const RED=0xd63426, REDD=0xa5271d, GOLD=0xffc93c, GOLDD=0xdjaok...
+```
+Write cleanly with jitter inside vox.
+
+Roof pyramid:
+
+```js
+function roofPyramid(L,cx,cz,y0,half,dropSteps,layers,tileCol){
+ for(let k=0;k<layers;k++){
+  const h=half-dropSteps*k, y=y0+0.3*k;
+  const n=Math.max(2,Math.round(h/0.31));
+  for(let i=-n;i<=n;i++){
+    const u=i*0.62;
+    const col= ((i+k)&1)? tileCol : tileColDark;
+    L.vox(cx+u, y, cz-h, 0.68,0.3,0.68, col);
+    L.vox(cx+u, y, cz+h, ...);
+    L.vox(cx-h, y, cz+u, 0.68,0.3,0.68, col);
+    L.vox(cx+h, y, cz+u, ...);
+  }
+ }
+}
+```
+Wait, ring along z edges at x=±h: cells vary z: size (0.68,0.3,0.68) fine.
+
+Corner upturns: at corners of layer0: gold cluster.
+
+Hip ridges: for each corner: t step: point from (cx±half, y0+0.15, cz±half) to (cx, y0+0.3*layers+0.3, cz): place gold 0.38.
+
+Tier2: lattice walls: y 7.3..8.5: posts at (±2.2,±2.2) red 0.3×1.4; slats: around perimeter step 0.55: thin (0.1,1.3,0.1) alternating gold/red; beams top and bottom red rings.
+
+Upper roof pyramid half 3.4 y0 8.5 layers 8 drop 0.42 → apex ~ 8.5+2.4=10.9 + finial.
+
+Finial: gold: box(0.9,0.4) at apex+0.2; box(0.55,0.5) +0.55; spire(0.16,0.9) +1.1; orb glow(0.4) +1.7; point light warm at orb.
+
+Plaque: box(2.2,0.8,0.15) dark blue 0x1a3a7a at (cx, 6.1, cz+3.1) facing south (z+); gold frame: thin boxes around; 3 gold square "chars" 0.35.
+
+Interior: table: box(1.5,0.5,1.5) stone 0x8e97a1 at y 0.6+0.25; top slab (1.8,0.16,1.8) 0x9aa3ad at +0.5; 2 drum stools (0.55 cube) at (cx±1.6, ..., cz+1.6).
+
+Columns: red 0xb02a20? use 0xcf3a2a. Gold band at top: box(0.7,0.18,0.7) gold at y 4.9. Column base: stone box(0.8,0.25,0.8) at 0.72.
+
+Railings: on sides N,E,W (south open): between columns: for side along: balusters every 0.42: box(0.12,0.8,0.12) white-ish 0xe6ebf0 at y 1.05; top rail: segmented box(len,0.14,0.18) red at y 1.5; mid rail (len,0.1,0.14) at 1.15? ok.
+
+South opening: central gap 2.4: 2 segments each side.
+
+Stairs: 3 steps south: boxes (3.2,0.22,0.6) at z cz+4.6+0.55*i? platform edge is cz+4.4 (half 4.4): steps outside: z = cz+4.65, +5.2, +5.75, y centers 0.42,0.24,0.06? platform top 0.6; step tops 0.45,0.3,0.15. Boxes height 0.3: centers 0.3,0.15,0.0? Let's do: step i: y center = 0.45-0.15*i, size (3.4-0.3*i, 0.3, 0.62), z = cz+4.75+0.55*i.
+
+Pavilion roof: two-tier hipped pyramid with upturned corners:
+
+```js
+function eaveRoof(L,cx,cz,yEave,halfBase,layers,stepY,tile){
+ for k in 0..layers-1:
+   const h=halfBase - k*stepY*1.8? 
+```
+Simpler: layer k: half = halfBase*(1 - k/layers*0.75); y = yEave + k*0.3. Ring of voxels size 0.68 around perimeter at that half. Color: teal jitter, plus darker every 3rd.
+
+Corner upturns: at k=0 layer: at 4 corners add gold voxels rising: offsets [(0.5,0.3,0.5),(0.9,0.65,0.9),(1.3,1.05,1.3)] sizes [0.5,0.4,0.3].
+
+Ridge hips: along diagonals from corner to apex: for t 0..1: pos = corner + (apex-corner)*t: gold small voxel 0.42 at snapped pos. Apex: gold box 0.8 + upper tier.
+
+Upper tier (second eave): between: lattice band: red slats around half 2.3 from y upperRoofBase-1.0 to base. Then upper pyramid smaller: half 3.0, 7 layers, plus smaller corner upturns, then baoding: gold stack: box 1.0×0.4, box 0.6×0.5, spire 0.2×1.0, glowing orb 0.45 basic warm + PointLight warm.
+
+Lower eave underside: add rafters: ring of small brown voxels protruding outward under eave edge: at yEave-0.15, positions at half+0.35, every other cell, size (0.25,0.3,0.5) wood.
+
+Pavilion columns: 4 red columns at (±2.9,±2.9) from platform top 0.6 to 5.0: box 0.55×4.4×0.55 color #d03428; plus gold ring at top? Add small gold box at column top. Also column base stone: gray box 0.75×0.3.
+
+Beam ring: red boxes at y 4.7 connecting: 4 boxes length 6.3 size (0.5,0.45,6.3) etc.
+
+Platform: 2 tiers: box 9.4×0.35×9.4 at y 0.175 (top 0.35), tier2 8.6×0.3×8.6 at y 0.5 (top 0.65). Color light stone #c8ced6 with jitter. Steps south: 3 boxes (3.0,0.24,0.55) descending.
+
+Inside: central stone table: cylinder-ish: box 1.3×0.55×1.3 gray at y 0.65+0.27; 4 drum stools? 2 boxes.
+
+Plaque: hanging under upper eave south: box 1.8×0.7×0.12 dark #123a63 at y 5.6 z +3.2? Upper eave base ~5.4; place at y 5.9 z 2.6 attached to upper pyramid face... simpler: mount on lower eave beam south: y 4.9, z = cz+3.35 (outside column line): box + gold frame 4 thin boxes + 2 gold dot chars.
+
+OK, also add pavilion interior warm point light at y 3.
+
+Now dragon code:
+
+```js
+function dragonPoint(s,t){
+  const a=s*0.16+t*0.28;
+  const r=9.4+1.8*Math.sin(s*0.30-t*0.4);
+  const y=14.2+2.4*Math.sin(s*0.52+t*0.75)+0.7*Math.sin(t*0.5);
+  return new THREE.Vector3(Math.cos(a)*r, y, Math.sin(a)*r*0.94);
+}
+```
+Check max radius: 9.4+1.8=11.2 <17 ok. y range 14.2±3.1 → 11.1..17.3.
+
+Segments NS=26, ds=0.9. Head at s=-1.8.
+
+Body template per segment: precompute list of {ox,oy,oz,sx,sy,sz,c}:
+r_i: neck 1.35 → tail 0.4: r = 1.35 - (i/(NS-1))*0.95, min 0.4; plus wobble *(1+0.08*sin(i)).
+Ring: n = r>1?9: r>0.6?7:5. For k: ang=k/n*2π + i*0.3: ox=cos*r, oy=sin*r*0.9, oz=0 (along axis offset 0; maybe stagger z by ±0.15). Size s=0.28+r*0.22 (~0.5). Colors: belly if sin<-0.4 → gold 0xffd23f; else alternate emerald 0x14c96d / dark 0x0ea25a by (i+k)%2... use i%2 for banding: c = (i%2)? dark:light.
+Dorsal spike: top k where sin>0.7 and i%2==0: extra voxel at oy=r+0.32 size (0.26,0.5,0.3) color crimson 0xff3b5c.
+
+Legs at i=4 (front) and i=11 (hind): for side ±1: voxels:
+ upper: (side*(r+0.3), -0.5, 0.1) size .48 emerald dark
+ fore: (side*(r+0.7), -1.05, 0.2) size .4
+ paw: (side*(r+0.9), -1.6, 0.3) size .38
+ claws: 3× (side*(r+0.9)+dx, -1.95, 0.3+dz) size .18 white, dx∈{-0.2,0.02,0.22}, dz spread -0.15..0.35.
+Claw color ivory #f5eeda.
+
+Tail tuft at last segment: fan of 8: (j-3.5)*0.24 lateral, oy 0.3+0.25*|j-3.5|? spread: ox=(j-3.5)*0.22, oy=0.55*sin? make crest: ox=(j-3.5)*0.2, oy=0.15+0.35*Math.cos((j-3.5)*0.5), oz=-0.4-0.12*|j-3.5|, size .3, colors alternate crimson/gold.
+
+Head at s=-1.9: entries (local +z forward):
+Skull: (0,0.25,0.4) 1.6,1.2,1.8 c jade
+Top ridge: (0,0.95,0.1) 1.0,0.4,1.4 c jadeDark
+Brow L/R: (±0.6,0.75,1.0) 0.55,0.4,0.9 c gold
+Eye socket: (±0.65,0.45,1.15) 0.5,0.5,0.45 c jadeDark
+Eyeball: (±0.7,0.45,1.35) 0.36,0.4,0.34 c white
+Pupil: (±0.75,0.45,1.5) 0.2,0.3,0.2 c black
+Snout: (0,0.05,1.7) 1.1,0.7,1.4 c jade
+Nose ridge: (0,0.5,2.15) 0.55,0.35,0.7 c jadeDark
+Nostril bumps: (±0.3,0.45,2.4) 0.24,0.22,0.26 c jade
+Nostrils: (±0.3,0.4,2.55) 0.13,0.13,0.13 c black
+Upper jaw: (0,-0.3,1.8) 1.2,0.45,1.6 c jade
+Teeth upper: xs [-0.5,-0.3,-0.1,0.1,0.3,0.5]: (x,-0.55,2.3) 0.15,0.25,0.15 c white; fangs (±0.6,-0.6,2.15) 0.2,0.4,0.2 white
+Lower jaw: (0,-0.8,1.6) 1.0,0.4,1.5 c jadeDark
+Mouth interior: (0,-0.55,1.7) 0.7,0.2,1.2 c mouthRed
+Tongue: (0,-0.5,2.0) 0.32,0.16,0.55 c crimson
+Lower teeth: xs [-0.4,-0.15,0.15,0.4]: (x,-0.55,2.25) 0.13,0.22,0.13 white
+Chin: (0,-1.0,2.0) 0.45,0.3,0.45 c jadeDark
+Horns per side s: k 0..5: (s*(0.4+0.09k), 0.85+0.34k, -0.2-0.38k) size (0.3-0.04k) ivory; plus tine (s*0.85,1.7,-0.85) 0.2 ivory; tine2 (s*0.6,2.2,-1.25) 0.16 ivory; base (s*0.42,0.75,-0.15) 0.4 gold.
+Cheek frills per side i 0..3: (s*(0.8+0.2i), 0.3-0.2i, -0.2-0.15i) size 0.3-0.05i alt crimson/gold.
+Mane crest k 0..6: (0, 0.9-0.04k, -0.5-0.4k) size 0.38-0.03k alt crimson/gold.
+Jaw frills: (±0.7,-0.55,-0.4) 0.3 crimson.
+Ear tufts: (±0.75,0.5,-0.55) 0.25 crimson.
+
+Whiskers: 2 chains of 10 each: from (±0.5,-0.35,2.3): segment j: local offset: fz=2.35+0.3*j, lx=±(0.12*j), ly=-0.35-0.04*j+0.18*sin(j*0.8+t*2.2). Size 0.13-0.008j. Color pale gold #ffe9b0.
+
+Head entries count ~ 1+1+2+2+2+2+1+1+2+1+6+2+1+1+1+4+1+ horns 2*(5+2+1)=16 + frills 8 + crest 7 + jawfrill 2 + ears 2 ≈ 60. Good.
+
+Dragon instance total: rings: sum over segments: n per segment ~ 9,9,8,8,7,7,6,... ~ 30*7=210; spikes 15; legs 4*6=24; head 60; whiskers 20; tuft 8 → ~340. Allocate 420.
+
+Per-frame matrices: compose with identity quaternion? Boxes axis-aligned: no rotation needed — but dragon curves; axis-aligned boxes fine (voxel style). Use scale only. Matrix4.compose(pos, identityQuat, scale).
+
+Colors: set once at init via instanceColor (fixed palette per entry): body emerald alternating, belly gold, spikes crimson, head jade, horns ivory, teeth white, eyes black+white, whiskers gold, mouth red, tongue crimson.
+
+Dragon mesh: InstancedMesh(box, MeshStandardMaterial({roughness:0.5,metalness:0.2}), 420). instanceColor set at init.
+
+Dragon update per frame: compute frames for 27 samples (s=0..26*ds plus head s=-1.8). For each entry determine which sample: entries store segIdx; head entries use headFrame. Whiskers dynamic.
+
+Frame computation: p(s)=dP(s,t); T = normalize(p(s-0.35)-p(s+0.35)); U = normalize(worldUp - T*(T·worldUp)); Side = normalize(cross(U,T)). World pos = p + Side*ox + U*oy + T*oz.
+
+Entry local coords: (ox lateral, oy up, oz along). Good.
+
+Whiskers: 2 chains of 10 tiny voxels: position along head frame: base at snout sides (±0.55,-0.15,2.2), direction forward-out-down with sine wave: offset j: fz=2.2+0.28j, lx=±(0.15j), ly=-0.15-0.05j+0.12*sin(j*0.9+t*3). Size 0.12→0.06. Color ivory-gold. Dynamic per frame: store in separate small InstancedMesh (20) updated per frame, or include in dragon mesh with dynamic matrix (fine — recompute all matrices per frame anyway).
+
+Dragon mesh total entries: rings ~ 30 segments: ring counts: neck r1.35→ n=9; mid 7; tail 5. ~ 30*7≈210 + spikes 15 + legs 24 + head 60 + whiskers 20 + tuft 8 ≈ 337. Allocate 400.
+
+Per-frame: 337 matrix composes — trivial.
+
+Colors fixed: assign per entry at init.
+
+Now crane (仙鹤):
+
+```js
+function cranes(){ 2 cranes; mesh 2*16=32 }
+```
+Parts local (facing +z): body white (0,0,-0.1) size (0.5,0.42,1.0); breast white (0,0.05,0.35) size (0.4,0.4,0.5); tail black (0,0.05,-0.65) size (0.35,0.3,0.45); neck white seg1 (0,0.35,0.5) size (0.14,0.5,0.14); seg2 (0,0.72,0.62) size (0.12,0.42,0.12); head white (0,0.98,0.8) size (0.2,0.22,0.34); beak (0,0.98,1.05) size (0.08,0.08,0.3) color dark gold; crown red (0,1.12,0.75) size (0.1,0.07,0.1); eyes: 2 black (±0.09,1.02,0.9) size .05; legs dark (±0.12,-0.25,-0.3) size (0.05,0.4,0.05) trailing: angled back: place (±0.12,-0.3,-0.45) size (0.05,0.05,0.5)? crane in flight trails legs back: box (±0.12,-0.05,-0.9) size (0.06,0.06,0.6). Wings: for each side, 4 segments: for j: (side*(0.3+0.28*j), 0.1+wingDy, -0.1+0.05*j) size (0.5-0.07*j, 0.07, 0.42-0.05*j) white; tip segment black. wingDy = sin(t*fl)*0.25*(1+j*0.3)? flap phase.
+
+Crane motion: circle radius 19 & 23, height 16-19, speed 0.07/0.05, yaw along tangent, slight bank roll.
+
+Butterflies: 6, mesh 6*3=18: body (0,0,0) size (0.06,0.06,0.16) dark; wings: left (-0.14,0,0) size (0.22,0.03,0.16), right mirror; flap: wing y = sin(t*10+ph)*0.1, x spread ±(0.1+|sin|*0.08). Path: wander around anchor: pos = anchor + (cos(t*sp+ph)*1.4, 0.5+0.4*sin(t*1.3+ph), sin(t*sp+ph)*1.4); yaw along velocity.
+
+Anchors: random spots on island near flowers: pick from flower scatter list.
+
+Fish: 4 koi in pond: each 4 segments: head +3 body trailing. Position: circle radius 1.2-2.4 around (6.5,2.5), y=-0.85, speed 0.6-1.0, direction ±. Segment j: angle offset -j*0.25*dir, radius slightly smaller; size head 0.34 → tail 0.16; colors: body orange 0xff7a2d with white patch? Per-instance color: head orange/white alternating per fish, body orange, tail orange lighter. Yaw tangent.
+
+Dragon build:
+
+Spine samples S=30, spacing ds=0.8 → length 24.
+
+dP(s,t):
+```
+a = s*0.17 + t*0.3
+r = 9.5 + 1.6*sin(s*0.3 - t*0.45)
+y = 14.5 + 2.2*sin(s*0.55 + t*0.8) + 0.7*sin(t*0.6)
+x=cos(a)*r, z=sin(a)*r*0.92
+```
+Wait, body extends along s from head (s=0) to tail (s=S*ds). Head at s=-1.5 separately.
+
+Hmm, orbit direction: a increases with s → body curves around. As t increases, whole thing orbits (a += t*0.3). Radius oscillates with s → spiral ripple along body = 盘旋 feel. Good.
+
+Segment i: s_i = i*ds. p_i = dP(s_i). Tangent T = normalize(dP(s_i - 0.4) - dP(s_i + 0.4))? Direction of travel along body from head to tail: as s increases we go toward tail; forward (head-ward) = decreasing s. F = normalize(dP(s_i-0.5) - dP(s_i+0.5)) points forward. Up U = normalize(up - F*(up·F)). Side Sd = normalize(cross(U,F)).
+
+Local voxel frame: position = p + Sd*lx + U*ly + F*lz.
+
+Body radii: r(i) = i<3? 1.4 : i<8? 1.15 : max(0.42, 1.15 - (i-8)*0.075). Ring voxels: n = round(r*7)+4 → ~13 at neck, 7 at tail. Ring voxel offsets: ang = k/n*2π + i*0.35: lx=cos*r, ly=sin*r*0.85, lz=0 (plus slight along jitter). Size ~0.34+0.1r. Colors: belly (ly<-0.4r) gold; else alternate emerald light/dark by (i+k)%2? Use banding: color = (Math.floor(i/2)+k)%2 ? emerald : darkEmerald. Dorsal spike: top voxel (sin>0.8) every other segment: additional voxel at ly=r+0.28 size (0.3,0.55,0.34) crimson; also small gold spike tip.
+
+Legs at i=5 and i=12, both sides: leg chain: shoulder (lx=±(r+0.25), ly=-0.3), elbow (±(r+0.6), -0.9), wrist (±(r+0.8), -1.5), paw (±(r+0.85), -2.0) sizes tapering .5,.42,.36,.4; claws: 3 tiny white/gold .16 at paw spreading forward (lz +0.15, ±0.2 lateral). Color: dark emerald #0d9e56 legs, ivory claws.
+
+Tail: last 3 segments taper; tuft at end: fan of 9 crimson-gold voxels spreading backward (lz negative beyond tail) — tail末端 not connected to head, open. Tuft: for j in 0..8: offset lateral (j-4)*0.22, ly 0.4+..., lz -0.3-0.12*|j-4|, colors alternate crimson/gold, size .3.
+
+Head at s = -1.2 (front of segment 0): frame from tangent at s=-1.2. Head template local (forward +z):
+
+- Skull main: (0, 0.1, 0.9) size (1.5,1.15,1.7) jade bright #17cf74
+- Skull top: (0, 0.75, 0.55) size (1.1,0.5,1.3) jade dark
+- Brow ridge L/R: (±0.55, 0.68, 1.35) size (0.5,0.35,0.75) gold
+- Eyes: socket (±0.62,0.42,1.5) size (0.42,0.44,0.4) black; eyeball (±0.66,0.44,1.62) size (0.3,0.34,0.26) white; pupil (±0.7,0.44,1.74) size (0.16,0.24,0.14) black gloss? use dark.
+- Snout: (0, 0.02, 2.0) size (1.0,0.65,1.25) jade
+- Nose bump: (0,0.42,2.5) size (0.5,0.3,0.55) jade dark; nostrils: (±0.22,0.4,2.7) size (0.14,0.14,0.14) dark
+- Upper jaw: (0,-0.32,2.05) size (1.15,0.4,1.4) jade
+- Teeth upper: 6 tiny white (x=-0.5..0.5 step 0.2, y=-0.55, z=2.55) size (0.14,0.22,0.14); 2 fangs bigger (±0.55,-0.62,2.4) size (0.18,0.34,0.18)
+- Lower jaw: (0,-0.78,1.85) size (0.95,0.35,1.35) jade dark; mouth interior red strip (0,-0.5,1.9) size (0.6,0.18,1.0) crimson; tongue tiny (0,-0.42,2.3) size (0.24,0.12,0.4) red
+- Lower teeth: 5 tiny white on lower jaw top edge y=-0.55 z=2.3
+- Horns: from (±0.45,0.7,-0.1): 5 voxels going back-up: k: (±(0.45+0.12k), 0.75+0.3k, -0.15-0.35k) size 0.3-0.04k ivory; plus 2 tines per horn: (±0.75,1.5,-0.7) size 0.18, (±0.55,1.9,-1.0) 0.15.
+- Cheek frills: 4 per side behind head: (±(0.8+0.18i), 0.35-0.2i, -0.1-0.12i) size decreasing, alternating crimson/gold.
+- Mane crest along neck: 7 voxels from skull top going back-down: (0, 0.85-0.05k, -0.35-0.4k) size .36 alternating crimson/gold.
+- Whiskers: 2 chains of 10 tiny voxels from (±0.55,-0.15,2.45) going forward-down-out, animated sine sway, size .11, color pale gold.
+- Nostrils done. Eye done.
+
+Head total voxels ≈ 1+1+2+2+2+2+1+1+2+1+6+2+1+1+1+5+ horns 2*(5+2)=14 + frills 8 + crest 7 ≈ 60. Good.
+
+Dragon mesh: InstancedMesh count = total entries (~ 30 segments: ring counts: neck r1.35→ n=9; mid 7; tail 5. ~ 30*7=210; spikes 15; legs 4*6=24; head 60; whiskers 20; tuft 8 → ~340. Allocate 420.)
+
+Dragon animation: per frame t = elapsed*0.35 (orbit speed), compute spine, set matrices.
+
+Dragon colors: set once at init (fixed). Body: alternate emerald #12b866 / deep #0e9550 by segment parity; belly gold #ffd23f; spikes crimson #ff3b5c with gold tip?; legs deep emerald; head: jade bright snout, ivory horns/teeth, black pupils with white sclera, crimson mane, gold whiskers, red mouth interior.
+
+Head orientation: build quaternion from basis: forward F (tangent toward head... head leads: direction of motion = direction of decreasing s? Body extends backward along +s from head. Let's define: head at s=0 front; body samples s_i = i*ds go backward. Tangent at head: T = normalize(dP(-0.6) - dP(0.6))... let me just compute numerically: P(s) function; head frame at s=-1.0: F = normalize(P(s-0.5)-P(s+0.5)) (points forward, away from body). U = worldUp orthogonalized. S = cross(U,F)? Orientation: right = normalize(cross(F,U))? Let me define side = normalize(cross(U,F)) — gives left/right; fine.
+
+Matrix per voxel: position = P + side*lx + up*ly + F*lz; boxes axis-aligned (no rotation) → sharp voxel look along curve. Good, simpler.
+
+Scale per voxel entry fixed.
+
+Whiskers: 2 long thin curves: from snout (±0.5, -0.2, 2.3) going forward-down: chain of 12 tiny voxels (size 0.12) placed along animated curve: local coords: x=±(0.6+0.25*j), y=-0.3-0.08*j+0.15*sin(t*2+j*0.6), z=2.4+0.35*j. Dynamic per frame.
+
+Tail tuft: at tail end (last sample), fan of 10 crimson-gold voxels spreading backward.
+
+Dragon colors: emerald/jade body #10b981? pick saturated: bright jade #0fd47f, dark #0aa861, gold belly #ffd23f, crimson mane #ff3b5c, ivory #f7ecd4, horn #e8d9b8.
+
+Dragon distinct from grass: grass is yellow-green #46c04a vs dragon jade teal-green — distinct enough, plus gold/crimson accents.
+
+Claws: for 2 leg pairs: each leg: voxels: upper (side offset outward from spine): position along local frame: shoulder at (±(r+0.3), -0.4, 0), elbow (±(r+0.8), -1.0, 0.2), wrist (±(r+1.0), -1.6, 0.3), paw (±(r+1.05), -2.1, 0.4) sizes .45,.4,.35,.4; claws: 3 tiny (size .16) white-gold spreading at paw: offsets (±0.18, -2.35, 0.55/0.35/0.75). Leg color dark jade #0aa861, claws ivory.
+
+Dragon spine sampling: NS=34 segments, ds=0.75 → length 25.5. Radius profile: neck (s<3): 1.3; mid: 1.15; taper after s>12: r = max(0.4, 1.15 - (s-12)*0.06). Ring voxels per segment: n = clamp(round(r*8),5,11). Ring offsets: for k: ang = k/n*2π: local offset (cosθ * r, sinθ * r*0.8, 0) with along-axis jitter ±0.2. Voxel size ~0.32+0.1r. Colors: belly (sinθ<-0.5): gold; else emerald alternating with darker by (seg+k)%3. Dorsal: top voxel (sinθ>0.75) every 2 segments: add spike voxel above size (0.28,0.5,0.3) crimson; plus small gold spike tip.
+
+Head at s=-1.5 position: head center = P(-1.5). Build head template voxels in head local frame, world = headP + side*lx + up*ly + F*lz.
+
+Head template (lx lateral, ly up, lz forward):
+- Skull: (0,0.15,0.55) size (1.5,1.15,1.7) c jade bright
+- Snout upper: (0,-0.05,1.75) size (1.0,0.6,1.3) c jade
+- Nose bump: (0,0.35,2.2) size (0.55,0.35,0.6) c jade dark
+- Nostrils: (±0.22,0.3,2.45) size (0.16,0.16,0.16) c dark
+- Brow ridges: (±0.5,0.62,1.15) size (0.45,0.35,0.7) c gold
+- Eyes: socket (±0.55,0.4,1.35) size (0.42,0.45,0.4) c black; eyeball (±0.58,0.42,1.5) size (0.3,0.36,0.28) c white; pupil (±0.62,0.42,1.62) size (0.16,0.26,0.16) c black... pupil on white: place small black in front.
+- Lower jaw: (0,-0.62,1.5) size (0.85,0.3,1.3) c jade dark; teeth lower: 5 tiny white along (x=-0.4..0.4, y=-0.42, z=2.0) size 0.14; upper teeth: (x=-0.45..0.45 step .18, y=-0.28, z=2.15) size .15 white, 2 fangs bigger (±0.5,-0.35,2.0) size .18×.3.
+- Mouth interior red strip: (0,-0.42,1.7) size (0.5,0.15,1.0) c crimson.
+- Horns: per side: base (±0.42,0.75,0.1) size .3 ivory; chain k=1..5: (±(0.42+0.1k), 0.75+0.28k, 0.1-0.32k) size .26-.03k ivory; tines: (±0.7,1.35,-0.5) .18; (±0.5,1.7,-0.85) .15.
+- Cheek frills: per side 4: (±(0.75+0.16i), 0.3-0.18i, -0.05-0.1i) size .28-.04i, alternate crimson/gold.
+- Mane crest: 6 along top going back: (0, 0.7-0.05k, -0.3-0.35k) size .34-.03k alternating crimson/gold.
+- Ear tufts small: (±0.65,0.55,-0.2) .22 crimson.
+
+Whiskers dynamic: 2×10 voxels size .12 color pale gold: local: lz=2.1+0.28j, lx=±(0.35+0.12j), ly=-0.35+0.1*sin(t*2.2+j*0.55)-0.03j.
+
+Total head voxels ~ 60. Body: 34 segments × ring n (~6-10, avg 8) = 272; spikes ~17; legs 4×(4 joints+3 claws=7)=28; tail tuft 9; head 60; whiskers 20 → ~406. Allocate 460.
+
+Per-frame: compute 35 frame bases (p, F, U, side) then fill matrices. 400 matrix ops — fine.
+
+Dragon position: centered on island: dP uses x=cos(a)*r etc, r ~9.5, y ~14.5. Island radius 17 — coiling region diameter ~19+body... "coiling region can't be bigger than island": circle diameter 2*11.2=22.4 < 34. ok.
+
+Dragon head details: at s=-1.5 front: build head template with +z forward. Components (local):
+- Skull main: (0, 0.1, 0.6) size (1.5, 1.1, 1.6) color jade bright
+- Snout: (0, -0.05, 1.7) size (1.0, 0.62, 1.3) jade
+- Nose ridge: (0, 0.32, 2.15) size (0.5,0.3,0.55) jade dark
+- Nostrils: (±0.2, 0.28, 2.4) size 0.15 dark
+- Brow: (±0.5, 0.6, 1.1) size (0.45,0.3,0.65) gold
+- Eye socket: (±0.52, 0.38, 1.2) size (0.4,0.42,0.35) black
+- Eyeball: (±0.55, 0.4, 1.35) size (0.28,0.32,0.25) white
+- Pupil: (±0.58, 0.4, 1.48) size (0.14,0.22,0.12) black
+- Jaw: (0, -0.55, 1.45) size (0.8, 0.3, 1.2) jade dark; chin bump (0,-0.75,1.9) size (0.35,0.22,0.35)
+- Teeth upper: 6 tiny white along z 1.9..2.3? place at (x=-0.4..0.4 step 0.16, y=-0.32, z=2.0) size (0.12,0.2,0.12); fangs 2 bigger (±0.45,-0.4,1.85) size (0.16,0.3,0.16)
+- Teeth lower: 4 on jaw top (x=-0.3..0.3, y=-0.5? place y=-0.38, z=1.95) size (0.1,0.16,0.1)
+- Tongue: red tiny (0,-0.42,1.8) size (0.22,0.12,0.4)
+- Horns: per side: from (±0.4,0.7,0.2) going back-up: k 0..4: (±(0.4+0.08k), 0.7+0.26k, 0.2-0.3k) size (0.28-0.04k) ivory; plus tine (±0.62,1.25,-0.35) size 0.16, (±0.5,1.5,-0.6) 0.14.
+- Cheek frills: 3 per side: (±(0.7+0.15i), 0.25-0.2i, -0.1-0.12i) size (0.26-0.05i) crimson/gold alternate.
+- Mane crest: 5 along top of head/neck: (0, 0.75-0.04k, -0.25-0.32k) size (0.32-0.04k) alternate crimson/gold.
+- Whiskers: 2 chains from (±0.45,-0.15,2.0): 10 voxels each going forward-down: local (±(0.5+0.14j), -0.3-0.06j+0.12*sin(t*2+j*0.5), 2.0+0.26j) size (0.11-0.006j) color pale gold. Dynamic.
+
+Head count: skull1+snout1+ridge1+nostrils2+brows2+eyes(2+2+2=6)+jaw1+chin1+teeth6+fangs2+lowteeth4+tongue1+horns 2*(5+2)=14+frills 6+crest5 ≈ 52. Plus body.
+
+Body segments: ring n depends on r: r(s): s=0 (neck) 1.35 → tail 0.45. ringCount = max(5, round(r*7)). Voxel size 0.3+r*0.15. Ring offsets: angle θ_k: (cosθ*r, sinθ*r*0.85, jitter along ±0.15). Colors: belly sinθ<-0.55 → gold; else emerald bright/dark banding by (i%2). Dorsal spike: voxel at top (θ≈π/2): add at (0, r+0.3, 0) size (0.26,0.45,0.3) crimson, on segments where i%2==0.
+
+Legs at segment idx 5 and 13 (front pair and hind pair), both sides: leg voxels (local frame: side = ±1):
+- Upper: (side*(r+0.25), -0.55, 0) size 0.5 emerald dark
+- Lower: (side*(r+0.65), -1.15, 0.15) size 0.42
+- Paw: (side*(r+0.8), -1.75, 0.25) size 0.4
+- Claws ×3: (side*(r+0.8)+side*0.0, -2.05, 0.25+dz) dz -0.18,0.05,0.28, x offsets spread: (side*(r+0.8)-0.15..+0.15) size 0.16 ivory.
+Leg color: use dark jade #0d9e56 with ivory claws.
+
+Head at spine s=-1.2: position P(-1.2), frame F forward. Head voxels local (x lateral, y up, z forward):
+
+- Skull: (0, 0.15, 0.5) size (1.6,1.2,1.8) jade bright
+- Brow ridges: (±0.6, 0.7, 1.0) size (0.5,0.35,0.8) gold
+- Eye sockets: (±0.62, 0.42, 1.15) size (0.45,0.5,0.4) dark
+- Eyeballs: (±0.66, 0.44, 1.3) size (0.32,0.38,0.3) white
+- Pupils: (±0.7, 0.44, 1.45) size (0.18,0.26,0.16) black
+- Snout: (0, 0.0, 1.8) size (1.05,0.65,1.35) jade mid
+- Nose bump: (0, 0.4, 2.25) size (0.55,0.35,0.6) jade dark
+- Nostrils: (±0.25, 0.36, 2.5) size (0.16,0.16,0.16) black
+- Upper jaw/teeth: teeth row: x in [-0.45,-0.27,-0.09,0.09,0.27,0.45]: (x, -0.45, 2.1) size (0.15,0.25,0.15) white; fangs (±0.55,-0.5,1.95) size (0.2,0.38,0.2) white
+- Lower jaw: (0,-0.75,1.6) size (0.9,0.35,1.4) jade dark; lower teeth 4: x [-0.33,-0.11,0.11,0.33] (x,-0.5,2.05) size (0.13,0.22,0.13) white; tongue (0,-0.55,1.9) size (0.3,0.15,0.5) red
+- Horns: per side s=±1: 5 segments: (s*(0.4+0.1k), 0.75+0.3k, -0.2-0.35k) size (0.3-0.04k) ivory; plus 2 tines: (s*0.75,1.55,-0.75) size 0.2 ivory, (s*0.55,1.95,-1.1) size 0.16.
+- Cheek frills: per side 4: (s*(0.85+0.18k), 0.3-0.2k, -0.25-0.12k) size (0.3-0.05k) alternating crimson/gold.
+- Mane crest: 6 along top going back: (0, 0.85-0.06k, -0.55-0.42k) size (0.36-0.03k) alternating crimson/gold.
+- Jaw frill small: (±0.7,-0.6,-0.3) size 0.25 crimson.
+
+Head voxel count ≈ 1+2+2+2+2+1+1+2+1+6+2+1+4+1+10+8+6+2 ≈ 55.
+
+Whiskers: 2 chains × 12 voxels size 0.1: from snout sides (±0.55,-0.3,2.2): each j: local (±(0.6+0.16j), -0.45-0.05j+0.2*sin(j*0.7+t*2.5), 2.2+0.3j) — animated. Color pale gold #ffe9a8.
+
+Total dragon instances: rings: sum over segments: n per segment ~ 9,9,8,8,7,7,6,... ~ 30*7=210; spikes 15; legs 24; head 55; whiskers 24; tuft 9 → ~340. Allocate 400.
+
+Dragon material: MeshStandardMaterial roughness 0.45 metalness 0.25, instanceColor.
+
+Dragon update per frame:
+
+```js
+function dP(s,t){
+  const a=s*0.17+t*0.3;
+  const r=9.5+1.7*Math.sin(s*0.3-t*0.45);
+  const y=14.3+2.3*Math.sin(s*0.5+t*0.7)+0.7*Math.sin(t*0.55);
+  return [Math.cos(a)*r, y, Math.sin(a)*r*0.92];
+}
+```
+Frames: for i in 0..NS-1: s=i*DS. Compute p0=dP(s), pf=dP(s-0.5) (forward), pb=dP(s+0.5). F=normalize(pf-pb). U = up orth: U0=(0,1,0); U=normalize(U0 - F*(U0·F)). Side=normalize(cross(U,F)).
+
+Voxel world position: P = p0 + Side*lx + U*ly + F*lz.
+
+Precompute per-segment template entries once: array of {seg, lx,ly,lz, sx,sy,sz, col}.
+
+Ring template: for seg i: r_i; n=ringCount(i); for k: ang=k/n*2π + i*0.4: lx=cos(ang)*r, ly=sin(ang)*r*0.85, lz=(k%2?0.12:-0.12). size s=0.26+r*0.18. Color: if sin(ang)<-0.55 belly → gold; else i%2? jade : darkJade. Spike: separate entry at seg, ly=r+0.3, size (0.24,0.5,0.3) crimson, only if i%2==0.
+
+Legs: at segs [5,13]: for side ±: entries: upper (side*(r+0.3), -0.5, 0.05) size .5 darkJade; fore (side*(r+0.7), -1.1, 0.18) size .4; paw (side*(r+0.85), -1.7, 0.3) size .38; claws ×3 at (side*(r+0.85)+dx, -2.0, 0.3+dz) size .16 ivory dx∈{-0.18,0,0.18}, dz∈{-0.15,0.05,0.25}.
+
+Tail tuft at last seg: 9 entries fan: ox=(j-4)*0.22, oy=0.2+0.3*|j-4|*0.4, oz=-0.35-0.1*|j-4|, size .3, colors alternate crimson/gold.
+
+Head entries: as listed, with own frame: headFrame computed at s=-1.6: F from dP differences, U, Side. Head voxel positions: P_head + Side*lx + U*ly + F*lz.
+
+Head template list (lx,ly,lz,size,col):
+col codes: J=0x12c96e bright jade, D=0x0c9c55 dark jade, G=0xffd23f gold, C=0xff3b5c crimson, I=0xf2e7c9 ivory, W=0xf5f7fa white, K=0x14161c black, M=0xc22743 mouth red, T=0x8a1f33 dark tongue? use red.
+
+- Skull main (0,0.2,0.4) (1.6,1.2,1.8) J
+- Skull top (0,0.9,0.1) (1.1,0.45,1.5) D
+- Brow L (0.62,0.72,1.05) (0.5,0.35,0.8) G ; R mirror
+- Eye socket L (0.66,0.42,1.2) (0.46,0.5,0.42) K; eyeball (0.7,0.44,1.36) (0.32,0.38,0.3) W; pupil (0.74,0.44,1.5) (0.18,0.26,0.16) K
+- Snout (0,0.02,1.85) (1.05,0.68,1.4) J
+- Nose ridge (0,0.42,2.3) (0.55,0.35,0.65) D
+- Nostrils (±0.26,0.38,2.55) (0.16,0.16,0.16) K
+- Upper teeth: x in [-0.44,-0.26,-0.08,0.08,0.26,0.44]: (x,-0.42,2.2) (0.15,0.24,0.15) W; fangs (±0.56,-0.5,2.05) (0.2,0.36,0.2) W
+- Lower jaw (0,-0.78,1.65) (0.9

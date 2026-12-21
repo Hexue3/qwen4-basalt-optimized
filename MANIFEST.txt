@@ -1,0 +1,26 @@
+﻿Qwen4-35B-A3B Basalt 8GB optimized share package (no model weights)
+generated: 2026-12-21 17:04
+
+== top-level ==
+configs              20 files        0.0 MB
+docs                  4 files        0.1 MB
+engine             1803 files      764.6 MB
+engine-variants       5 files    1,049.0 MB
+logs                357 files        4.5 MB
+results             564 files        8.5 MB
+scripts             895 files       94.9 MB
+source             3315 files       39.1 MB
+specs                25 files        0.0 MB
+LICENSE               1215 bytes
+MANIFEST.txt           944 bytes
+NOTICE.md             1445 bytes
+OPTIMIZATIONS.md      7322 bytes
+README.md             6930 bytes
+
+== sha256 (16 hex) ==
+engine\bin\basalt.exe  008131351B88BD3F
+official-v0.10.0.exe             B3B6E948514C869D
+self-main-20261221.exe           792BD256552B3975
+self-v0.10.0-base.exe            66DE8C07D4A19CBA
+self-v0.10.0-gu8-pr2322.exe      9D39F4C9915E471F
+self-v0.10.0-gu8.exe             008131351B88BD3F

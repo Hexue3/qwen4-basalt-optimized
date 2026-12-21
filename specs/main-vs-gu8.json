@@ -1,0 +1,6 @@
+[
+ {"name": "mainbase-1", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-main-20261221.exe", "args": []},
+ {"name": "gu8ref-1", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []},
+ {"name": "gu8ref-2", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []},
+ {"name": "mainbase-2", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-main-20261221.exe", "args": []}
+]

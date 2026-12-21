@@ -1,0 +1,6 @@
+[
+ {"name": "c2-base11", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--pool-workers", "11"]},
+ {"name": "c2-gu8-11", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--pool-workers", "11"]},
+ {"name": "c2-base6", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--pool-workers", "6"]},
+ {"name": "c2-gu8-6", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--pool-workers", "6"]}
+]

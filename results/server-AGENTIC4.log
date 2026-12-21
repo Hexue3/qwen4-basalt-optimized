@@ -1,0 +1,23 @@
+listening ('127.0.0.1', 8051)
+strata-poly: qwen4: PLE table read through the direct row reader
+strata-poly: Qwen4 PLE gather pool: 32 threads (STRATA_PLE_THREADS)
+strata-poly: STRATA_POLY_TRIM_STACK: GPU stack limit 1024 -> 256 B/thread
+strata-poly: STRATA_POLY_WIDE_MMA=1: wide masked-MMA MMVQ active (8-blk cp.async Q8_0 + ncols>8 Q8_0/Q6_K/Q5_K/Q4_K)
+strata-poly: qwen4: PLE table: 0 rows asked, 0 from the row cache, 0 SSD reads of 0 bytes, collect waited 0.0 ms
+strata-poly: blk.0.hc_attn_norm.weight is [8192, 1] F32, expected [2048, 4]
+Traceback (most recent call last):
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\serve.py", line 896, in warmup
+    worker.warm()
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\qwen_local\session.py", line 522, in warm
+    self.proc, self.load_seconds = self.runtime.enter_context(
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\python\python312.zip\contextlib.py", line 526, in enter_context
+    result = _enter(cm)
+             ^^^^^^^^^^
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\python\python312.zip\contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\qwen_local\lowbit_engine.py", line 851, in poly_session
+    raise RuntimeError(line.decode(errors="replace"))
+RuntimeError: ERR blk.0.hc_attn_norm.weight is [8192, 1] F32, expected [2048, 4]
+

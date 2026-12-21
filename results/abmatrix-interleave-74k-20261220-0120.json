@@ -1,0 +1,414 @@
+{
+ "started": "2026-12-20T01:20:29",
+ "temp": 0.0,
+ "seed": 42,
+ "opts": {
+  "repeats": 5,
+  "tokens": 40000,
+  "long_tokens": 42000,
+  "long_n": 8,
+  "short_n": 6,
+  "quality": false,
+  "prefill": false
+ },
+ "results": [
+  {
+   "label": "base",
+   "round": 0,
+   "extra": [],
+   "started": true,
+   "start": "ready in 99s",
+   "at": "01:07:58",
+   "draft_line": "strata-poly: DFlash2 drafter loaded (Q4_0, 5 layers, block=8, taps=5/block-input, head=screen2, head_vocab=248320/248320, causal=1, early_commit=1, 162.3 MiB VRAM, capture=189.1 ms)",
+   "basin_line": "strata-poly: Qwen4 BasinKV: 10 attn layers, resident 2048 tok (4 sink + 112 sparse + 12 local, B=16), cap=8, index=quest (alpha=0.25, beta=0.10), host=wht_int4, UVA=on | GPU 168.3 MiB (hot 40.0 + idx 127.0 + meta 1.3), pinned RAM 1031.2 MiB",
+   "gdn_line": "strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 126 MiB snapshots eliminated)",
+   "pool_line": "strata-poly: VRAM pool: 4464 MiB claimed for the run (the card had 4929 MiB free; margin left outside it 384 MiB, under the OS's budget for this process; the most the model can use: 18897 MiB)",
+   "experts_line": "strata-poly: loaded in 94.7 s; 2644 of 10240 routed experts in VRAM (4.4 GiB), 6 CPU threads",
+   "tail_line": "strata-poly: tail skip 5: an expert outside VRAM that every token of a window ranks at place 6 or later among its experts is left out; STRATA_ROUTE_TAIL_SKIP=0 turns it off",
+   "short_decode": {
+    "n": 6,
+    "median": 97.3,
+    "min": 92.00832967645253,
+    "max": 108.13323031685474,
+    "spread_pct": 16.6,
+    "samples": [
+     92.00832967645253,
+     96.0851988588399,
+     96.6507410251338,
+     97.88870944317993,
+     106.03896037741782,
+     108.13323031685474
+    ],
+    "out_tokens": [
+     256,
+     256,
+     256,
+     256,
+     256,
+     256
+    ]
+   },
+   "long_decode": {
+    "n": 8,
+    "median": 86.8,
+    "min": 78.9,
+    "max": 94.1,
+    "spread_pct": 17.5,
+    "samples": [
+     78.9,
+     81.7,
+     84.4,
+     86.7,
+     86.8,
+     90.7,
+     92.3,
+     94.1
+    ],
+    "draft_accept": 0.562,
+    "out_tokens": [
+     256,
+     256,
+     256,
+     256,
+     256,
+     256,
+     256,
+     256
+    ]
+   }
+  },
+  {
+   "label": "window3",
+   "round": 1,
+   "extra": [
+    "--arg=--window=3"
+   ],
+   "started": true,
+   "start": "ready in 81s",
+   "at": "01:10:07",
+   "draft_line": "strata-poly: DFlash2 drafter loaded (Q4_0, 5 layers, block=8, taps=5/block-input, head=screen2, head_vocab=248320/248320, causal=1, early_commit=1, 162.3 MiB VRAM, capture=176.6 ms)",
+   "basin_line": "strata-poly: Qwen4 BasinKV: 10 attn layers, resident 2048 tok (4 sink + 112 sparse + 12 local, B=16), cap=8, index=quest (alpha=0.25, beta=0.10), host=wht_int4, UVA=on | GPU 168.3 MiB (hot 40.0 + idx 127.0 + meta 1.3), pinned RAM 1031.2 MiB",
+   "gdn_line": "strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 63 MiB snapshots eliminated)",
+   "pool_line": "strata-poly: VRAM pool: 4464 MiB claimed for the run (the card had 4929 MiB free; margin left outside it 384 MiB, under the OS's budget for this process; the most the model can use: 18897 MiB)",
+   "experts_line": "strata-poly: loaded in 76.2 s; 2644 of 10240 routed experts in VRAM (4.4 GiB), 6 CPU threads",
+   "tail_line": "strata-poly: tail skip 5: an expert outside VRAM that every token of a window ranks at place 6 or later among its experts is left out; STRATA_ROUTE_TAIL_SKIP=0 turns it off",
+   "short_decode": {
+    "n": 6,
+    "median": 113.1,
+    "min": 102.54153414684339,
+    "max": 118.15438951449413,
+    "spread_pct": 13.8,
+    "samples": [
+     102.54153414684339,
+     108.34824962985321,
+     110.3964205582199,
+     115.79165711551236,
+     116.81777389326089,
+     118.15438951449413
+    ],
+    "out_tokens": [
+     256,
+     256,
+     256,
+     256,
+     256,
+     256
+    ]
+   },
+   "long_decode": {
+    "n": 8,
+    "median": 91.8,
+    "min": 86.6,
+    "max": 96.1,
+    "spread_pct": 10.4,
+    "samples": [
+     86.6,
+     90.8,
+     90.9,
+     91.7,
+     91.8,
+     92.6,
+     95.2,
+     96.1
+    ],
+    "draft_accept": 0.522,
+    "out_tokens": [
+     256,
+     256,
+     256,
+     256,
+     256,
+     256,
+     256,
+     256
+    ]
+   }
+  },
+  {
+   "label": "reserve256",
+   "round": 2,
+   "extra": [
+    "--arg=--vram-reserve-mib=256"
+   ],
+   "started": true,
+   "start": "ready in 77s",
+   "at": "01:12:09",
+   "draft_line": "strata-poly: DFlash2 drafter loaded (Q4_0, 5 layers, block=8, taps=5/block-input, head=screen2, head_vocab=248320/248320, causal=1, early_commit=1, 162.3 MiB VRAM, capture=179.4 ms)",
+   "basin_line": "strata-poly: Qwen4 BasinKV: 10 attn layers, resident 2048 tok (4 sink + 112 sparse + 12 local, B=16), cap=8, index=quest (alpha=0.25, beta=0.10), host=wht_int4, UVA=on | GPU 168.3 MiB (hot 40.0 + idx 127.0 + meta 1.3), pinned RAM 1031.2 MiB",
+   "gdn_line": "strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 126 MiB snapshots eliminated)",
+   "pool_line": "strata-poly: VRAM pool: 4592 MiB claimed for the run (the card had 4929 MiB free; margin left outside it 256 MiB, under the OS's budget for this process; the most the model can use: 18897 MiB)",
+   "experts_line": "strata-poly: loaded in 72.1 s; 2720 of 10240 routed experts in VRAM (4.5 GiB), 6 CPU threads",
+   "tail_line": "strata-poly: tail skip 5: an expert outside VRAM that every token of a window ranks at place 6 or later among its experts is left out; STRATA_ROUTE_TAIL_SKIP=0 turns it off",
+   "short_decode": {
+    "n": 6,
+    "median": 114.9,
+    "min": 105.11607782963442,
+    "max": 144.2504323274521,
+    "spread_pct": 34.0,
+    "samples": [
+     105.11607782963442,
+     111.44291965774845,
+     114.35876551193178,
+     115.53325597616129,
+     118.36291555226771,
+     144.2504323274521
+    ],
+    "out_tokens": [
+     256,
+     256,
+     256,
+     256,
+     256,
+     256
+    ]
+   },
+   "long_decode": {
+    "n": 8,
+    "median": 92.5,
+    "min": 88.8,
+    "max": 96.9,
+    "spread_pct": 8.8,
+    "samples": [
+     88.8,
+     89.6,
+     90.3,
+     92.2,
+     92.7,
+     92.7,
+     94.8,
+     96.9
+    ],
+    "draft_accept": 0.531,
+    "out_tokens": [
+     256,
+     256,
+     256,
+     256,
+     256,
+     256,
+     256,
+     256
+    ]
+   }
+  },
+  {
+   "label": "base",
+   "round": 3,
+   "extra": [],
+   "started": true,
+   "start": "ready in 80s",
+   "at": "01:14:14",
+   "draft_line": "strata-poly: DFlash2 drafter loaded (Q4_0, 5 layers, block=8, taps=5/block-input, head=screen2, head_vocab=248320/248320, causal=1, early_commit=1, 162.3 MiB VRAM, capture=175.6 ms)",
+   "basin_line": "strata-poly: Qwen4 BasinKV: 10 attn layers, resident 2048 tok (4 sink + 112 sparse + 12 local, B=16), cap=8, index=quest (alpha=0.25, beta=0.10), host=wht_int4, UVA=on | GPU 168.3 MiB (hot 40.0 + idx 127.0 + meta 1.3), pinned RAM 1031.2 MiB",
+   "gdn_line": "strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 126 MiB snapshots eliminated)",
+   "pool_line": "strata-poly: VRAM pool: 4464 MiB claimed for the run (the card had 4929 MiB free; margin left outside it 384 MiB, under the OS's budget for this process; the most the model can use: 18897 MiB)",
+   "experts_line": "strata-poly: loaded in 74.2 s; 2644 of 10240 routed experts in VRAM (4.4 GiB), 6 CPU threads",
+   "tail_line": "strata-poly: tail skip 5: an expert outside VRAM that every token of a window ranks at place 6 or later among its experts is left out; STRATA_ROUTE_TAIL_SKIP=0 turns it off",
+   "short_decode": {
+    "n": 6,
+    "median": 112.9,
+    "min": 101.73888105745029,
+    "max": 140.75864826639943,
+    "spread_pct": 34.6,
+    "samples": [
+     101.73888105745029,
+     104.05912615089481,
+     105.90374329856498,
+     119.83734829203891,
+     124.03836219570063,
+     140.75864826639943
+    ],
+    "out_tokens": [
+     256,
+     256,
+     256,
+     256,
+     256,
+     256
+    ]
+   },
+   "long_decode": {
+    "n": 8,
+    "median": 90.2,
+    "min": 88.3,
+    "max": 102.6,
+    "spread_pct": 15.9,
+    "samples": [
+     88.3,
+     88.5,
+     88.8,
+     89.6,
+     90.8,
+     95.2,
+     98.4,
+     102.6
+    ],
+    "draft_accept": 0.586,
+    "out_tokens": [
+     256,
+     256,
+     256,
+     256,
+     256,
+     256,
+     256,
+     256
+    ]
+   }
+  },
+  {
+   "label": "window3",
+   "round": 4,
+   "extra": [
+    "--arg=--window=3"
+   ],
+   "started": true,
+   "start": "ready in 78s",
+   "at": "01:16:16",
+   "draft_line": "strata-poly: DFlash2 drafter loaded (Q4_0, 5 layers, block=8, taps=5/block-input, head=screen2, head_vocab=248320/248320, causal=1, early_commit=1, 162.3 MiB VRAM, capture=176.6 ms)",
+   "basin_line": "strata-poly: Qwen4 BasinKV: 10 attn layers, resident 2048 tok (4 sink + 112 sparse + 12 local, B=16), cap=8, index=quest (alpha=0.25, beta=0.10), host=wht_int4, UVA=on | GPU 168.3 MiB (hot 40.0 + idx 127.0 + meta 1.3), pinned RAM 1031.2 MiB",
+   "gdn_line": "strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 63 MiB snapshots eliminated)",
+   "pool_line": "strata-poly: VRAM pool: 4464 MiB claimed for the run (the card had 4929 MiB free; margin left outside it 384 MiB, under the OS's budget for this process; the most the model can use: 18897 MiB)",
+   "experts_line": "strata-poly: loaded in 72.5 s; 2644 of 10240 routed experts in VRAM (4.4 GiB), 6 CPU threads",
+   "tail_line": "strata-poly: tail skip 5: an expert outside VRAM that every token of a window ranks at place 6 or later among its experts is left out; STRATA_ROUTE_TAIL_SKIP=0 turns it off",
+   "short_decode": {
+    "n": 6,
+    "median": 111.8,
+    "min": 101.45967447431545,
+    "max": 123.63593802926178,
+    "spread_pct": 19.8,
+    "samples": [
+     101.45967447431545,
+     101.9434377031319,
+     106.93429034610449,
+     116.63613163232152,
+     117.48411499564568,
+     123.63593802926178
+    ],
+    "out_tokens": [
+     256,
+     256,
+     256,
+     256,
+     256,
+     256
+    ]
+   },
+   "long_decode": {
+    "n": 8,
+    "median": 93.5,
+    "min": 83.3,
+    "max": 97.0,
+    "spread_pct": 14.7,
+    "samples": [
+     83.3,
+     92.3,
+     92.5,
+     92.6,
+     94.4,
+     95.3,
+     96.2,
+     97.0
+    ],
+    "draft_accept": 0.525,
+    "out_tokens": [
+     256,
+     256,
+     256,
+     256,
+     256,
+     256,
+     256,
+     256
+    ]
+   }
+  },
+  {
+   "label": "reserve256",
+   "round": 5,
+   "extra": [
+    "--arg=--vram-reserve-mib=256"
+   ],
+   "started": true,
+   "start": "ready in 75s",
+   "at": "01:18:16",
+   "draft_line": "strata-poly: DFlash2 drafter loaded (Q4_0, 5 layers, block=8, taps=5/block-input, head=screen2, head_vocab=248320/248320, causal=1, early_commit=1, 162.3 MiB VRAM, capture=176.2 ms)",
+   "basin_line": "strata-poly: Qwen4 BasinKV: 10 attn layers, resident 2048 tok (4 sink + 112 sparse + 12 local, B=16), cap=8, index=quest (alpha=0.25, beta=0.10), host=wht_int4, UVA=on | GPU 168.3 MiB (hot 40.0 + idx 127.0 + meta 1.3), pinned RAM 1031.2 MiB",
+   "gdn_line": "strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 126 MiB snapshots eliminated)",
+   "pool_line": "strata-poly: VRAM pool: 4592 MiB claimed for the run (the card had 4929 MiB free; margin left outside it 256 MiB, under the OS's budget for this process; the most the model can use: 18897 MiB)",
+   "experts_line": "strata-poly: loaded in 70.6 s; 2720 of 10240 routed experts in VRAM (4.5 GiB), 6 CPU threads",
+   "tail_line": "strata-poly: tail skip 5: an expert outside VRAM that every token of a window ranks at place 6 or later among its experts is left out; STRATA_ROUTE_TAIL_SKIP=0 turns it off",
+   "short_decode": {
+    "n": 6,
+    "median": 110.4,
+    "min": 101.56856112892696,
+    "max": 121.60512469745427,
+    "spread_pct": 18.2,
+    "samples": [
+     101.56856112892696,
+     108.18565319945502,
+     108.87585424311254,
+     111.84046689814011,
+     118.10147844042199,
+     121.60512469745427
+    ],
+    "out_tokens": [
+     256,
+     256,
+     256,
+     256,
+     256,
+     256
+    ]
+   },
+   "long_decode": {
+    "n": 8,
+    "median": 95.0,
+    "min": 82.2,
+    "max": 102.3,
+    "spread_pct": 21.2,
+    "samples": [
+     82.2,
+     84.5,
+     90.8,
+     94.7,
+     95.2,
+     96.7,
+     98.6,
+     102.3
+    ],
+    "draft_accept": 0.565,
+    "out_tokens": [
+     256,
+     256,
+     256,
+     256,
+     256,
+     256,
+     256,
+     256
+    ]
+   }
+  }
+ ]
+}

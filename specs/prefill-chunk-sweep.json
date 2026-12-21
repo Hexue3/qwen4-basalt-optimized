@@ -1,0 +1,6 @@
+[
+ {"name": "pf-chunk-auto", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": []},
+ {"name": "pf-chunk-8192", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--prefill", "8192"]},
+ {"name": "pf-chunk-16384", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--prefill", "16384"]},
+ {"name": "pf-chunk-32768", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--prefill", "32768"]}
+]

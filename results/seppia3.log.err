@@ -1,0 +1,8 @@
+[23:01:14.061] [info] qwen4: moe-cache 9/256 slots x 32 layers (0.56 GiB VRAM), 13.63 GiB pinned host
+[23:01:14.063] [info] qwen4: mem [weights heap mapped 6016 MiB used 6015 MiB, moe slot stride 54.00 MiB, grid 0x0]
+[23:01:14.064] [info] qwen4: PLE io=mmap (10.73 GiB, tight host: on-demand no prefault)
+[23:01:14.088] [warning] drafter: MoE slot pool allows at most 1 decode tokens per forward; clamping draft tokens 3 -> 1
+[23:03:12.657] [info] dflash2: loaded 5 layers, block=8, ring=2048, format=int8, draft_ws=2.27 MiB, commit_ws=46.00 MiB, scratch=46.00 MiB, heap=358.8 MiB
+[23:03:12.658] [info] dflash2: tune min_conf=0.000 step_cost=0.0950 c0_ratio=0.800 max_tokens=1
+[23:03:12.698] [info] qwen4: mem [fixed_io 18.0 MiB, decode 16.9 MiB, prefill 294.1 MiB (chunk 2048), kv_fixed 0.0 MiB, qsa_tail 0.0 MiB, gdn 62.8 MiB; cuda free 0/8124 MiB]
+[23:03:14.054] [error] tier::HostRam: failed to allocate 536870912 bytes within RAM budget: requested 512.0 MiB + currently pinned 13828.8 MiB exceeds host pin limit 14336.0 MiB (override via SEPPIA_HOST_PIN_LIMIT_MB)

@@ -1,0 +1,66 @@
+{
+ "label": "NVFP4",
+ "score": "4/6",
+ "rows": [
+  {
+   "id": "math",
+   "ok": true,
+   "detail": "ok",
+   "text": "12147",
+   "tps": 79.3,
+   "tokens": 66,
+   "ref_prefix": 5,
+   "ref_len": 5
+  },
+  {
+   "id": "pydict",
+   "ok": true,
+   "detail": "ok",
+   "text": "`dict[key]` 在键不存在时会抛 `KeyError`，而 `dict.get(key)` 会返回 `None`（或你指定的默认值 `dict.get(key, default)`）而不报错。",
+   "tps": 76.4,
+   "tokens": 132,
+   "ref_prefix": 20,
+   "ref_len": 100
+  },
+  {
+   "id": "palindrome",
+   "ok": false,
+   "detail": "missing:[['lower'], [':-1', 'reversed']]",
+   "text": "```python\ndef is_palindrome(s: str) -> bool:\n    \"\"\"判断字符串是否为回文，忽略大小写和空格。\"\"\"\n    cleaned = ''.join(ch for ch in",
+   "tps": 84.6,
+   "tokens": 220,
+   "ref_prefix": 49,
+   "ref_len": 150
+  },
+  {
+   "id": "tcp",
+   "ok": false,
+   "detail": "missing:[['确认', '同步', '建立']]",
+   "text": "**一句话:** TCP 三次握手的目的是让客户端和服务器在不可靠的信道上互相",
+   "tps": 64.1,
+   "tokens": 220,
+   "ref_prefix": 0,
+   "ref_len": 81
+  },
+  {
+   "id": "chicken",
+   "ok": true,
+   "detail": "ok",
+   "text": "鸡 23 只，兔 12 只。",
+   "tps": 62.5,
+   "tokens": 75,
+   "ref_prefix": 14,
+   "ref_len": 14
+  },
+  {
+   "id": "json",
+   "ok": true,
+   "detail": "json_list_of_3",
+   "text": "[\"Bubble Sort\", \"Merge Sort\", \"Quick Sort\"]",
+   "tps": 91.6,
+   "tokens": 76,
+   "ref_prefix": 43,
+   "ref_len": 43
+  }
+ ]
+}

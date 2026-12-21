@@ -1,0 +1,31 @@
+{
+ "label": "pb512",
+ "tokens_target": 40000,
+ "samples": [
+  {
+   "tps": 1287.9,
+   "tokens": 37951,
+   "wall_s": 78.68
+  },
+  {
+   "tps": 1277.0,
+   "tokens": 37948,
+   "wall_s": 37.48
+  },
+  {
+   "tps": 1292.3,
+   "tokens": 37948,
+   "wall_s": 35.5
+  },
+  {
+   "tps": 1286.8,
+   "tokens": 37951,
+   "wall_s": 35.88
+  }
+ ],
+ "median": 1287.3,
+ "min": 1277.0,
+ "max": 1292.3,
+ "stdev": 6.5,
+ "spread_pct": 1.2
+}

@@ -1,0 +1,6 @@
+[
+ {"name": "as16-abb-base1", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []},
+ {"name": "as16-abb-16a", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--adapt-swaps", "16"]},
+ {"name": "as16-abb-16b", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--adapt-swaps", "16"]},
+ {"name": "as16-abb-base2", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []}
+]

@@ -1,0 +1,22 @@
+listening ('127.0.0.1', 8051)
+strata-poly: qwen4: PLE table read through the direct row reader
+strata-poly: Qwen4 PLE gather pool: 32 threads (STRATA_PLE_THREADS)
+strata-poly: STRATA_POLY_TRIM_STACK: GPU stack limit 1024 -> 256 B/thread
+strata-poly: qwen4: PLE table: 0 rows asked, 0 from the row cache, 0 SSD reads of 0 bytes, collect waited 0.0 ms
+strata-poly: token_embd.weight must be [2048, 248320] in a type this engine converts to floats, it is [2048, 248320, 1, 1] Q6_K
+Traceback (most recent call last):
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\serve.py", line 896, in warmup
+    worker.warm()
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\qwen_local\session.py", line 522, in warm
+    self.proc, self.load_seconds = self.runtime.enter_context(
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\python\python312.zip\contextlib.py", line 526, in enter_context
+    result = _enter(cm)
+             ^^^^^^^^^^
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\python\python312.zip\contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\qwen_local\lowbit_engine.py", line 851, in poly_session
+    raise RuntimeError(line.decode(errors="replace"))
+RuntimeError: ERR token_embd.weight must be [2048, 248320] in a type this engine converts to floats, it is [2048, 248320, 1, 1] Q6_K
+

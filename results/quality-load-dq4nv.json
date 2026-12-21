@@ -1,0 +1,66 @@
+{
+ "label": "load-dq4nv",
+ "score": "6/6",
+ "rows": [
+  {
+   "id": "math",
+   "ok": true,
+   "detail": "ok",
+   "text": "12147",
+   "tps": 57.7,
+   "tokens": 66,
+   "ref_prefix": 5,
+   "ref_len": 5
+  },
+  {
+   "id": "pydict",
+   "ok": true,
+   "detail": "ok",
+   "text": "`dict[key]` 在键不存在时会抛出 `KeyError`，而 `dict.get(key)` 则返回 `None`（或你指定的第二个参数作为默认值），不会报错——所以确定键存在时用 `dict[key]`，不确定或需要默认值时用 `dict.get(key)`。",
+   "tps": 60.3,
+   "tokens": 127,
+   "ref_prefix": 64,
+   "ref_len": 100
+  },
+  {
+   "id": "palindrome",
+   "ok": true,
+   "detail": "ok",
+   "text": "```python\ndef is_palindrome(s: str) -> bool:\n    \"\"\"判断字符串是否为回文，忽略大小写和空格。\"\"\"\n    cleaned = ''.join(ch for ch in s.lower() if not ch.isspace())\n    return cleaned == cleaned[::-1]\n```",
+   "tps": 72.0,
+   "tokens": 148,
+   "ref_prefix": 49,
+   "ref_len": 150
+  },
+  {
+   "id": "tcp",
+   "ok": true,
+   "detail": "ok",
+   "text": "TCP 三次握手的目的是在不可靠的IP网络上,让客户端和服务器双方各确认一次自己的发送与接收能力、并同步初始序列号(ISN),从而建立一条可靠的全双工连接。",
+   "tps": 51.1,
+   "tokens": 83,
+   "ref_prefix": 17,
+   "ref_len": 81
+  },
+  {
+   "id": "chicken",
+   "ok": true,
+   "detail": "ok",
+   "text": "鸡 23 只，兔 12 只。",
+   "tps": 47.9,
+   "tokens": 88,
+   "ref_prefix": 14,
+   "ref_len": 14
+  },
+  {
+   "id": "json",
+   "ok": true,
+   "detail": "json_list_of_3",
+   "text": "[\"Bubble Sort\", \"Quick Sort\", \"Merge Sort\"]",
+   "tps": 76.4,
+   "tokens": 52,
+   "ref_prefix": 17,
+   "ref_len": 43
+  }
+ ]
+}

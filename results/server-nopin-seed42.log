@@ -1,0 +1,62 @@
+listening ('127.0.0.1', 8051)
+ple: preloaded 5170445 cached rows from D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\lowbit\poly\ple-cache-q4k.bin in 200.9 ms
+strata-poly: qwen4: PLE table read through the direct row reader
+strata-poly: Qwen4 PLE gather pool: 32 threads (STRATA_PLE_THREADS)
+strata-poly: STRATA_POLY_TRIM_STACK: GPU stack limit 1024 -> 256 B/thread
+strata-poly: WARNING: --vram-physical / STRATA_VRAM_PHYSICAL=1 ignores the Windows DXGI budget (7123 MiB); use only on a dedicated GPU with no display attached (exceeding the DXGI budget on a display-driving GPU can cause WDDM spillover to system RAM)
+strata-poly: --vram-physical: the card's free VRAM is read from NVML: 7187 of 8151 MiB free now (CUDA's figure, capped by the Windows budget: 7037 MiB)
+strata-poly: STRATA_POLY_WIDE_MMA=1: wide masked-MMA MMVQ active (8-blk cp.async Q8_0 + ncols>8 Q8_0/Q6_K/Q5_K/Q4_K)
+strata-poly: STRATA_POLY_OUTPUT_UVA=1: output.weight (397.9 MiB, type=14) in zero-copy UVA host RAM (+397.9 MiB VRAM freed)
+strata-poly: --hc-fp8: quantized 162 HC tensors -> row-scaled FP8 E4M3 (329.1 MiB vs 346.9 MiB native, freed 17.8 MiB VRAM before expert cache)
+strata-poly: dense requant (q6_k): 220 tensors requantized, saved 324.5 MiB VRAM
+strata-poly: qwen4: target lm_head exact 2-bit shortlist rescore active (scratch=7.6 MiB, 0 extra table VRAM)
+dflash2_poly: 2-bit shortlist draft head active (rows=248320/248320, type=14, table=151.6 MiB shared, scratch=3.3 MiB)
+strata-poly: DFlash2 drafter loaded (Q4_0, 5 layers, block=8, taps=5/block-input, head=screen2, head_vocab=248320/248320, causal=1, early_commit=1, 162.3 MiB VRAM, capture=176.1 ms)
+strata-poly: DenseTc: 12.5 MiB of prompt scratch kept
+strata-poly: Qwen4 QSA idx_pool: BF16 (256 B/block, 2x smaller, VRAM-resident)
+strata-poly: Qwen4 q8_0 KV cache: 544 bytes a row
+strata-poly: exact dual-tier KV, sequence=0, device_rows=32768, context=262144
+strata-poly: CUDA exact Q8 prefill gather 64 MiB, threshold 16384 rows
+strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 252 MiB snapshots eliminated)
+strata-poly: Qwen4 STRATA_GDN_MMA: prefill through chunked GDN MMA (sigmoid gate)
+strata-poly: post-cache VRAM audit: +80 MiB (graphs=48 MiB, draft=32 MiB) -> effective reserve 288 MiB [pre-allocated: screen=159 MiB]
+strata-poly: VRAM pool: 4462 MiB claimed for the run (the card had 4750 MiB free; margin left outside it 208 MiB, of the card's physical free VRAM (OS DXGI budget ignored); the most the model can use: 21749 MiB)
+strata-poly: hybrid DDR5 mirror: 7597 experts outside VRAM in 12.7 GiB (1510 pinned 2.49 GiB for GPU DMA, 6087 pageable 10.16 GiB for CPU MoE) in 50.3 s
+strata-poly: a token's experts the card lacks: 174.6 MiB by the profile, 15.73 ms at 11.6 GB/s; routed on the host, 40 round trips of 18 us, 0.70 ms: routed on the host
+strata-poly: loaded in 65.5 s; 2643 of 10240 routed experts in VRAM (4.4 GiB), 20 CPU threads
+strata-poly: conversation disk cache: dir=runtime\conv-cache budget=24576 MiB queue=4096 MiB min_tokens=512 prefault=0 MiB indexed_files=21 indexed_bytes=4600983552
+strata-poly: XGrammar constrained decoding ready (vocab=248320, stop_ids=2)
+strata-poly: Leviathan exact rejection sampling enabled (draw_temp_scale=0.70, stochastic_mtp=on, mtp_draw_temp_scale=0.70)
+strata-poly: ready for requests (context 262144); an engine that waits for one uses no CPU
+strata-poly: conversation cache: restored 1461 tokens (disk) in 137.2 ms; parked=0 bytes=0 evictions=0 disk_files=21 disk_bytes=4600983552
+strata serve: prompt 1462 tokens = 1461 reused + 1 read in 387 ms (2.6 tok/s), 1 generated in 1 ms (1417.8 tok/s)
+resident batch ready {'context': 262144, 'slots': 1, 'pid': 17452, 'warm_s': 0.391}
+strata-poly: conversation cache: parked 1461 tokens in 9.8 ms; parked=1 bytes=37224584 evictions=0
+strata serve: prompt 66 tokens = 0 reused + 66 read in 2671 ms (24.7 tok/s), 256 generated in 9867 ms (25.9 tok/s), drafts accepted 100 of 153
+request {'input': 66, 'requested_max': 256, 'effective_max': 256, 'cached': 0, 'output': 256, 'effort': 'low', 'finish': 'length', 'images': 0, 'stream': False, 'store': True, 'thinking': 188, 'prefill_ms': 2670.6, 'yielded': 0, 'drafts': 153, 'accepted': 100, 'load_s': 0, 'slot': 0, 'queue_s': 0.0, 'first_text_s': 12.547, 'seconds': 12.547, 'tps': 25.85, 'request': 1, 'at': '2026-12-19T00:19:58+0800', 'first_token_s': 2.687, 'first_reasoning_s': None, 'first_tool_s': None}
+strata serve: prompt 66 tokens = 65 reused + 1 read in 49 ms (20.4 tok/s), 256 generated in 10143 ms (25.2 tok/s), drafts accepted 98 of 128
+request {'input': 66, 'requested_max': 256, 'effective_max': 256, 'cached': 65, 'output': 256, 'effort': 'low', 'finish': 'length', 'images': 0, 'stream': False, 'store': True, 'thinking': 256, 'prefill_ms': 49.1, 'yielded': 0, 'drafts': 128, 'accepted': 98, 'load_s': 0, 'slot': 0, 'queue_s': 0.0, 'first_text_s': None, 'seconds': 10.188, 'tps': 25.15, 'request': 2, 'at': '2026-12-19T00:20:08+0800', 'first_token_s': 0.047, 'first_reasoning_s': None, 'first_tool_s': None}
+strata serve: prompt 66 tokens = 65 reused + 1 read in 28 ms (35.5 tok/s), 256 generated in 5661 ms (45.2 tok/s), drafts accepted 119 of 173
+request {'input': 66, 'requested_max': 256, 'effective_max': 256, 'cached': 65, 'output': 256, 'effort': 'low', 'finish': 'length', 'images': 0, 'stream': False, 'store': True, 'thinking': 154, 'prefill_ms': 28.2, 'yielded': 0, 'drafts': 173, 'accepted': 119, 'load_s': 0, 'slot': 0, 'queue_s': 0.0, 'first_text_s': 5.688, 'seconds': 5.688, 'tps': 45.07, 'request': 3, 'at': '2026-12-19T00:20:14+0800', 'first_token_s': 0.032, 'first_reasoning_s': None, 'first_tool_s': None}
+strata serve: prompt 66 tokens = 65 reused + 1 read in 38 ms (26.3 tok/s), 256 generated in 3664 ms (69.9 tok/s), drafts accepted 132 of 186
+request {'input': 66, 'requested_max': 256, 'effective_max': 256, 'cached': 65, 'output': 256, 'effort': 'low', 'finish': 'length', 'images': 0, 'stream': False, 'store': True, 'thinking': 256, 'prefill_ms': 38.0, 'yielded': 0, 'drafts': 186, 'accepted': 132, 'load_s': 0, 'slot': 0, 'queue_s': 0.0, 'first_text_s': None, 'seconds': 3.703, 'tps': 69.65, 'request': 4, 'at': '2026-12-19T00:20:18+0800', 'first_token_s': 0.047, 'first_reasoning_s': None, 'first_tool_s': None}
+strata serve: prompt 66 tokens = 65 reused + 1 read in 28 ms (36.0 tok/s), 256 generated in 3546 ms (72.2 tok/s), drafts accepted 145 of 191
+request {'input': 66, 'requested_max': 256, 'effective_max': 256, 'cached': 65, 'output': 256, 'effort': 'low', 'finish': 'length', 'images': 0, 'stream': False, 'store': True, 'thinking': 256, 'prefill_ms': 27.8, 'yielded': 0, 'drafts': 191, 'accepted': 145, 'load_s': 0, 'slot': 0, 'queue_s': 0.0, 'first_text_s': None, 'seconds': 3.578, 'tps': 71.95, 'request': 5, 'at': '2026-12-19T00:20:21+0800', 'first_token_s': 0.031, 'first_reasoning_s': None, 'first_tool_s': None}
+strata serve: prompt 66 tokens = 65 reused + 1 read in 20 ms (49.0 tok/s), 256 generated in 3487 ms (73.4 tok/s), drafts accepted 122 of 154
+request {'input': 66, 'requested_max': 256, 'effective_max': 256, 'cached': 65, 'output': 256, 'effort': 'low', 'finish': 'length', 'images': 0, 'stream': False, 'store': True, 'thinking': 256, 'prefill_ms': 20.4, 'yielded': 0, 'drafts': 154, 'accepted': 122, 'load_s': 0, 'slot': 0, 'queue_s': 0.0, 'first_text_s': None, 'seconds': 3.5, 'tps': 73.19, 'request': 6, 'at': '2026-12-19T00:20:25+0800', 'first_token_s': 0.016, 'first_reasoning_s': None, 'first_tool_s': None}
+strata serve: prompt 66 tokens = 65 reused + 1 read in 28 ms (35.1 tok/s), 256 generated in 3883 ms (65.9 tok/s), drafts accepted 107 of 138
+request {'input': 66, 'requested_max': 256, 'effective_max': 256, 'cached': 65, 'output': 256, 'effort': 'low', 'finish': 'length', 'images': 0, 'stream': False, 'store': True, 'thinking': 150, 'prefill_ms': 28.5, 'yielded': 0, 'drafts': 138, 'accepted': 107, 'load_s': 0, 'slot': 0, 'queue_s': 0.0, 'first_text_s': 3.922, 'seconds': 3.922, 'tps': 65.7, 'request': 7, 'at': '2026-12-19T00:21:23+0800', 'first_token_s': 0.031, 'first_reasoning_s': None, 'first_tool_s': None}
+strata serve: prompt 66 tokens = 65 reused + 1 read in 22 ms (44.5 tok/s), 256 generated in 3615 ms (70.8 tok/s), drafts accepted 115 of 167
+request {'input': 66, 'requested_max': 256, 'effective_max': 256, 'cached': 65, 'output': 256, 'effort': 'low', 'finish': 'length', 'images': 0, 'stream': False, 'store': True, 'thinking': 256, 'prefill_ms': 22.5, 'yielded': 0, 'drafts': 167, 'accepted': 115, 'load_s': 0, 'slot': 0, 'queue_s': 0.0, 'first_text_s': None, 'seconds': 3.641, 'tps': 70.59, 'request': 8, 'at': '2026-12-19T00:21:27+0800', 'first_token_s': 0.032, 'first_reasoning_s': None, 'first_tool_s': None}
+strata serve: prompt 66 tokens = 65 reused + 1 read in 22 ms (44.6 tok/s), 256 generated in 3267 ms (78.4 tok/s), drafts accepted 142 of 172
+request {'input': 66, 'requested_max': 256, 'effective_max': 256, 'cached': 65, 'output': 256, 'effort': 'low', 'finish': 'length', 'images': 0, 'stream': False, 'store': True, 'thinking': 256, 'prefill_ms': 22.4, 'yielded': 0, 'drafts': 172, 'accepted': 142, 'load_s': 0, 'slot': 0, 'queue_s': 0.0, 'first_text_s': None, 'seconds': 3.296, 'tps': 78.09, 'request': 9, 'at': '2026-12-19T00:21:30+0800', 'first_token_s': 0.031, 'first_reasoning_s': None, 'first_tool_s': None}
+strata serve: prompt 66 tokens = 65 reused + 1 read in 22 ms (46.4 tok/s), 256 generated in 3733 ms (68.6 tok/s), drafts accepted 114 of 184
+request {'input': 66, 'requested_max': 256, 'effective_max': 256, 'cached': 65, 'output': 256, 'effort': 'low', 'finish': 'length', 'images': 0, 'stream': False, 'store': True, 'thinking': 176, 'prefill_ms': 21.5, 'yielded': 0, 'drafts': 184, 'accepted': 114, 'load_s': 0, 'slot': 0, 'queue_s': 0.0, 'first_text_s': 3.766, 'seconds': 3.766, 'tps': 68.36, 'request': 10, 'at': '2026-12-19T00:21:34+0800', 'first_token_s': 0.031, 'first_reasoning_s': None, 'first_tool_s': None}
+strata serve: prompt 66 tokens = 65 reused + 1 read in 23 ms (44.1 tok/s), 256 generated in 3400 ms (75.3 tok/s), drafts accepted 138 of 169
+request {'input': 66, 'requested_max': 256, 'effective_max': 256, 'cached': 65, 'output': 256, 'effort': 'low', 'finish': 'length', 'images': 0, 'stream': False, 'store': True, 'thinking': 256, 'prefill_ms': 22.7, 'yielded': 0, 'drafts': 169, 'accepted': 138, 'load_s': 0, 'slot': 0, 'queue_s': 0.0, 'first_text_s': None, 'seconds': 3.422, 'tps': 75.04, 'request': 11, 'at': '2026-12-19T00:21:37+0800', 'first_token_s': 0.015, 'first_reasoning_s': None, 'first_tool_s': None}
+strata serve: prompt 66 tokens = 65 reused + 1 read in 21 ms (47.9 tok/s), 256 generated in 3644 ms (70.3 tok/s), drafts accepted 138 of 169
+request {'input': 66, 'requested_max': 256, 'effective_max': 256, 'cached': 65, 'output': 256, 'effort': 'low', 'finish': 'length', 'images': 0, 'stream': False, 'store': True, 'thinking': 256, 'prefill_ms': 20.9, 'yielded': 0, 'drafts': 169, 'accepted': 138, 'load_s': 0, 'slot': 0, 'queue_s': 0.0, 'first_text_s': None, 'seconds': 3.656, 'tps': 70.02, 'request': 12, 'at': '2026-12-19T00:21:41+0800', 'first_token_s': 0.015, 'first_reasoning_s': None, 'first_tool_s': None}
+strata-poly: 2176 of 2254 prompt tokens were not read again (96.5%); 1 conversations parked in 35 MiB, 0 pushed out; 257 MiB of VRAM free at the end
+strata-poly: the engine ends (exit code 0)
+strata-poly: qwen4: PLE table: 58528 rows asked, 48372 from the row cache, 10156 SSD reads of 42319872 bytes, collect waited 2550.0 ms
+strata-poly: DFlash2 stats: 1485 rounds, 2.640 ms/round wall (15.1 ms ctx)

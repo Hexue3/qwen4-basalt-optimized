@@ -1,0 +1,777 @@
+{
+ "pf-base-06": {
+  "arm": "pf-base-06",
+  "args": [],
+  "loaded_s": 18.7,
+  "time": "2026-12-21 02:55:59",
+  "ok": true,
+  "ttft_med": 16.86,
+  "ttft_all": [
+   16.86,
+   16.999,
+   16.753
+  ],
+  "prefill_med": 4373.8,
+  "prefill_all": [
+   4373.8,
+   4337.9,
+   4401.7
+  ],
+  "prompt_tokens": 73743,
+  "rows": [
+   {
+    "ttft_s": 16.86,
+    "wall_s": 17.24,
+    "prompt_tokens": 73743,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 4373.8,
+    "decode_tps": 39.9
+   },
+   {
+    "ttft_s": 16.999,
+    "wall_s": 17.19,
+    "prompt_tokens": 73741,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 4337.9,
+    "decode_tps": 77.5
+   },
+   {
+    "ttft_s": 16.753,
+    "wall_s": 16.95,
+    "prompt_tokens": 73742,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 4401.7,
+    "decode_tps": 77.9
+   }
+  ],
+  "wall_s": 68.9,
+  "facts": {
+   "memory": [
+    "auto     ram-experts=15.3GB pool-affinity=auto",
+    "ram      floor 3.5 GiB (0.0 file cache) of 18.8 GiB free, 0.0 GiB experts on SSD, RAM copy target 13.6 GiB",
+    "kv       0.1/2.0GiB cuda0 elastic slots=1 ceiling=262144",
+    "slots    slots 1 × up to 262144 ctx, others queue"
+   ],
+   "loaded_line": "loaded   20.3GiB 13.7s  cuda0=5.8GiB ram=14.5GiB",
+   "warnings": [
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)"
+   ],
+   "last_dones": [
+    {
+     "hit": "29.7",
+     "acc": "59",
+     "dl": "1.8",
+     "ssd": "0.3",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "51.2",
+     "acc": "71",
+     "dl": "1.8",
+     "ssd": "0.3",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "65.5",
+     "acc": "86",
+     "dl": "2.3",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "65.3",
+     "acc": "100",
+     "dl": "2.3",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    }
+   ]
+  }
+ },
+ "pf-pfs04": {
+  "arm": "pf-pfs04",
+  "args": [
+   "--prefill-cpu-share",
+   "0.4"
+  ],
+  "loaded_s": 18.7,
+  "time": "2026-12-21 02:57:30",
+  "ok": true,
+  "ttft_med": 16.77,
+  "ttft_all": [
+   16.765,
+   16.82,
+   16.671
+  ],
+  "prefill_med": 4398.6,
+  "prefill_all": [
+   4398.6,
+   4384.3,
+   4423.6
+  ],
+  "prompt_tokens": 73741,
+  "rows": [
+   {
+    "ttft_s": 16.765,
+    "wall_s": 17.15,
+    "prompt_tokens": 73741,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 4398.6,
+    "decode_tps": 38.8
+   },
+   {
+    "ttft_s": 16.82,
+    "wall_s": 17.01,
+    "prompt_tokens": 73744,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 4384.3,
+    "decode_tps": 78.4
+   },
+   {
+    "ttft_s": 16.671,
+    "wall_s": 16.86,
+    "prompt_tokens": 73744,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 4423.6,
+    "decode_tps": 78.4
+   }
+  ],
+  "wall_s": 68.6,
+  "facts": {
+   "memory": [
+    "auto     ram-experts=15.4GB pool-affinity=auto",
+    "ram      floor 3.5 GiB (0.0 file cache) of 18.8 GiB free, 0.0 GiB experts on SSD, RAM copy target 13.6 GiB",
+    "kv       0.1/2.0GiB cuda0 elastic slots=1 ceiling=262144",
+    "slots    slots 1 × up to 262144 ctx, others queue"
+   ],
+   "loaded_line": "loaded   20.3GiB 13.0s  cuda0=5.8GiB ram=14.5GiB",
+   "warnings": [
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)"
+   ],
+   "last_dones": [
+    {
+     "hit": "29.9",
+     "acc": "91",
+     "dl": "1.8",
+     "ssd": "0.4",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "51.4",
+     "acc": "67",
+     "dl": "1.8",
+     "ssd": "0.3",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "64.3",
+     "acc": "100",
+     "dl": "2.3",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "65.7",
+     "acc": "85",
+     "dl": "2.0",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    }
+   ]
+  }
+ },
+ "pf-pfs02": {
+  "arm": "pf-pfs02",
+  "args": [
+   "--prefill-cpu-share",
+   "0.2"
+  ],
+  "loaded_s": 18.7,
+  "time": "2026-12-21 02:59:02",
+  "ok": true,
+  "ttft_med": 16.85,
+  "ttft_all": [
+   16.843,
+   16.896,
+   16.848
+  ],
+  "prefill_med": 4377.1,
+  "prefill_all": [
+   4378.3,
+   4364.5,
+   4377.1
+  ],
+  "prompt_tokens": 73743,
+  "rows": [
+   {
+    "ttft_s": 16.843,
+    "wall_s": 17.12,
+    "prompt_tokens": 73743,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 4378.3,
+    "decode_tps": 54.6
+   },
+   {
+    "ttft_s": 16.896,
+    "wall_s": 17.14,
+    "prompt_tokens": 73741,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 4364.5,
+    "decode_tps": 61.4
+   },
+   {
+    "ttft_s": 16.848,
+    "wall_s": 17.12,
+    "prompt_tokens": 73744,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 4377.1,
+    "decode_tps": 54.2
+   }
+  ],
+  "wall_s": 69.0,
+  "facts": {
+   "memory": [
+    "auto     ram-experts=15.5GB pool-affinity=auto",
+    "ram      floor 3.5 GiB (0.0 file cache) of 18.9 GiB free, 0.0 GiB experts on SSD, RAM copy target 13.6 GiB",
+    "kv       0.1/2.0GiB cuda0 elastic slots=1 ceiling=262144",
+    "slots    slots 1 × up to 262144 ctx, others queue"
+   ],
+   "loaded_line": "loaded   20.3GiB 13.2s  cuda0=5.8GiB ram=14.5GiB",
+   "warnings": [
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)"
+   ],
+   "last_dones": [
+    {
+     "hit": "29.0",
+     "acc": "92",
+     "dl": "2.0",
+     "ssd": "0.5",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "46.8",
+     "acc": "100",
+     "dl": "2.7",
+     "ssd": "0.3",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "58.5",
+     "acc": "65",
+     "dl": "2.0",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "61.4",
+     "acc": "92",
+     "dl": "2.3",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    }
+   ]
+  }
+ },
+ "pf-pfs08": {
+  "arm": "pf-pfs08",
+  "args": [
+   "--prefill-cpu-share",
+   "0.8"
+  ],
+  "loaded_s": 18.7,
+  "time": "2026-12-21 03:00:33",
+  "ok": true,
+  "ttft_med": 16.72,
+  "ttft_all": [
+   16.702,
+   16.719,
+   16.917
+  ],
+  "prefill_med": 4410.8,
+  "prefill_all": [
+   4415.1,
+   4410.8,
+   4359.2
+  ],
+  "prompt_tokens": 73742,
+  "rows": [
+   {
+    "ttft_s": 16.702,
+    "wall_s": 17.03,
+    "prompt_tokens": 73742,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 4415.1,
+    "decode_tps": 46.3
+   },
+   {
+    "ttft_s": 16.719,
+    "wall_s": 17.04,
+    "prompt_tokens": 73744,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 4410.8,
+    "decode_tps": 47.1
+   },
+   {
+    "ttft_s": 16.917,
+    "wall_s": 17.11,
+    "prompt_tokens": 73743,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 4359.2,
+    "decode_tps": 76.0
+   }
+  ],
+  "wall_s": 68.7,
+  "facts": {
+   "memory": [
+    "auto     ram-experts=15.5GB pool-affinity=auto",
+    "ram      floor 3.5 GiB (0.0 file cache) of 18.9 GiB free, 0.0 GiB experts on SSD, RAM copy target 13.6 GiB",
+    "kv       0.1/2.0GiB cuda0 elastic slots=1 ceiling=262144",
+    "slots    slots 1 × up to 262144 ctx, others queue"
+   ],
+   "loaded_line": "loaded   20.3GiB 12.8s  cuda0=5.8GiB ram=14.5GiB",
+   "warnings": [
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)"
+   ],
+   "last_dones": [
+    {
+     "hit": "29.1",
+     "acc": "79",
+     "dl": "2.0",
+     "ssd": "0.4",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "47.6",
+     "acc": "80",
+     "dl": "2.3",
+     "ssd": "0.3",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "59.9",
+     "acc": "71",
+     "dl": "1.8",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "66.2",
+     "acc": "85",
+     "dl": "2.0",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    }
+   ]
+  }
+ },
+ "pf-chunk-auto": {
+  "arm": "pf-chunk-auto",
+  "args": [],
+  "loaded_s": 18.7,
+  "time": "2026-12-21 03:03:12",
+  "ok": true,
+  "ttft_med": 16.83,
+  "ttft_all": [
+   16.879,
+   16.829,
+   16.787
+  ],
+  "prefill_med": 4381.6,
+  "prefill_all": [
+   4369.0,
+   4381.6,
+   4392.7
+  ],
+  "prompt_tokens": 73743,
+  "rows": [
+   {
+    "ttft_s": 16.879,
+    "wall_s": 17.2,
+    "prompt_tokens": 73743,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 4369.0,
+    "decode_tps": 47.2
+   },
+   {
+    "ttft_s": 16.829,
+    "wall_s": 17.1,
+    "prompt_tokens": 73740,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 4381.6,
+    "decode_tps": 56.1
+   },
+   {
+    "ttft_s": 16.787,
+    "wall_s": 17.03,
+    "prompt_tokens": 73740,
+    "completion_tokens": 16,
+    "chunks": 18,
+    "prefill_tps": 4392.7,
+    "decode_tps": 62.3
+   }
+  ],
+  "wall_s": 69.0,
+  "facts": {
+   "memory": [
+    "auto     ram-experts=15.1GB pool-affinity=auto",
+    "ram      floor 3.4 GiB (0.0 file cache) of 18.5 GiB free, 0.0 GiB experts on SSD, RAM copy target 13.6 GiB",
+    "kv       0.1/2.0GiB cuda0 elastic slots=1 ceiling=262144",
+    "slots    slots 1 × up to 262144 ctx, others queue"
+   ],
+   "loaded_line": "loaded   20.3GiB 13.7s  cuda0=5.8GiB ram=14.5GiB",
+   "warnings": [
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)"
+   ],
+   "last_dones": [
+    {
+     "hit": "29.1",
+     "acc": "69",
+     "dl": "2.0",
+     "ssd": "0.4",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "47.3",
+     "acc": "92",
+     "dl": "2.3",
+     "ssd": "0.3",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "58.9",
+     "acc": "83",
+     "dl": "1.8",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "45.5",
+     "acc": "69",
+     "dl": "2.3",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    }
+   ]
+  }
+ },
+ "pf-chunk-8192": {
+  "arm": "pf-chunk-8192",
+  "args": [
+   "--prefill",
+   "8192"
+  ],
+  "loaded_s": 16.7,
+  "time": "2026-12-21 03:04:42",
+  "ok": true,
+  "ttft_med": 20.47,
+  "ttft_all": [
+   20.42,
+   20.469,
+   20.5
+  ],
+  "prefill_med": 3602.5,
+  "prefill_all": [
+   3611.2,
+   3602.5,
+   3597.1
+  ],
+  "prompt_tokens": 73742,
+  "rows": [
+   {
+    "ttft_s": 20.42,
+    "wall_s": 20.71,
+    "prompt_tokens": 73742,
+    "completion_tokens": 16,
+    "chunks": 18,
+    "prefill_tps": 3611.2,
+    "decode_tps": 51.0
+   },
+   {
+    "ttft_s": 20.469,
+    "wall_s": 20.74,
+    "prompt_tokens": 73740,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 3602.5,
+    "decode_tps": 55.3
+   },
+   {
+    "ttft_s": 20.5,
+    "wall_s": 20.8,
+    "prompt_tokens": 73742,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 3597.1,
+    "decode_tps": 50.2
+   }
+  ],
+  "wall_s": 83.7,
+  "facts": {
+   "memory": [
+    "auto     ram-experts=16.4GB pool-affinity=auto",
+    "ram      floor 3.5 GiB (0.0 file cache) of 19.8 GiB free, 0.0 GiB experts on SSD, RAM copy target 13.6 GiB",
+    "kv       0.1/2.0GiB cuda0 elastic slots=1 ceiling=262144",
+    "slots    slots 1 × up to 262144 ctx, others queue"
+   ],
+   "loaded_line": "loaded   20.3GiB 11.4s  cuda0=5.8GiB ram=14.5GiB",
+   "warnings": [
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)"
+   ],
+   "last_dones": [
+    {
+     "hit": "26.3",
+     "acc": "86",
+     "dl": "2.3",
+     "ssd": "0.4",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "38.0",
+     "acc": "90",
+     "dl": "2.7",
+     "ssd": "0.3",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "53.9",
+     "acc": "86",
+     "dl": "2.3",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "59.4",
+     "acc": "56",
+     "dl": "1.6",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    }
+   ]
+  }
+ },
+ "pf-chunk-16384": {
+  "arm": "pf-chunk-16384",
+  "args": [
+   "--prefill",
+   "16384"
+  ],
+  "loaded_s": 16.7,
+  "time": "2026-12-21 03:06:26",
+  "ok": true,
+  "ttft_med": 20.48,
+  "ttft_all": [
+   20.459,
+   20.528,
+   20.475
+  ],
+  "prefill_med": 3601.5,
+  "prefill_all": [
+   3604.4,
+   3592.4,
+   3601.5
+  ],
+  "prompt_tokens": 73742,
+  "rows": [
+   {
+    "ttft_s": 20.459,
+    "wall_s": 20.8,
+    "prompt_tokens": 73742,
+    "completion_tokens": 16,
+    "chunks": 18,
+    "prefill_tps": 3604.4,
+    "decode_tps": 43.8
+   },
+   {
+    "ttft_s": 20.528,
+    "wall_s": 20.81,
+    "prompt_tokens": 73744,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 3592.4,
+    "decode_tps": 53.5
+   },
+   {
+    "ttft_s": 20.475,
+    "wall_s": 20.76,
+    "prompt_tokens": 73741,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 3601.5,
+    "decode_tps": 52.9
+   }
+  ],
+  "wall_s": 83.7,
+  "facts": {
+   "memory": [
+    "auto     ram-experts=16.0GB pool-affinity=auto",
+    "ram      floor 3.5 GiB (0.0 file cache) of 19.4 GiB free, 0.0 GiB experts on SSD, RAM copy target 13.6 GiB",
+    "kv       0.1/2.0GiB cuda0 elastic slots=1 ceiling=262144",
+    "slots    slots 1 × up to 262144 ctx, others queue"
+   ],
+   "loaded_line": "loaded   20.3GiB 11.4s  cuda0=5.8GiB ram=14.5GiB",
+   "warnings": [
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)"
+   ],
+   "last_dones": [
+    {
+     "hit": "29.6",
+     "acc": "83",
+     "dl": "1.8",
+     "ssd": "0.4",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "40.0",
+     "acc": "62",
+     "dl": "2.0",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "51.3",
+     "acc": "100",
+     "dl": "2.3",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "53.3",
+     "acc": "53",
+     "dl": "1.8",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    }
+   ]
+  }
+ },
+ "pf-chunk-32768": {
+  "arm": "pf-chunk-32768",
+  "args": [
+   "--prefill",
+   "32768"
+  ],
+  "loaded_s": 16.7,
+  "time": "2026-12-21 03:08:10",
+  "ok": true,
+  "ttft_med": 20.52,
+  "ttft_all": [
+   20.393,
+   20.569,
+   20.519
+  ],
+  "prefill_med": 3593.9,
+  "prefill_all": [
+   3616.1,
+   3585.1,
+   3593.9
+  ],
+  "prompt_tokens": 73743,
+  "rows": [
+   {
+    "ttft_s": 20.393,
+    "wall_s": 20.77,
+    "prompt_tokens": 73743,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 3616.1,
+    "decode_tps": 39.9
+   },
+   {
+    "ttft_s": 20.569,
+    "wall_s": 20.78,
+    "prompt_tokens": 73742,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 3585.1,
+    "decode_tps": 72.3
+   },
+   {
+    "ttft_s": 20.519,
+    "wall_s": 20.71,
+    "prompt_tokens": 73741,
+    "completion_tokens": 16,
+    "chunks": 19,
+    "prefill_tps": 3593.9,
+    "decode_tps": 79.5
+   }
+  ],
+  "wall_s": 83.5,
+  "facts": {
+   "memory": [
+    "auto     ram-experts=15.9GB pool-affinity=auto",
+    "ram      floor 3.5 GiB (0.0 file cache) of 19.3 GiB free, 0.0 GiB experts on SSD, RAM copy target 13.6 GiB",
+    "kv       0.1/2.0GiB cuda0 elastic slots=1 ceiling=262144",
+    "slots    slots 1 × up to 262144 ctx, others queue"
+   ],
+   "loaded_line": "loaded   20.3GiB 11.3s  cuda0=5.8GiB ram=14.5GiB",
+   "warnings": [
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)"
+   ],
+   "last_dones": [
+    {
+     "hit": "26.0",
+     "acc": "92",
+     "dl": "2.3",
+     "ssd": "0.3",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "50.7",
+     "acc": "71",
+     "dl": "1.8",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "64.7",
+     "acc": "79",
+     "dl": "2.0",
+     "ssd": "0.1",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "66.2",
+     "acc": "86",
+     "dl": "2.3",
+     "ssd": "0.2",
+     "pcie": "0.0"
+    }
+   ]
+  }
+ }
+}

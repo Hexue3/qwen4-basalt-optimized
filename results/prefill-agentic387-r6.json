@@ -1,0 +1,41 @@
+{
+ "label": "agentic387-r6",
+ "tokens_target": 40000,
+ "samples": [
+  {
+   "tps": 1534.0,
+   "tokens": 37951,
+   "wall_s": 24.95
+  },
+  {
+   "tps": 1451.8,
+   "tokens": 37953,
+   "wall_s": 26.46
+  },
+  {
+   "tps": 1435.1,
+   "tokens": 37948,
+   "wall_s": 26.7
+  },
+  {
+   "tps": 1444.6,
+   "tokens": 37952,
+   "wall_s": 26.57
+  },
+  {
+   "tps": 1443.1,
+   "tokens": 37953,
+   "wall_s": 26.57
+  },
+  {
+   "tps": 1431.2,
+   "tokens": 37949,
+   "wall_s": 26.77
+  }
+ ],
+ "median": 1443.8,
+ "min": 1431.2,
+ "max": 1534.0,
+ "stdev": 38.6,
+ "spread_pct": 7.1
+}

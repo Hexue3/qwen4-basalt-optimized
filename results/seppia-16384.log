@@ -1,0 +1,1 @@
+[08:13:04.383] [error] C:\seppia\src-main\src\models\qwen4\load.cpp:1300: check failed (false): qwen4 load: insufficient pinned host RAM for MoE offload (layer 38, tensor 'blk.38.ffn_down_exps.weight', requested 144.0 MiB): cudaHostRegister(144.0 MiB) failed: cudaErrorMemoryAllocation (out of memory)

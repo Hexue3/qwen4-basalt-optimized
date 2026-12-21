@@ -1,0 +1,8 @@
+[
+ {"name": "tiny-base", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []},
+ {"name": "tiny-ae1", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--adapt-every", "1"]},
+ {"name": "tiny-as16", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--adapt-swaps", "16"]},
+ {"name": "tiny-as64", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--adapt-swaps", "64"]},
+ {"name": "tiny-ple2m", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--ple-row-cache", "2097152"]},
+ {"name": "tiny-ple512", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--ple-inflight", "512"]}
+]

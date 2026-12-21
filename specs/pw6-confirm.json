@@ -1,0 +1,6 @@
+[
+ {"name": "pw6-confirm-11a", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--pool-workers", "11"]},
+ {"name": "pw6-confirm-6a", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--pool-workers", "6"]},
+ {"name": "pw6-confirm-6b", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--pool-workers", "6"]},
+ {"name": "pw6-confirm-11b", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--pool-workers", "11"]}
+]

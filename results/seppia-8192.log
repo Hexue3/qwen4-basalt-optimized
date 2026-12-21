@@ -1,0 +1,1 @@
+[02:19:36.227] [error] C:\seppia\src-main\src\models\qwen4\load.cpp:1974: check failed (false): qwen4 load: MoE offload needs 14030.6 MiB freed from VRAM, but only 14116.0 MiB pinned host RAM is available (pin limit 14500.0 MiB, available RAM 18432.0 MiB); reduce --ctx, use --quant kv=seal2, pick a smaller quant, or raise SEPPIA_HOST_PIN_LIMIT_MB

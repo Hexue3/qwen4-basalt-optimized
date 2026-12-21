@@ -1,0 +1,36 @@
+{
+ "label": "nocache-r5",
+ "tokens_target": 40000,
+ "samples": [
+  {
+   "tps": 1301.0,
+   "tokens": 37954,
+   "wall_s": 96.44
+  },
+  {
+   "tps": 1261.4,
+   "tokens": 37952,
+   "wall_s": 30.34
+  },
+  {
+   "tps": 1235.6,
+   "tokens": 37948,
+   "wall_s": 140.94
+  },
+  {
+   "tps": 1494.4,
+   "tokens": 37948,
+   "wall_s": 84.27
+  },
+  {
+   "tps": 1521.9,
+   "tokens": 37950,
+   "wall_s": 106.25
+  }
+ ],
+ "median": 1301.0,
+ "min": 1235.6,
+ "max": 1521.9,
+ "stdev": 135.0,
+ "spread_pct": 22.0
+}

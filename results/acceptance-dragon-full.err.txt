@@ -1,0 +1,1401 @@
+dsh: reasoning:
+The user wants to build a voxel Chinese dragon + sky garden scene step by step on top of the existing index.html skeleton. Each round: use the tools to modify the file, then a brief explanation afterward. Don't rewrite the entire file all at once.
+
+So I should do several incremental edits. Let me plan the rounds:
+
+1. Round 1: Replace the simple cube scene with the voxel engine infrastructure — voxel buffer helpers (instanced meshes or merged geometry), palette, lighting, camera/controls setup, weak fog, vignette post-processing (or a simpler vignette via a fullscreen shader pass).
+
+2. Round 2: Main island — ground voxel terrain (flat top surface), grass voxel layer, stone paths, pond dug into the ground, stream, waterfall.
+
+3. Round 3: Pavilion (double-eaved, four-pyramidal-roof Chinese-style gazebo), torii-style arch bridge, stone lantern.
+
+4. Round 4: Cherry blossom trees with voxel branches/roots, bamboo grove, flower clusters, grass tufts, rocks.
+
+5. Round 5: Dragon — long body with connected segments, detailed head (eyes, nose, mouth, whiskers, horns), 4 clawed legs, slowly swimming animation.
+
+6. Round 6: Cranes, butterflies, falling cherry petal animation, koi fish in the pond, lotus flowers.
+
+7. Round 7: Polish — colors, vignette, shadows, final adjustments.
+
+Each round should be a manageable edit. Use the edit tool for targeted changes, keeping file size reasonable. Actually, since the whole file will end up being one HTML containing a big JS, I can use apply_patch or edit to append sections. The instruction is: 每轮先用工具修改文件，再简短说明本轮改了什么 (each round first modify the file with the tools, then briefly explain what was changed this round); 不要一次性重写整个文件 (don't rewrite the entire file at once). So I should use edit to add parts. But multiple edits per round are possible? "每轮先用工具修改文件" — one tool modification per round. Let me make each round one edit that adds a meaningful chunk, and do multiple rounds in this single conversation turn? The user says execute autonomously until complete. Since this is one user message, I should do multiple rounds in this turn — each round: tool edit + brief explanation. So I can call edit multiple times, alternating with text.
+
+Let me design the architecture:
+
+- Voxel builder: collect voxels as {x,y,z,size,color} in arrays, then build a single InstancedMesh with per-instance color. Use one InstancedMesh with MeshStandardMaterial (flatShading, vertexColors or instanceColor). For sharp edges: no smoothing, use box geometry, instance color.
+
+- Small voxels: since voxel size varies, use a unit box geometry and scale per instance via the matrix. One InstancedMesh with scale via matrix.
+
+- Water: separate instanced mesh with transparent light blue material, animated (slight y bob? or emissive). Keep it simple: transparent material, opacity 0.7.
+
+- Falling petals: Points or small planes (square planes) as separate instanced mesh, animate falling with sway.
+
+- Dragon: build segments along a curve each frame? The body must be connected with no gaps. Approach: build the dragon as a chain of segments along a parametric curve; the head is detailed and static within the group, the body follows the head along a spline of past positions (snake-like). Simpler: build the dragon once with body voxels laid along a closed circular path (coiling), then animate the whole group slowly moving along a circular path while bobbing. But "缓慢游动" (slow swimming) — moving the whole group around the island works. To make it more organic, animate per-segment: store voxel segments with their segment index, recompute the matrix each frame with a sine wave offset. That's feasible: for each body segment store (t, radiusOffset...) and each frame compute position along a circular coil path around the island with a wave.
+
+Simpler and more robust: precompute the dragon's local-space voxel list (head at origin facing +X, body extending in -X, legs attached at specific body indices). Each frame, place the whole dragon along a circular path: group position moves around a circle of radius ~14 at height ~16, orientation tangent, plus slight body undulation by recomputing per-segment offsets: for each segment i, add a sine wave offset perpendicular to the path. Store per-voxel segment index and local offset; compute world matrix per frame. With a moderate voxel count (thousands) it's fine performance-wise.
+
+- Crane: white voxel bird with wings, animated flapping, slowly gliding in a circle.
+
+- Butterfly: small two-voxel wings, fluttering around flowers.
+
+- Koi: orange/white small voxels in the pond, swimming in a circle within the pond, occasionally flipping.
+
+- Stone lantern: voxel stack with hollow center (emissive inner voxel), point light.
+
+- Pavilion: double-eaved pyramidal roof (four-sided hip roof, 攒尖 = pyramidal, 重檐 = double-eaved). Build with voxels: stepped roof layers, upturned corners (角翘), ridge, finial (宝顶), pillars, railings, base platform, stairs.
+
+- Bridge: arched stone bridge with small-voxel railings.
+
+- Paths: flat stone slabs (thin boxes) laid along a path.
+
+- Pond: dug into the ground — since the ground is a flat voxel top surface, dig means: lower the terrain height in the pond area, place water voxels at a lower level, shore stones around. Stream: a channel from the pond to the island edge, waterfall voxels falling down.
+
+Island: flat top surface (地面平整), so a cylinder-ish island: top layer grass/earth voxels, dirt below, maybe tapering rocky bottom. Main island radius ~16 voxels (voxel size ~0.5 world units?). Let's define VOX = 0.5. Island top radius 16 → world diameter 16. Hmm, "龙的盘旋的区域不能比岛屿大" (the dragon's coiling area cannot be bigger than the island) — dragon path circle radius slightly smaller than island radius.
+
+Let me pick: voxel unit size 1.0 world unit, main island top radius ~22 voxels, camera at distance ~40. Actually simpler: build everything with unit-sized boxes (size parameter per voxel allows smaller like 0.3 for petals, railings, etc.).
+
+Scene scale: main island top disk radius R=20 (voxel grid units = world units). Island thickness: grass layer 1 at y=0 (top surface y=0), dirt below going down to y=-4, tapering rocks at bottom. Pond depth 2-3.
+
+Fog: weak, e.g. Fog(color, 60, 400) so pulling the camera far still shows the scene. Or use FogExp2 with a tiny density. Requirement: fog weak, scene visible even when zoomed out. Linear fog far 500.
+
+Vignette: post-processing via EffectComposer? Simpler: render scene to a render target, then a fullscreen quad shader that adds vignette. Or even simpler: CSS overlay radial gradient on top of canvas — pointer-events none. That's cheap and effective: dark vignette via a fixed div with radial-gradient. Do that. Actually "暗角镜头" — CSS vignette overlay works fine.
+
+Lighting: hemisphere + directional sun with shadows (PCFSoft, shadow map 2048, camera range covering the island), maybe warm ambient. Shadows: InstancedMesh castShadow/receiveShadow = true.
+
+Colors: high saturation, distinct per element: green grass, dark green bamboo, pink cherry, red/orange koi, white crane, gold-red dragon, blue-green water, grey stone, warm lantern light.
+
+Animation loop: petals falling, dragon swimming, crane flapping, butterfly, koi, water shimmer (slight offset? maybe skip), lantern light flicker.
+
+Controls: OrbitControls with damping, min/max distance.
+
+File organization: single index.html with module script. Build helpers:
+
+```js
+const voxels = []; // {x,y,z,w,h,d,color}
+function addVox(x,y,z,c,s=1){...}
+```
+
+Then build InstancedMesh: geometry BoxGeometry(1,1,1), material MeshStandardMaterial({vertexColors? no, instanceColor}) — use instanceColor via setColorAt. flatShading true for sharp facets. Actually flatShading with standard material and boxes is fine (boxes are already faceted).
+
+For smaller voxels (petals, railings), scale via matrix: matrix.compose(pos, quaternion, scale(w,h,d)).
+
+Water voxels: separate InstancedMesh, MeshStandardMaterial transparent, opacity 0.65, color light blue, slight emissive. Animate: shift y of each water voxel by sin(time + x*0.5) small — recompute matrix per frame for water (pond ~ a few hundred voxels, fine).
+
+Petal instanced mesh: square planes (PlaneGeometry, small size), pink/white, falling with sway, respawn at top.
+
+Dragon: build in local space. Body: spine from head (t=0) to tail (t=1), N segments. For each segment, ring of voxels around spine axis with radius profile (thicker near head/shoulders, thinner tail). Dorsal fin spikes. 4 legs: at segment indices ~0.25 and ~0.6, each leg: upper voxel, claw voxels (smaller). Head: detailed — snout, jaw, nostrils, eyes (small white+black voxels), horns (two antler-ish branching), whiskers (two thin long bars flowing backward), mane. Colors: gold-red body, cream belly, darker spikes, white whiskers, gold horns.
+
+Dragon animation: define coil path: circle of radius R_d = island radius - 6, height y_d = island top + 10. Head position parameter u(t) = slow speed. For each voxel with segment index i (0=head), compute path parameter ui = u - i*spacing (arc-length along circle), position on circle + radial offset (stored per voxel: outward offset, vertical offset) + undulation sin(u*k + time)*amp. Orientation: tangent direction; rotate voxel offsets accordingly. Compute via quaternion from tangent.
+
+Implementation: store per-voxel {seg, ox (radial), oy (vertical), oz (lateral), scale, color, part}. Each frame: for each spine segment i, compute frame: pos on circle, tangent, normal. Head direction is along tangent. Transform local voxel offset: local +X = forward (tangent), +Y = up, +Z = lateral. World offset = tangent*ox + up*oy + lateral*oz... where ox is along-forward distance. Then matrix compose with rotation aligning +X to tangent and up. Use quaternion from basis matrix.
+
+Number of dragon voxels: body 40 segments × ~20 voxels = 800, head ~300, legs 4×30, fine.
+
+Update dragon instance matrices per frame: use a dedicated InstancedMesh for dragon (dynamic). ~1200 instances, fine.
+
+Crane: body white, black tail, red crown, orange beak, long neck (S-curve voxels), wings: wing voxel rows that flap by rotating around body axis. Build crane as group with left/right wing groups; animate flapping; crane glides in a slow circle around island at height, maybe 2-3 cranes.
+
+Butterflies: small, two 0.25 wings flapping (scale y? rotate), flutter around flower patches, colorful (high saturation: orange, blue, pink). 4-6 butterflies.
+
+Koi: 5-8 in pond, each 6-10 voxels (body orange/white, tail), swimming along circular/figure-eight path within pond radius, undulating. Pond depth 2, water level below rim.
+
+Stone lantern: base, pillar, hollow light chamber (4 corner posts + open sides), roof cap, emissive warm core voxel + PointLight (maybe 2 lanterns, point light cheap).
+
+Pavilion (main structure): hexagonal or square? "重檐四角攒尖" = square plan, double-eaved pyramidal roof. So: 2x2 voxel platform with stairs; 4 red pillars; railing between pillars (small voxels); lower roof: square pyramid overhanging, with upturned corners (corner voxel steps rising), dark green/teal glazed tile color with ridge lines; upper story: smaller second level with pillars/balustrade; upper roof pyramid, finial (宝顶 gold). Size: pillars height 6, roof layers.
+
+Voxel sizes: pillar voxels 1×1×2? Pillars as columns of unit voxels or scaled. Roof: stepped pyramid: layer k from eave inward, each layer is a ring of voxels (hollow) sloping upward. Corner upturn: raise corner voxels.
+
+Bamboo grove: cluster of bamboo stalks: green segmented stalks (alternate light/dark green segments, small node rings), leaves at top (small flat voxels). Height 6-10.
+
+Cherry trees: trunk brown voxel, branching: recursive branch function producing tapered branches (voxel chains splitting), roots flaring at base, canopy: clusters of pink blossom voxels (small, size ~0.5) mixed with lighter/darker pink, plus a few falling petals. 3-4 trees, big.
+
+Stone path: flat grey voxels (height 0.3) winding from bridge to pavilion to island edge.
+
+Grass tufts: small green voxel clusters scattered. Flower clusters: red/yellow/purple small voxels with green stem. Rocks: grey clusters of varied-size voxels.
+
+Island edge: grass top ring, dirt sides, dangling roots/vines? Keep: grass layer 1 thick, dirt 2-3, bottom taper rocks. Waterfall: stream from pond channel to island edge; water voxels falling down the side (animated), plus splash at bottom maybe skip.
+
+Stream: channel from pond edge to island edge: dig trench (lower grass by 1-2), water voxels flowing, banks stones. Waterfall at edge: water voxels falling with animation, mist? skip mist (no clouds anyway).
+
+Layout plan (island top disk radius ~20, center 0,0):
+- Pavilion near center-north at (0,-6)? Keep spacing: pavilion footprint ~10x10.
+- Pond: southeast area, ellipse radius ~6x5, center (8, 5).
+- Stream: from pond west side going west, then north to island edge at (-18, -2)? Waterfall at edge.
+- Bridge: over stream near (-14, 2), arched.
+- Cherry trees: 3 around west/south.
+- Bamboo grove: northeast.
+- Path: from bridge east to pavilion, then to south edge viewpoint.
+- Lanterns: 2 near path/pavilion.
+- Dragon circles around/above at radius ~12, above pavilion height.
+
+"主岛屿内元素的布局不要过于紧凑，稀疏合理" (main island element layout shouldn't be too compact, sparse and reasonable) — spread out.
+
+Voxel count: with unit voxels and small details, maybe 20-40k instances. One InstancedMesh fine.
+
+Fog: weak — scene.fog = new THREE.Fog(0x..., 80, 600). Background: sky gradient? No clouds. Sky: soft gradient via scene.background color or large sphere shader. Simple: background color light blue-ish; or a gradient dome via ShaderMaterial backside sphere. Keep simple: color + maybe subtle. Use a gradient canvas texture for background. That's fine.
+
+Vignette: CSS overlay div radial-gradient(transparent 55%, rgba(0,0,0,0.55)).
+
+Renderer: antialias true, shadows, ACESFilmic tone mapping, sRGB output.
+
+Now let me write the rounds. The existing file has the skeleton with cube/ground. Round 1: replace body script with engine: renderer setup, gradient sky, lights, controls, fog, vignette CSS, voxel builder + instanced mesh infra + animation loop skeleton. Remove cube/ground.
+
+Then subsequent rounds add island terrain + water, structures, flora, dragon, creatures, petal polish.
+
+Since it's one big edit chain, let me carefully write code that works. I'll do multiple edit calls across this turn, each followed by a brief Chinese explanation. Let me be efficient: maybe 6-8 rounds.
+
+Let me draft the code.
+
+Round 1 edit: replace the entire script block content and style. Actually simpler: since I wrote the file, I can use edit to replace from `const renderer` block through end of script. Or just do one big edit replacing the whole `<body>` script. Instruction says don't rewrite the whole file at once — replacing script content in stages is fine.
+
+Let me structure the final JS in sections with markers so subsequent edits can insert sections before the loop. E.g., keep `// ==== LOOP ====` near end, insert scene content sections before it.
+
+Plan the final code:
+
+```js
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ---------- renderer ----------
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xbcd8e6, 90, 650); // weak fog
+
+// gradient sky dome
+const skyGeo = new THREE.SphereGeometry(800, 16, 12);
+const skyMat = new THREE.ShaderMaterial(...gradient...); 
+```
+
+Simpler sky: canvas gradient texture on backside sphere. Or fog-matched color background. Gradient shader is easy:
+
+```js
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite:false, fog:false,
+  uniforms:{ top:{value:new THREE.Color(0x7ec8e3)}, bottom:{value:new THREE.Color(0xfde8d0)} },
+  vertexShader:`varying vec3 vP; void main(){ vP=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`varying vec3 vP; uniform vec3 top; uniform vec3 bottom; void main(){ float h=normalize(vP).y*0.5+0.5; gl_FragColor=vec4(mix(bottom,top,pow(h,0.8)),1.);}`
+});
+scene.add(new THREE.Mesh(skyGeo, skyMat));
+```
+
+Camera + controls:
+```js
+const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 2000);
+camera.position.set(34, 22, 40);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 4, 0);
+controls.enableDamping = true; controls.dampingFactor=0.06;
+controls.minDistance=8; controls.maxDistance=220;
+controls.maxPolarAngle = Math.PI*0.52;
+```
+
+Lights: hemisphere (sky blue/ground green), directional sun warm with shadows (mapSize 2048, range ±45, bias -0.0005), maybe subtle ambient.
+
+Voxel builder:
+
+```js
+const VOX = [];
+function V(x,y,z,c,s=1,sy=s,sz=s){ VOX.push({x,y,z,c,s,sy,sz}); }
+```
+
+Coordinate convention: y up, voxel center at (x + s/2?) simpler: store center positions directly. V(x,y,z,c) places a unit box centered at (x,y,z). For scaled: half-extents.
+
+Build instanced mesh:
+
+```js
+function buildInstanced(list, material){
+  const geo = new THREE.BoxGeometry(1,1,1);
+  const mesh = new THREE.InstancedMesh(geo, material, list.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
+  list.forEach((v,i)=>{
+    m.compose(new THREE.Vector3(v.x,v.y,v.z), q, new THREE.Vector3(v.s,v.sy||v.s,v.sz||v.s));
+    mesh.setMatrixAt(i,m);
+    mesh.setColorAt(i, col.set(v.c));
+  });
+  mesh.castShadow = mesh.receiveShadow = true;
+  return mesh;
+}
+```
+
+Material: MeshStandardMaterial({roughness:0.55, metalness:0.0, flatShading:true}). Instance colors give per-voxel color. Note: InstancedMesh with instanceColor works with standard material.
+
+Water: separate list WAT, material transparent opacity 0.7 color 0x9fd8e8, slight emissive. Animate y bob per frame: store base positions, update matrix with sin offset.
+
+Petals: instanced planes, own array with state.
+
+Dragon: dedicated dynamic instanced mesh.
+
+Static build: after all content functions run, build mesh and add to scene.
+
+Now content functions:
+
+terrain(): main island.
+- Disk: for x,z in -R..R where dist<=R: top grass voxel at y=0 (size 1, color varies green), dirt below y=-1..-2 brown, bottom taper: for dist near edge, depth decreases; central deeper. Island bottom rocky cone: at depth d = floor((1 - dist/R)*6)+2, place stone voxels brown-grey going down. Keep simple: dirt column depth = 3 + floor((1-dist/R)*5).
+- Flat top: y=0 exactly, all columns same height → 地面平整 ✓.
+- Pond dig: within pond ellipse, top voxel at y=-2 (depth 2), water at y=-1.2 fill, rim stones. Pond shape: ellipse center (8,4) rx 6 rz 4.5, irregular via noise.
+- Stream: from pond west edge to island edge: path of width 2-3 from (2,3) to (-20, -1) winding; trench depth 1.5 (top y=-1), water y=-0.8; banks stones. Waterfall at edge: water voxels falling from y=-1 down to y=-12 at island edge, animated.
+
+Island edge: at disk boundary, grass top ring overhangs slightly? Keep flat.
+
+Also floating small islands: 4-6 small disks radius 2-4 at various positions/heights around main island, with grass top, dirt bottom, maybe a small tree or rock or lantern on one, and a tiny waterfall? Only main island has pond/stream/waterfall — small islands no water. Give one a small cherry tree, one rocks + grass, one a stone lantern maybe. Floating: static (no bobbing, or gentle bob animation? "悬浮" static is fine; maybe slow bob for life — keep static to avoid motion sickness, or very slow).
+
+Structures:
+pavilion(cx, cz): square double-eaved.
+- Stone platform: 2 layers, steps on south side.
+- 4 red pillars (size 0.6, height 5) at corners ±3.5.
+- Ring beam above pillars (dark red).
+- Lower roof: square pyramid ring: from eave (half-width 5.5) up to ridge (half-width 1) over ~3 layers; teal/dark green glazed tiles with ridge highlights; upturned corners: at 4 corners raise extra voxel steps (角翘) with small white/gold tip? Corner upturn: at corner positions add rising stacked small voxels.
+- Balustrade between pillars: small voxel posts + rails (size 0.25).
+- Upper story: smaller platform? For 重檐四角攒尖: typically two roof tiers over a single story or two stories. Do: lower roof, then upper pillar row (shorter), then upper pyramid roof with gold finial (宝顶: stacked gold voxels + ball).
+- Interior: maybe a small stone table? optional.
+
+bridge(cx, cz, dir): arched stone bridge spanning stream: arch of grey voxels spanning width ~7, deck curved (parabolic height), steps? arch bridge: voxel arch under deck; deck planks; railings with small voxels posts (size 0.3) + balusters.
+
+lantern(cx,cz): base (0.8), pillar, hollow light box: 4 corner posts size 0.25 height 1.2, inner emissive orange voxel (size 0.5) + PointLight(0xffaa44, intensity, distance 12). Roof: small pyramid 3 layers grey, gold finial.
+
+Cherry tree(x,z,h): recursive branches:
+```js
+function branch(x,y,z,dir,len,rad,depth){ place voxels along dir with slight jitter, radius taper; if depth>0 spawn 2-3 children }
+```
+Trunk rad ~0.8→0.3, branches smaller; roots: at base flare 4-6 root voxels outward-down. Canopy: at terminal branches, blossom cluster: ~40-80 small voxels size 0.35-0.6, colors pink range (0xff9ebb, 0xffc0cb, 0xff7bae, white-pink), placed in ball around branch tip. Trunk brown 0x6b4a2f with darker bark voxels.
+
+Bamboo(x,z,h): stalk: segments size 0.35×0.5 alternating green (0x4caf50, 0x388e3c), node rings lighter; leaves: small flat voxels (size 0.5×0.15×0.3) green at upper nodes, angled. Cluster of 5-9 stalks with slight lean.
+
+Flower cluster: stem 0.2 green height 0.8-1.2, head: small voxels red/yellow/purple/white size 0.3, few leaves. Scatter in patches.
+
+Grass tufts: 3-5 thin voxels size 0.15×0.6×0.15 green, slight tilt (rotate? keep axis-aligned or small rotation via quaternion — my builder uses identity quaternion; add optional rotation). Add rx/rz small.
+
+Rocks: cluster of grey voxels size 0.4-1.2, mossy green top voxel maybe.
+
+Stone path: along a spline from bridge to pavilion to south: flat voxels size 0.9×0.25×0.9 grey alternating shades, slightly irregular offsets.
+
+Waterfall: stream reaches island edge at some point; water voxels falling: column of water voxels from edge y down to ~-14, animated falling (recompute y with mod), plus splash pool below? no ground below; just falling curtain + maybe a few droplet voxels. Animate: each falling voxel y = base - ((time*speed + offset) mod depth).
+
+Dragon build (local space, facing +X):
+Spine: N=44 segments, spacing s=1.1. Position: x_i = -i*s (head at 0, tail negative). Radius profile: r(t) = 1.6*smooth near head (t<0.15 bulge), mid ~1.2, taper to 0.35 at tail.
+Each segment: ring of voxels around spine axis (axis = X): belly voxels (cream), back (gold-red), sides. Ring: for angle steps, place voxel at (0, cosθ*r, sinθ*r) size ~0.55. Dorsal spike every 2 segments: small voxel above (0, r+0.4, 0) size 0.3 dark red/gold.
+Legs at segments 8 and 30 (front/back): leg group: shoulder voxel, upper arm down-out, paw: 4 small claw voxels (size 0.22) splayed + toe. Cream/gold.
+Head at x=+2..: 
+- Skull: box of voxels length 3.5, width 2.2, height 1.8 gold-red, snout narrower forward.
+- Jaw: lower jaw voxels slightly open, cream inside mouth (red mouth voxels), teeth small white voxels.
+- Nose: two small nostril voxels (dark) at snout tip top.
+- Eyes: white voxel 0.45 + black pupil 0.25 + gold brow ridge above, on sides of head.
+- Horns: two, branching: main horn back-up from skull top, 3-4 segments tapering, cream/gold, small fork.
+- Whiskers: two long thin bars (size 0.12×0.12×2.5?) flowing forward-down from snout sides, cream white, slight wave (static fine, or animated via seg wave).
+- Mane/cheek fronds: small red-gold voxels fanning behind jaw.
+- Ears? optional small fin.
+Tail: tapering to point, tail fin: flat fan voxels (size 0.4, spread) dark red/gold at end. Head and tail not connected ✓ (open chain).
+
+Dragon animation: path circle radius Rd = islandR - 7 ≈ 13, height above island top ~ 9 (y = 9). Speed slow: u += dt*0.08 rad/s. Per frame for each spine segment i: angle a = u - i*da where da = s/Rd. pos = (Rd cos a, y + bob, Rd sin a) in island-local; tangent direction = derivative. Undulation: add lateral sin(a*3 + time)*0.6.
+
+Transform: for each voxel store (seg, fx (forward offset along tangent), up, lat). World = circlePos + tangent*fx + upWorld*up + latDir*lat, where latDir = horizontal perpendicular. Up = world Y with slight tilt. Quaternion: build basis matrix from tangent (X'), lat (Z'), up (Y'), then rotate voxel local offset (lx,ly,lz) → world offset = tangent*lx + up*ly + lat*lz. Compose matrix with that basis and voxel scale.
+
+Store dragon voxels as array; dragon mesh InstancedMesh dynamic (setUsage DynamicDrawUsage), update matrices per frame, instanceMatrix.needsUpdate.
+
+Crane: similar dynamic; build crane mesh once in local space (body along X), then place 3 cranes flying in circles at radius 20-26, height 14-20, with wing flap: wing voxels stored with side flag; rotate wing voxels around body X axis by flap angle: offset up' = up*cos + lat*sin etc. Simpler: crane group per crane? Use instanced mesh for cranes with per-voxel {crane, part...}. Or just build each crane as a THREE.Group of small InstancedMeshes? Simplest: cranes as individual meshes (few dozen voxels each, 3 cranes → 3 small instanced meshes or even merged). Flapping: rotate left/right wing sub-meshes. Build crane as Group: body mesh (instanced small), wingL group, wingR group, each an instanced mesh; animate wing group rotation.z = sin. Crane motion: position on circle, face tangent, slight bank.
+
+Neck/head: static S-curve voxels in body mesh.
+
+Butterflies: group per butterfly: two wing planes (0.3) rotating around body axis flap; body small voxel; flight: wander around anchor point (flower patch) with sin motion. 5 butterflies. Colors: monarch orange, blue morpho, pink, yellow, white.
+
+Koi: per fish instanced? Few fish (6). Build each fish as small instanced mesh or merged geometry; simpler: each koi = THREE.Group of a few tiny boxes (body 3 voxels orange/white pattern, tail 2, fins). Animate position along path within pond: circle radius ~2.5 around pond center at water level y=-0.9, undulating tail via slight rotation? Keep body rigid, move along wavy path (radius modulated), face tangent. Underwater semi-transparent? Koi swim in transparent water — visible fine.
+
+Petals: ~120 instanced small planes (0.25), pink-white, falling from cherry canopy area downward with sway and rotation, respawn at top when below y < -2. Use PlaneGeometry with DoubleSide material. Rotate each plane: need per-instance quaternion with spin — update matrix per frame anyway.
+
+Water animation: pond water voxels list with base pos; per frame y = base + sin(t*1.2 + x*0.7 + z*0.5)*0.06; slight emissive pulse? keep.
+
+Stream water: flowing along channel — animate offset along flow direction: move water voxels along path? Simplify: stream water voxels as a chain; animate by shifting a "flow offset" s along the chain: each voxel's position = pathPoint((s_base + t*speed) mod pathLen). Store stream as polyline points; water voxels sampled along it. That gives real flow. Similarly waterfall: falling curtain with mod.
+
+Stone banks: scatter stones along pond/stream edges (already planned).
+
+Pavilion detail (超精致): 
+- Two-tier stone base (grey, size steps), 
+- 6 steps? square plan: stairs on south: 3 steps width 4.
+- Pillars: 4 vermilion (0xff3b30-ish saturated 0xd93a2b), each pillar = column of voxels 0.5×0.5×0.5 stacked height 5.5, plus gold ring at top? 
+- Architrave beam: dark red ring beams between pillar tops (voxels 0.4).
+- 挂落 (fretwork): small gold/white voxel fringe under beam? optional small.
+- Lower roof: square pyramid, half-width 6 at eave → apex; tile rings: for level from eave up 4 tiers: ring of voxels at half-width hw, height y; color deep teal 0x1f6f5c or imperial 0x2e8b8b? High saturation: use 0x18a08e teal-green glaze with darker ridge 0x0e5d52 and gold ridge trim at eave edge? Eave edge line: ring of slightly larger voxels gold-ish? Keep: teal tiles, dark ridge voxels along 4 hip lines (ridge voxels from corner to apex darker), corner upturn: at each corner, 3-step rising small voxels (size 0.4) curving up, tip white/gold.
+- Upper story: pillar stubs height 2.5 inset, small balustrade, then upper pyramid roof half-width 3.5 → apex over 2.5 tiers, gold finial: stacked gold voxels + sphere-ish (voxel ball 0.6) + small spike.
+- Interior: maybe a stone table + 2 drum stools? small voxels. Nice detail.
+- Plaque (匾额) above entrance: dark board with gold voxel border? small 3x1 board gold trim. Cute.
+
+Bridge: span across stream width ~3-4: arch: voxels along semicircle radius 3, grey stone 0x9aa0a6 high sat? use 0x8d99ae. Deck: flat path voxels following arch top curve, width 3. Railings: posts every 1 unit (0.25 size, height 1.2) + top rail segments + small balusters. Stone color light grey 0xbfc6cf with darker 0x8a93a0 accents.
+
+Lanterns: 2 (one near pavilion, one near bridge). Hollow: light chamber = 4 corner posts (0.2) + emissive core voxel 0.5 (0xffcc66 emissive) + PointLight 0xffaa33 intensity 1.5 distance 14 decay 2. Roof pyramid 3 tiers grey, top small gold ball.
+
+Koi pond: dig: terrain top at pond area y=-2 (rim y=0). Water fill y from -1.6 to -0.6 (water surface below rim by ~0.6? rim stones at y=0 around). Pond bottom y=-2.2 dark. Water voxels: fill ellipse area with size ~1×0.8×1 transparent blue at y=-0.9 (surface layer) plus maybe second layer -1.7. Animate surface shimmer. Shore: ring of stones varied sizes grey/mossy. Lotus: 3-4 pads (flat green disc voxels size 1×0.2) + flowers (pink voxel cluster with yellow center) on stems. Koi: 6, orange/white/black patches, swimming circles radius 1.5-3 at y=-1.2, undulating.
+
+Stream: from pond east? Let me place: pond center (8,5). Stream flows from pond west edge (x~3) heading west-northwest to island edge at angle ~200°, winding, width 2.5, trench depth: top voxel removed (gap in grass), water at y=-1.0 flowing. Banks: stones + a few grass tufts. Waterfall: at edge point, water curtain falling from y=-1 to y=-16, animated, plus splash droplets.
+
+Wait: stream "从池塘" not specified; "小溪（流到岛屿边缘形成瀑布）" — stream flows to island edge forming waterfall. Source could be pond or spring. Let me feed it from pond (natural) — pond overflow. Fine.
+
+But bridge crosses stream: place bridge over stream at (-10, 1)-ish, connecting east (pavilion side) to west island edge area? Main path: south edge → bridge → pavilion. Hmm, let me define layout coordinates:
+
+Island radius R=20 (top disk). Center (0,0).
+- Pavilion at (-2, -7), footprint 11×11 including roof overhang; entrance facing south.
+- Pond center (9, 6), ellipse rx5.5 rz4.
+- Stream: from pond west (4,4) winding to (-6,8)?? then to edge at angle 150°: point (-17.3, 8.7)? Let me just have stream path points: (4,4)→(0,6)→(-5,7)→(-10,6)→(-15,4)→edge (-19,2). Waterfall at edge (-19,2) direction outward.
+- Bridge over stream at (-8, 6.5) spanning across (perpendicular to flow), connecting south path to north? Simpler: bridge at stream near (-12, 5), oriented along flow-perpendicular, path crosses it.
+- Main path: from island south edge (0, 19) north to pavilion front (-2, -1)? That's long. Let me do: south edge (1,18) → (0,12) → (-3,6) → bridge approach (-8,7)?? conflicts with stream. Rework:
+
+Let me place stream more south so bridge is on main path: 
+- Path: south edge viewpoint (2,17) → (0,11) → (-4,7) → cross bridge over stream at (-7,4) → continue (-6,0) → pavilion front (-3,-3) → pavilion.
+- Stream: from pond (9,6) west: (5,5)→(1,4)→(-3,3)→(-7,2)→(-11,2)→(-15,3)→edge (-19,4). Bridge crosses stream at (-7,2), oriented north-south (perpendicular to east-west flow). Path crosses bridge at (-7,2) going... path comes from (-4,7) south-east-ish to bridge (-7,2)? Path point (-4,7) then (-7,2) then (-6,0)... bridge deck along x from (-9,2) to (-5,2)? Stream flows along x at z≈2-3 there, width 2.5 (z from 1 to 4). Bridge spans z: from (-7,5) to (-7,-1)? Path crossing: path goes ...(-4,7)→(-7,3) crossing stream at z~2.5... 
+
+Simplify: bridge spans the stream at x=-7, deck from z=-0.5 to z=5.5 (width 6 along z), arch under. Path: south edge (2,17)→(-1,12)→(-4,8)→(-6,5)→bridge(-7,2.5)→(-6,0)→pavilion front (-3,-3)→pavilion platform.
+
+- Cherry trees: T1 (-12,-8) big, T2 (6,-12) big, T3 (13,-4) medium, T4 (-8, 12) medium. Spread.
+- Bamboo grove: (14, -10) cluster, and (16, 2)? keep one main grove (13,-9) 7 stalks, second small (-14, 3) 4 stalks.
+- Flower clusters: several patches near path and pavilion: (-6,-2), (2,4)? avoid stream/pond. Patch list: (-5,1), (1,-4), (-10,-3), (5,10), (12,0), (-2,14).
+- Grass tufts & rocks & flowers scattered: random with constraints (not in pond/stream, not on path, not under pavilion footprint, min distance from structures). Use seeded random, rejection sampling.
+- Stones: cluster rocks at (15,8), (-15,-6), (-3,10), plus scattered.
+- Stone lanterns: (-6,-1) near pavilion path, (-9,4) near bridge.
+- Small floating islands: FI1 (28, 14, y=6) r3 with small cherry; FI2 (-26, 10, y=10) r2.5 rocks+grass; FI3 (18, -26, y=8) r2 with lantern? lantern only main island? requirement says main island has lanterns; small island can have small tree/rock. FI4 (-20,-22, y=12) r3.5 grass + small pine? maybe voxel pine (dark green). FI5 (8, 30, y=15) r2.
+
+Dragon: body length ~30 segments spacing 1.0 → 30 units long, coiling circle radius 13 around island center at y=10 (island top y=0, pavilion roof ~12). "躯干不要过长，盘旋的区域不能比岛屿大" — circle radius 13 < island 20 ✓. Dragon circles slowly, head leading. Maybe figure: circular path fine.
+
+Dragon head detail (small voxels 0.25-0.4): snout box 2.4×1.2×1.6 tapered, nostrils 2×0.2 dark, eyes: sphere-ish 0.5 white + 0.25 black pupil + gold eyelid ridge, horns: from skull top-rear, each: 4 segments curving back-up tapering 0.35→0.15 cream, with small fork at base; whiskers: two long thin (0.1) bars 3 long flowing forward from snout sides, slight droop, cream; jaw: lower jaw voxels, open mouth showing red mouth interior + white teeth 0.15×0.3; mane fronds behind head: 8-12 small red-gold spikes fanning; ears: small fins. Colors: head gold-red 0xe8b23a? Dragon classic: gold body, red mane. Body: saturated gold-orange 0xf2a53a with darker orange back 0xd97b29, cream belly 0xf7e3b0, spikes crimson 0xc62f2f, horns cream 0xf0e2c0, whiskers white-cream, eyes black+gold, mouth crimson.
+
+Claws: 4 legs, each: upper 0.45, lower 0.35, paw pad, 4 toe claws 0.2 cream-dark, splayed.
+
+Dragon body path animation: circular radius 13, y = 11 + sin(u*2)*1.5 bob; speed 0.06 rad/s slow. Body undulation: lateral sin offset per segment phase. Head leads at u, body segments trail: segment i at angle u - i*segAngle where segAngle = spacing/R. Orientation along tangent.
+
+Also dragon should not intersect island/structures: y=11 above pavilion roof (roof apex ~ base 2 + pillar 5.5 + roof ~4 = 11.5?). Let me compute pavilion: platform 1.5, pillar 5, beam, lower roof 3 tiers ~3, upper story 2.5, upper roof ~2.5, finial 1 → total ~15.5. Dragon at y=11 would clash with roof when passing over. Options: dragon path radius 13 circles around center; pavilion at (-2,-7) distance from center ~7.3, within radius 13 circle → dragon passes over pavilion. Raise dragon y to 17? "盘旋" above garden fine. Or move pavilion more central and dragon circles at radius 13 y=16. Let me set dragon y = 15 + sin bob 1.5, above everything (max structure ~15.5 finial; dragon at 15 might brush finial). Set dragon y=17. Island top y=0; dragon 17 above roof 15.5 ✓. Camera sees dragon circling above garden. Fine. Maybe reduce pavilion total to ~14.
+
+Alternatively dragon path not centered: circle center (0,0) radius 12, y=16. OK.
+
+Crane flight: circles radius 22-28, y 12-22, outside/above island, fine.
+
+Petals fall from cherry canopies (canopy y ~8-12) down to y=0.5 then respawn.
+
+Now code structure. Let me write helpers:
+
+```js
+const rnd = (()=>{ let s=12345; return ()=>{ s=(s*16807)%2147483647; return s/2147483647; };})();
+function rr(a,b){ return a + rnd()*(b-a); }
+```
+
+Voxel record: {x,y,z,c,sx,sy,sz,rx?,ry?,rz?}. Builder applies rotation if present (Euler → quaternion).
+
+Instanced mesh build with per-instance color. For dynamic ones (dragon, crane, petals, water) custom update.
+
+Water instanced mesh: list of {x,y,z,sx,sy,sz, phase}. Material: MeshPhysicalMaterial? Standard transparent: color 0x8fd4e8, transparent, opacity 0.55, roughness 0.15, metalness 0, emissive 0x2a6a7a slight? Keep emissive 0x113344*0.3. depthWrite false? For transparency sorting with instanced mesh, depthWrite true causes artifacts; use opacity 0.6 depthWrite false? Water below rim stones; keep depthWrite true to avoid seeing through everything. Fine.
+
+Dragon construction detail (head精细):
+Local space: head at origin facing +X, body extends -X.
+Spine segments i=0..N-1 (N=40), x_i = -i*0.95. i=0 is head-adjacent neck.
+Head occupies x from +3.2 down to -0.5 (skull length ~3.7), width 2.0, height 1.6.
+
+Head build (all small voxels 0.3-0.5):
+- Skull top: box layers: for x from 3.4 to 0 step -0.4: width tapers: at snout (x>2) width 1.0, mid 1.8, rear 2.2. Place top voxel row at y=+0.5..0.8 gold.
+- Snout: rounded: nose tip voxels at x=3.6 y=0.2.
+- Nostrils: two 0.22 dark voxels at (3.5, 0.45, ±0.35).
+- Upper jaw/teeth: white 0.18 teeth along maxilla x=2.2..3.4 at y=-0.1, z=±0.5 spaced 0.5.
+- Lower jaw: jawbone voxels from x=3.2 to 0.8 at y=-0.75, cream; chin small; lower teeth white on top of jaw.
+- Mouth interior: crimson voxels 0.35 filling gap between jaws x=1.8..3.2, y=-0.45, z=-0.4..0.4 sparse.
+- Tongue: small crimson 0.3 at (2.8,-0.55,0) + fork? two tiny.
+- Eyes: at (1.6, 0.75, ±1.0): white 0.55, pupil black 0.3 front-facing (2.0,0.8,±1.05), gold brow ridge 0.25 above angled.
+- Horns: base at (0.4, 1.0, ±0.7): segments going back-up: 5 voxels each step (-0.5, +0.45, outward flare 0.15), sizes 0.4→0.2, cream; fork: at 2nd segment small side spike 0.2.
+- Whiskers (龙须): from (3.0, -0.1, ±0.7): chain of 8 thin voxels 0.12 flowing forward+out+down: positions x=3.0+k*0.45, y=-0.1-k*0.12, z=±(0.7+k*0.18), cream white; slight curl.
+- Mane: behind head top/rear: fan of 10 spikes: from (0.2,0.6,±z) going back-up small red-gold 0.3 voxels decreasing.
+- Ear fins: small at (-0.2, 0.9, ±1.1) 2 voxels crimson.
+- Cheek fronds: 3 small spikes each side behind jaw.
+
+Neck→body: segment rings. Ring at each spine i: center (x_i, 0, 0), radius r_i. Ring voxels: for a in 8 angles: pos (x_i, cos*r, sin*r) size 0.55. Color: top/back gold-orange, sides mid, bottom cream (belly): choose by angle: |cos|>0.7 && cos>0 → back dark; cos<-0.5 → belly cream.
+Spine spikes: every 2 segments: voxel at (x_i, r+0.35, 0) size 0.35 crimson; every segment small dorsal? keep every 2.
+Radius profile: r_i = 1.5 for i<6 (chest), then taper: r = 1.5 - (i-6)*0.03 min 0.4; tail end last 4 segments thin 0.4→0.15.
+Legs at i=6 (front) and i=22 (back): leg attaches at ring bottom-side: shoulder at (x_i, -r*0.3, ±(r*0.8)): upper arm voxel down 0.5 size 0.5 gold; elbow 0.4; paw: 4 toes at y=-r-1.2 splayed: toe voxels 0.25 cream + claw 0.15 dark. Leg length ~1.6 so claws hang below body. Since dragon flies, legs dangling fine.
+Tail fin at end: fan: 5 flat voxels spreading (size 0.5×0.15×0.4?) crimson/gold at x_end-0.5.
+
+Body length: N=40 spacing 0.95 → 38 units. Coil circle radius 13 → circumference 81.6, body 38 = half circle visible, fine, "首尾不相连" ✓.
+
+Dragon colors: body gold 0xf5b53c, back 0xe08a2e, belly 0xfae7b8, spikes/mane crimson 0xd23b2f, horns 0xf3e6c8, whiskers 0xfff3d6, teeth white, mouth 0xc22b3a, eyes black pupil + gold iris ring? eye: white sclera 0xfff8e8, pupil 0x1a1a1a, plus gold ring 0xd4af37 around? small.
+
+Dragon animation: position along circle: head angle θ = t*speed; body segment i at θ - i*dθ where dθ = 0.95/13. Undulation: lateral offset sin(θ*4 - time*2 + i*0.3)*0.8; vertical bob sin(i*0.5 + time)*0.4. Orientation: tangent.
+
+Per-frame transform for each dragon voxel: store (segIndex, localX (along body, relative to segment center), localY, localZ, size, color, part). World: 
+- seg center C_i = (R cos θ_i, Y0 + bob_i, R sin θ_i)
+- tangent T = (-sin θ_i, 0, cos θ_i) (direction of travel); body axis forward = -T? Head faces direction of motion: forward F = T (if moving counterclockwise). Body extends backward from head: segment i is behind head by arc i*0.95 → θ_i = θ_head - i*0.95/R (behind). Position on circle at θ_i.
+- Voxel world = C_i + F*lx + U*ly + Llat*lz where U = (0,1,0) approx, Llat = horizontal perpendicular = (cos θ_i, 0, sin θ_i) (outward radial). Store lx along forward, ly vertical, lz radial (outward positive).
+- Rotation quaternion: basis X=F, Y=U, Z=Llat. Since F, U, Llat orthonormal (F horizontal tangent, U vertical, L radial horizontal), determinant: F×U = ? For CCW circle at angle θ: position (cosθ,0,sinθ)*R, tangent direction of motion with θ increasing: (-sinθ,0,cosθ). Radial outward (cosθ,0,sinθ). F×U = (-sinθ,0,cosθ)×(0,1,0) = (0*0-cosθ*1, cosθ*0-(-sinθ)*0, -sinθ*1-0) = (-cosθ, 0, -sinθ) = -L. So basis (F,U,L) with L = -F×U... For right-handed need Z = X×Y = F×U = -radial. So define lz measured inward or set Z = F×U. Just compute quaternion from matrix with columns X=F, Y=U, Z=F×U. Then voxel local offset (lx,ly,lz) maps: world offset = F*lx + U*ly + Z*lz where Z = F×U = -radial. So store lz as inward-positive; when building, use radial = -lz. Simpler: compute Z=F.cross(U) in code and use it. Fine — do it programmatically.
+
+Undulation: add to ly: sin(time*1.5 + i*0.4)*0.5, and to lateral: sin(time*1.2 - i*0.3)*0.6 along Z.
+
+Per-frame matrix update for ~1400 dragon voxels: compose each — fine.
+
+Crane similar: 3 cranes, each ~120 voxels; build crane template voxels in local space (facing +X, wings along ±Z). Per frame: crane center on circle radius 24, height 16+sin, θ=t*0.1+phase; position, orientation: face tangent, bank slightly. Wing flap: wing voxels stored with side (-1/+1 for z) and wing factor w (0 body, 1 wingtip): rotate around body X axis: for wing voxel, offset in crane frame: apply rotation by angle φ=sin(t*3+phase)*0.6 around forward axis: (ly,lz) → (ly cosφ - side*lz sin? ) simpler: for wing voxel at local (lx, ly, lz) with |lz| = wing span: rotate (ly,lz) by φ*side? Flap: both wings up together: rotate around X: y' = ly cosφ - lz sinφ... let's do: for right wing (lz>0): rotate by -φ; left by +φ, so wings mirror. Implement: if lz≠0: ang = φ * (lz>0? -1: 1)? Actually both wings flap up: right wing rotates up = negative around forward? Just compute y'=ly*cos(a) - lz*sin(a)*sideSign, z'=ly*sin(a)*sideSign + lz*cos(a), a=φ for both, sideSign=sign(lz). Good enough visually.
+
+Crane body: white; primary black (tail + wing tips maybe black voxels at wing trailing edge), red crown 0xff2d2d small on head, beak orange-yellow long 0.2×0.2×1.2, neck: S-curve 6 voxels 0.3 white extending forward-up from body, head small white 0.4, black nape? red crown 0.25, beak. Legs: trailing thin black 0.12×0.12×1.5 two. Wings: each wing: 3 rows span 3.5: voxels size 0.4 white inner, black tips at outer 2; chord 1.2: place at lx -0.6..0.6. Wing attached at body top sides.
+
+Butterflies: per butterfly: group with body (0.12 dark), two wings planes 0.35×0.3 colored (MeshBasicMaterial? standard, double side), flap rotate.y? Wings hinge along body axis: wing plane oriented in XZ? Use plane geometry rotated: left wing pivot at body, rotation.z oscillates. Simplest: wing = Mesh(PlaneGeometry(0.35,0.28)), position x=±0.18, rotate around z: rotation.z = ±(0.5+sin*0.6) with plane lying flat (rotation.x=-PI/2 first). Flight: position = anchor + wander: x=anchor.x+sin(t*sp+ph)*2, z=anchor.z+cos(t*sp*0.8+ph)*2, y=anchor.y+1+sin(t*2+ph)*0.5; face movement dir (rotation.y). 5 butterflies around flower patches, colors: 0xff8c1a monarch, 0x2e86de blue, 0xff5eaa pink, 0xffd32d yellow, 0x9b59b6 purple.
+
+Koi: fish group: body: 3 boxes along x: head 0.35 orange, mid 0.45 white/orange, tail base 0.35 orange; tail fin: flat box 0.15×0.4×0.5 orange translucent?; pectoral fins small. Path: swim in circle radius r_i around pond center at y=-1.3 (under water surface -0.9), angular speed 0.3-0.5, radius modulated sin → figure-eight-ish; face tangent; tail wag: rotate tail fin y by sin(t*6)*0.4; body slight roll. 6 fish colors: orange/white, red/white, calico (orange+white+black patch), all bright.
+
+Lotus: 4 pads: flat cylinder-ish: box 1.4×0.15×1.4 green 0x3da34d at y=-0.85 (just above water surface), slight rotation; flowers: 2: petals: 6-8 small pink 0.3 voxels around center + yellow center 0.25, on stem 0.15 green height 0.6 above water. Place near pond edge.
+
+Stone path spline: define points: from south edge (2,17) → (-1,12) → (-4,8) → bridge south (-7,4.5) → bridge (-7,2) → (-6,-0.5) → pavilion front (-2.5,-2.5) → pavilion platform edge (-2,-3.5)? Pavilion at (-2,-7) platform top y=1.5; steps connect. Sample spline at ~1.2 spacing, place slab voxel size (0.9,0.25,0.9) top at y=0.125? Ground top at y=0 means ground voxel centered y=-0.5 (top 0). Slab: center y=0.12, size 0.25 → top 0.25. Slightly raised path ✓. Alternate grey shades, skip every other sometimes for irregularity, plus occasional wider slab.
+
+Bridge deck follows arch: at x=-7 spanning z from -0.5 to 5.5? Wait bridge spans stream which runs along x at z≈2.5, width z 1.5..4. Bridge deck along z direction: from (-7, -0.5) to (-7, 5.5), arch rise: deck y = arch curve: y(z) = 0.9*sin(π*(z-z0)/6)? Arch bridge: deck curves up in middle. Deck voxels: for t in 0..1 step: z = -0.5 + t*6, y = 0.15 + 1.1*sin(π t) (rise 1.1 mid), slab size (2.6, 0.3, 0.9) oriented along z? Deck width along x 2.6 (path crosses), length along z segments 0.9. Arch ring below: voxels along semicircle in x=-7 plane: for angle a 0..π: pos (-7, 0.5*sin? ) arch: center (-7, -0.8, 2.5) radius 3: stone ring voxels size 0.5 grey along半圆 in y-z plane: y = -0.8 + 3*sin(a)? That goes up to 2.2 mid — under deck mid y~1.25. Hmm arch top should meet deck underside. Deck mid y=1.25 (slab center). Arch: semicircle radius 2.2 centered (-7,-0.9,2.5): points y=-0.9+2.2 sin a (a:0→π gives z from 0.3 to 4.7... param by z: for z in 0.5..4.5: y = -0.9 + sqrt(2.2² - (z-2.5)²). At z=2.5: y=1.3 ✓ meets deck. Stone ring voxels every 0.45 along, size (2.8,0.45,0.45)? Ring across width: place voxels at x=-7 width 2.8? Arch is a wall: voxels size (0.5,0.5,0.5) along curve, plus spandrel walls? Keep: two arch ribs at x=-8.2 and x=-5.8? Deck width x from -8.3 to -5.7 (2.6). Ribs at both edges: for z curve, voxel (±, y, z) size 0.5. Plus solid spandrel: fill between ribs under deck: for z steps, voxels from y=-1.5 up to deck underside at x=-7 center width 2.4 size 0.5 grey. That makes solid arch bridge — fine, voxel look.
+
+Railings: along both sides x=-8.3 and -5.7: posts every 1.0 in z: post size 0.22 height 1.1 above deck y; top rail: segments size 0.18×0.18×1.0 connecting; balusters small 0.12. Stone grey 0xb8c0cc / 0x9aa4b2.
+
+Steps at bridge ends: since deck mid rises 1.1, ends at y~0.15 near ground 0 — slight step; add 2-step blocks at each end. Fine.
+
+Pavilion placement (-2,-7): check overlap with path and trees: tree T1 (-12,-8) far; T4 (-8,12) far. Pond (9,6) far. OK. Pavilion roof half-width 6.2 → spans x -8.2..4.2, z -13.2..-0.8. Tree T2 (6,-12): x 6 vs roof x max 4.2 — close but OK (canopy radius ~3 from trunk → reaches x 3..9, z -15..-9; roof reaches x 4.2 z -13.2..-0.8; overlap region x 3..4.2, z -13.2..-9: possible branch/canopy clipping roof corner slightly. Move T2 to (8,-13)? Then z -16..-10, x 5..11; roof x≤4.2 → no overlap. But island edge R=20: (8,-13) dist 15.2 ✓. Set T2 (8,-13).
+
+Bamboo (13,-9): dist 15.8 ✓, no overlap with pavilion (x≥13 vs roof ≤4.2) ✓. T3 (13,-4) dist 13.6 ✓.
+
+Stream path points: pond west edge ~ (4.5,5.5)? Pond center (9,6) rx5.5 rz4 → west edge x=3.5 at z=6. Stream: (3.5,5.5)→(0,4.5)→(-3,3.5)→(-7,2.5)→(-11,2)→(-15,2.5)→(-18.5,3)→edge. Edge point at dist 19 from center: (-18.5,3) dist 18.7 ✓ near edge; waterfall drops there outward.
+
+Check stream vs path/bridge: bridge at x=-7 spanning z -0.5..5.5; stream at x=-7 has z≈2.5 width 2.5 (z 1.25..3.75) → bridge deck crosses ✓. Path point (-7,4.5) then (-7,2) then (-6,-0.5): path crosses stream at z~2.5 via bridge deck ✓. But path slab at (-7,4.5) is on south bank (stream south edge z=3.75 at x=-7; bank z>3.75) ✓; (-7,2) is on bridge deck (deck z -0.5..5.5 at x=-7, deck y there ~ mid arch). Path spline sampling will place slabs at ground y=0.12 except under bridge where deck exists — overlapping slabs at deck underside fine visually? Deck slabs are at y up to 1.25 mid; path slabs at y 0.12 under deck → hidden, fine. But at bridge ends path slabs y0.12 vs deck ends y0.15 — nearly same, slight z-fight? Different sizes/positions, ok. Add end steps.
+
+Pond vs stream connection: pond ellipse center (9,6) rx5.5 rz4: west edge x=3.5. Stream starts (3.5,5.5) inside pond edge → water connected ✓. Pond dug depth: top y=-2.4? Let me set: ground top voxel center y=-0.5 (top 0). Pond: remove top in pond area, place pond bottom voxel at y=-2.5 (center), water surface layer at y=-1.0 (center, size 1×0.9×1 → top -0.55, below rim 0 ✓ depth visible). Rim: stones around perimeter at y=0..0.4.
+
+Stream trench: along stream polyline width 2.6: remove top grass (create hole), place water at y=-1.0 flowing, bottom at y=-2.0. Banks: stones along edges.
+
+Waterfall: at stream end near edge (-18.5,3): water voxels fall from y=-0.6 down to y=-14: curtain of water voxels (size 0.8×1.2×0.8) at x=-18.5±, z=3±1, animated falling loop. Plus a few splash droplets static? animated small voxels rising/falling at bottom? bottom is void; droplets fall and reset. Fine.
+
+Island underside: dirt/rock columns; at edge maybe dangling root voxels (brown, thin) a few — nice detail, not floating (attached).
+
+Grass tufts on top: scattered small green blades (thin voxels 0.15×0.5×0.15) + flower clusters.
+
+Now pavilion construction detail (super精致):
+Center (-2,-7). Voxel unit: pillar 0.55 wide.
+- Base: two steps: layer1: square ring half-width 5.6, voxels size 1.0 grey 0x9aa4b2 at y=-0.25 (top 0.25)? Platform top should be y=1.2: layer1 slabs half-width 5.5 at y=0.15 (size 1×0.5×1 top 0.4), layer2 half-width 5.0 at y=0.75 (top 1.0), floor half-width 4.6 at y=1.15 (size 0.6 top 1.45)? Let me simplify: platform top y=1.4: base1: fill square half-width 5.4 height from y=-0.5 to 0.4 (voxel 1×0.9×1 at y=-0.05); base2: half-width 4.9 at y=0.6 (1×0.8×1 top 1.0); floor: half-width 4.5, voxel 0.5 at y=1.25 (top 1.5). Stairs south (z+): 3 steps width 3.2 at z from 4.5 to 6.5 descending y 1.1,0.6,0.15.
+- Pillars: 4 at (±3.6, ±3.6) relative: columns of 0.55 voxels from y=1.5 to 6.5 (height 5): ~9 voxels each, color vermilion 0xd63a2f, with darker 0x8e2a20 accent every 3? plus gold ring voxel at top 0.6? 
+- Architrave: ring beam at y=6.7: voxels 0.5 dark red 0x7a1f16 around perimeter half-width 3.85.
+- 挂落 fringe: small gold-white voxel teeth under beam every 0.8: size 0.15×0.4×0.15 color 0xe8c76a? maybe skip for budget; add simple.
+- Balustrade: between pillars on 3 sides (leave south entrance open): posts 0.2 at spacing 1.2 height 1.0 from floor (y1.5→2.5), rail 0.18 at y 2.4, mid rail 2.0, color 0xe8e4d8 (white stone) or red? traditional: red-ish or white marble. Use warm white 0xf0ead8.
+- Lower roof (eave 1): square pyramid ring over pillar ring: half-width from 6.4 (eave) to 2.2 (top of lower tier) — but 重檐: lower roof covers around, upper story rises through center. Structure: lower roof ring: for tier t=0..3: hw = 6.4 - t*1.3, y = 6.9 + t*0.9; ring of voxels size 1.0 (perimeter only: place along square ring) color teal 0x178f7a? high saturation glaze: 0x12a58f... let's use 0x0fa08a with ridge darker 0x0a6e5f. Hip ridges: along 4 diagonals darker voxels 0x085a4c. Corner upturn (翘角): at 4 corners, additional rising steps: at corner (hw,hw): extra voxels going up-out: 3 small voxels size 0.4 at increasing y and slight outward, color white-ish 0xf5f0e0? classically corner tiles curve up; do: at corner position stack 3 voxels rising y+0.5 each stepping outward 0.3, tip gold 0xe8b23a.
+- Eave edge trim: ring at hw 6.6 y 6.85: voxel 0.35 gold-ish 0xd9a441? maybe dark. Keep teal with darker eave underside? fine.
+- Upper story: second pillar ring inset hw 2.6: 4 short pillars 0.45 h 2.0 (y 9.6→11.6) vermilion + small balustrade; upper roof: pyramid tiers t=0..3: hw 4.2 - t*1.0, y 11.8 + t*0.85, ring voxels 0.8 teal; corners upturn smaller; hip ridges; apex: 宝顶: gold stacked: 0.7 cube at y 15.2, 0.5 at 15.7, small sphere-ish 0.35 gold 16.1, spike 0.15×0.6 gold 16.5.
+Total height ~16.5. Dragon at 17+ passes above ✓ (dragon y base 17, bob ±1 → 16..18; finial 16.5 — slight brush possible; set dragon y=18, bob 1.2 → 16.8..19.2. OK.)
+
+Hmm pavilion quite tall; camera default target (0,4,0) fine.
+
+Plaque/匾额: above south entrance between pillars: board 2.4×0.8×0.3 dark 0x2a2a35 at y 6.0 z +3.9, gold border voxels, plus 3 gold voxel "characters"? just gold trim. Fine.
+
+Interior: stone table: top 1.6×0.2×1.0 grey at y 2.0 on 2 pedestal legs; 4 drum stools: 0.5 cylinders-ish (boxes 0.5×0.6×0.5) white around. Nice.
+
+Roof tiles: color 琉璃 green-teal 0x0fa08a; ridge 0x0a6e5f; corner tips gold. Under-eave: dark red beam ring visible.
+
+Bridge: at (-7, ~2.5) spanning z. Actually stream flows along x at z≈2.5 there; bridge deck along z from z=-0.5 to 5.5 at x=-7, width x 2.6 (from -8.3 to -5.7). Arch: semicircle in y-z plane at x=-7±: radius ~2.6, center z=2.5, y base -1.2: arch voxels: for a in 0..π step: y = -1.2 + 2.6*sin(a)? that rises to 1.4 mid. Deck follows: deck slab at y = arch top + 0.3. Let me define deck curve: yd(z) = 0.2 + 1.3*sin(π*(z+0.5)/6) for z in [-0.5,5.5]. Slabs: for z step 0.75: slab size (2.6, 0.3, 0.8) at (x=-7, y=yd, z). Arch rings: for z step 0.5: two ribs at x=-8.1 and -5.9: voxel (x, yd-0.55 - archDepth?, z)... simpler: solid arch wall: for each z step, fill voxels from y=-1.3 up to yd-0.2 at x=-7 width 2.4: that's solid embankment with arch opening: leave opening: for z in middle range, skip voxels where inside arch circle: circle center (z=2.5, y=-0.6) radius 1.9: opening where (z-2.5)²+(y+0.6)² < 1.9² and y > -1.4. Voxel size 0.45 grey. That gives arch bridge with opening under. Good.
+
+Railings: posts at z steps along both edges x=-8.2,-5.8: post 0.2×1.0×0.2 at y=yd+0.5; rail 0.16×0.16×0.75 segments at y=yd+0.95; balusters 0.1 small between. Stone color light grey 0xb8c0cc / 0x9aa4b2.
+
+Steps at bridge ends: since deck mid rises 1.3, ends at y~0.2 near ground 0 — slight step; add 2-step blocks at each end. Fine.
+
+Pavilion detailed (super精致): 
+- Two-tier stone base (grey, size steps), 
+- 4 red pillars (0xff3b30-ish saturated 0xd93a2b), each pillar = column of voxels 0.5×0.5×0.5 stacked height 5.5, plus gold ring at top? 
+- Architrave beam: dark red ring beams between pillar tops (voxels 0.4).
+- 挂落 (fretwork): small gold/white voxel fringe under beam? optional small.
+- Lower roof: square pyramid, half-width 6 at eave → apex; tile rings: for level from eave up 4 tiers: ring of voxels at half-width hw, height y; color deep teal 0x1f6f5c or imperial 0x2e8b8b? High saturation: use 0x18a08e teal-green glaze with darker ridge 0x0e5d52 and gold ridge trim at eave edge? Eave edge line: ring of slightly larger voxels gold-ish? Keep: teal tiles, dark ridge voxels along 4 hip lines (ridge voxels from corner to apex darker), corner upturn: at each corner, 3-step rising small voxels (size 0.4) curving up, tip white/gold.
+- Upper story: pillar stubs height 2.5 inset, small balustrade, then upper pyramid roof half-width 3.5 → apex over 2.5 tiers, gold finial: stacked gold voxels + sphere-ish (voxel ball 0.6) + small spike.
+- Interior: maybe a stone table + 2 drum stools? small voxels. Nice detail.
+- Plaque (匾额) above entrance: dark board with gold voxel border? small 3x1 board gold trim. Cute.
+
+Bridge: span across stream width ~3-4: arch: voxels along semicircle radius 3, grey stone 0x9aa0a6 high sat? use 0x8d99ae. Deck: flat path voxels following arch top curve, width 3. Railings: posts every 1 unit (0.25 size, height 1.2) + top rail segments + small balusters. Stone color light grey 0xbfc6cf with darker 0x8a93a0 accents.
+
+Lanterns: 2 (one near pavilion, one near bridge). Hollow: light chamber = 4 corner posts (0.2) + emissive core voxel 0.5 (0xffcc66 emissive) + PointLight 0xffaa33 intensity 1.5 distance 14 decay 2. Roof pyramid 3 tiers grey, top small gold ball.
+
+Koi pond: dig: terrain top at pond area y=-2 (rim y=0). Water fill y from -1.6 to -0.6 (water surface below rim by ~0.6? rim stones at y=0 around). Pond bottom y=-2.2 dark. Water voxels: fill ellipse area with size ~1×0.8×1 transparent blue at y=-0.9 (surface layer) plus maybe second layer -1.7. Animate surface shimmer. Shore: ring of stones varied sizes grey/mossy. Lotus: 3-4 pads (flat green disc voxels size 1×0.2) + flowers (pink voxel cluster with yellow center) on stems. Koi: 6, orange/white/black patches, swimming circles radius 1.5-3 at y=-1.2, undulating.
+
+Stream: from pond east? Let me place: pond center (8,5). Stream flows from pond west edge (x~3) heading west-northwest to island edge at angle ~200°, winding, width 2.5, trench depth: top voxel removed (gap in grass), water at y=-1.0 flowing. Banks: stones + a few grass tufts. Waterfall at edge: water curtain falling from y=-1 to y=-16, animated, plus splash droplets.
+
+Wait: stream "从池塘" not specified; "小溪（流到岛屿边缘形成瀑布）" — stream flows to island edge forming waterfall. Source could be pond or spring. Let me feed it from pond (natural) — pond overflow. Fine.
+
+But bridge crosses stream: place bridge over stream at (-10, 1)-ish, connecting east (pavilion side) to west island edge area? Main path: south edge → bridge → pavilion. Hmm, let me define layout coordinates:
+
+Island radius R=20 (top disk). Center (0,0).
+- Pavilion at (-2, -7), footprint 11×11 including roof overhang; entrance facing south.
+- Pond center (9, 6), ellipse rx5.5 rz4.
+- Stream: from pond west (4,4) winding to (-6,8)?? then to edge at angle 150°: point (-17.3, 8.7)? Let me just have stream path points: (4,4)→(0,6)→(-5,7)→(-10,6)→(-15,4)→edge (-19,2). Waterfall at edge (-19,2) direction outward.
+- Bridge over stream at (-8, 6.5) spanning across (perpendicular to flow), connecting south path to north? Simpler: bridge at stream near (-12, 5), oriented along flow-perpendicular, path crosses it.
+- Main path: from island south edge (0, 19) north to pavilion front (-2, -1)? That's long. Let me do: south edge (1,18) → (0,12) → (-3,6) → bridge approach (-8,7)?? conflicts with stream. Rework:
+
+Let me place stream more south so bridge is on main path: 
+- Path: south edge (2,17) → (0,11) → (-4,7) → cross bridge over stream at (-7,4) → continue (-6,0) → pavilion front (-3,-3) → pavilion.
+- Stream: from pond (9,6) west: (5,5)→(1,4)→(-3,3)→(-7,2)→(-11,2)→(-15,3)→edge (-19,4). Bridge crosses stream at (-7,2), oriented north-south (perpendicular to east-west flow). Path crosses bridge at (-7,2) going... path comes from (-4,7) south-east-ish to bridge (-7,2)? Path point (-4,7) then (-7,2) then (-6,0)... bridge deck along x from (-9,2) to (-5,2)? Stream flows along x at z≈2-3 there, width 2.5 (z from 1 to 4). Bridge spans z: from (-7,5) to (-7,-1)? Path crossing: path goes ...(-4,7)→(-7,3) crossing stream at z~2.5... 
+
+Simplify: bridge spans the stream at x=-7, deck from z=-0.5 to z=5.5 (width 6 along z), arch under. Path: south edge (2,17)→(-1,12)→(-4,8)→(-6,5)→bridge(-7,2.5)→(-6,0)→pavilion front (-3,-3)→pavilion platform.
+
+- Cherry trees: T1 (-12,-8) big, T2 (6,-12) big, T3 (13,-4) medium, T4 (-8, 12) medium. Spread.
+- Bamboo grove: (14, -10) cluster, and (16, 2)? keep one main grove (13,-9) 7 stalks, second small (-14, 3) 4 stalks.
+- Flower clusters: several patches near path and pavilion: (-6,-2), (2,4)? avoid stream/pond. Patch list: (-5,1), (1,-4), (-10,-3), (5,10), (12,0), (-2,14).
+- Grass tufts & rocks & flowers scattered: random with constraints (not in pond/stream, not on path, not under pavilion footprint, min distance from structures). Use seeded random, rejection sampling.
+- Stones: cluster rocks at (15,8), (-15,-6), (-3,10), plus scattered.
+- Stone lanterns: (-6,-1) near pavilion path, (-9,4) near bridge.
+- Small floating islands: FI1 (28, 14, y=6) r3 with small cherry; FI2 (-26, 10, y=10) r2.5 rocks+grass; FI3 (18, -26, y=8) r2 with lantern? lantern only main island? requirement says main island has lanterns; small island can have small tree/rock. FI4 (-20,-22, y=12) r3.5 grass + small pine? maybe voxel pine (dark green). FI5 (8, 30, y=15) r2.
+
+Dragon: body length ~30 segments spacing 1.0 → 30 units long, coiling circle radius 13 around island center at y=10 (island top y=0, pavilion roof ~12). "躯干不要过长，盘旋的区域不能比岛屿大" — circle radius 13 < island 20 ✓. Dragon circles slowly, head leading. Maybe figure: circular path fine.
+
+Dragon head detail (small voxels 0.25-0.4): snout box 2.4×1.2×1.6 tapered, nostrils 2×0.2 dark, eyes: sphere-ish 0.5 white + 0.25 black pupil + gold eyelid ridge, horns: from skull top-rear, each: 4 segments curving back-up tapering 0.35→0.15 cream, with small fork at base; whiskers: two long thin (0.1) bars 3 long flowing forward from snout sides, slight droop, cream; jaw: lower jaw voxels, open mouth showing red mouth interior + white teeth 0.15×0.3; mane fronds behind head: 8-12 small red-gold spikes fanning; ears: small fins. Colors: head gold-red 0xe8b23a? Dragon classic: gold body, red mane. Body: saturated gold-orange 0xf2a53a with darker orange back 0xd97b29, cream belly 0xf7e3b0, spikes crimson 0xc62f2f, horns cream 0xf0e2c0, whiskers white-cream, teeth white, mouth 0xc22b3a, eyes black+gold, mouth crimson.
+
+Claws: 4 legs, each: upper 0.45, lower 0.35, paw pad, 4 toe claws 0.2 cream-dark, splayed.
+
+Dragon body path animation: circular radius 13, y = 11 + sin(u*2)*1.5 bob; speed 0.06 rad/s slow. Body undulation: lateral sin offset per segment phase. Head leads at u, body segments trail: segment i at angle u - i*da where da = 0.95/R. Orientation along tangent.
+
+Per-frame transform for each dragon voxel: store (segIndex, localX (along body, relative to segment center), localY, localZ, size, color, part). World: 
+- seg center C_i = (R cos θ_i, Y0 + bob_i, R sin θ_i)
+- tangent T = (-sin θ_i, 0, cos θ_i) (direction of travel); body axis forward = -T? Head faces direction of motion: forward F = T (if moving counterclockwise). Body extends backward from head: segment i is behind head by arc i*0.95 → θ_i = θ_head - i*0.95/R (behind). Position on circle at θ_i.
+- Voxel world = C_i + F*lx + U*ly + Llat*lz where U = (0,1,0) approx, Llat = horizontal perpendicular = (cos θ_i, 0, sin θ_i) (outward radial). Store lx along forward, ly vertical, lz radial (outward positive).
+- Rotation quaternion: basis X=F, Y=U, Z=Llat. Since F, U, Llat orthonormal (F horizontal tangent, U vertical, L radial horizontal), determinant: F×U = ? For CCW circle at angle θ: position (cosθ,0,sinθ)*R, tangent direction of motion with θ increasing: (-sinθ,0,cosθ). Radial outward (cosθ,0,sinθ). F×U = (-sinθ,0,cosθ)×(0,1,0) = (0*0-cosθ*1, cosθ*0-(-sinθ)*0, -sinθ*1-0) = (-cosθ, 0, -sinθ) = -L. So basis (F,U,L) with L = -F×U... For right-handed need Z = X×Y = F×U = -radial. So define lz measured inward or set Z = F×U. Simpler: compute quaternion from matrix with columns X=F, Y=U, Z=F×U. Then voxel local offset (lx,ly,lz) maps: world offset = F*lx + U*ly + Z*lz where Z = F×U = -radial. So store lz as inward-positive; when building, use radial = -lz. Simpler: compute Z=F.cross(U) in code and use it. Fine — do it programmatically.
+
+Undulation: add to ly: sin(time*1.5 + i*0.4)*0.5, and to lateral: sin(time*1.2 - i*0.3)*0.6 along Z.
+
+Per-frame matrix update for ~1400 dragon voxels: compose each — fine.
+
+Crane similar: 3 cranes, each ~120 voxels; build crane template voxels in local space (facing +X, wings along ±Z). Per frame: crane center on circle radius 24, height 16+sin, θ=t*0.1+phase; position, orientation: face tangent, bank slightly. Wing flap: wing voxels stored with side (-1/+1 for z) and wing factor w (0 body, 1 wingtip): rotate around body X axis: for wing voxel, offset in crane frame: apply rotation by angle φ=sin(t*3+phase)*0.6 around forward axis: (ly,lz) → (ly cosφ - side*lz sin? ) simpler: for right wing (lz>0): rotate by -φ; left by +φ, so wings mirror. Implement: if lz≠0: ang = φ * (lz>0? -1: 1)? Actually both wings flap up: right wing rotates up = negative around forward? Just compute y'=ly*cos(a) - lz*sin(a)*sideSign, z'=ly*sin(a)*sideSign + lz*cos(a), a=φ for both, sideSign=sign(lz). Good enough visually.
+
+Crane body: white; primary black (tail + wing tips maybe black voxels at wing trailing edge), red crown 0xff2d2d small on head, beak orange-yellow long 0.2×0.2×1.2, neck: S-curve 6 voxels 0.3 white extending forward-up from body, head small white 0.4, black nape? red crown 0.25, beak. Legs: trailing thin black 0.12×0.12×1.5 two. Wings: each wing: 3 rows span 3.5: voxels size 0.4 white inner, black tips at outer 2; chord 1.2: place at lx -0.6..0.6. Wing attached at body top sides.
+
+Butterflies: per butterfly: group with body (0.12 dark), two wings planes 0.35×0.3 colored (MeshBasicMaterial? standard, double side), flap rotate.y? Wings hinge along body axis: wing plane oriented in XZ? Use plane geometry rotated: left wing pivot at body, rotation.z oscillates. Simplest: wing = Mesh(PlaneGeometry(0.35,0.28)), position x=±0.18, rotate around z: rotation.z = ±(0.5+sin*0.6) with plane lying flat (rotation.x=-PI/2 first). Flight: position = anchor + wander: x=anchor.x+sin(t*sp+ph)*2, z=anchor.z+cos(t*sp*0.8+ph)*2, y=anchor.y+1+sin(t*2+ph)*0.5; face movement dir (rotation.y). 5 butterflies around flower patches, colors: 0xff8c1a monarch, 0x2e86de blue, 0xff5eaa pink, 0xffd32d yellow, 0x9b59b6 purple.
+
+Koi: fish group: body: 3 boxes along x: head 0.35 orange, mid 0.45 white/orange, tail base 0.35 orange; tail fin: flat box 0.15×0.4×0.5 orange translucent?; pectoral fins small. Path: swim in circle radius r_i around pond center at y=-1.3 (under water surface -0.9), angular speed 0.3-0.5, radius modulated sin → figure-eight-ish; face tangent; tail wag: rotate tail fin y by sin(t*6)*0.4; body slight roll. 6 fish colors: orange/white, red/white, calico (orange+white+black patch), all bright.
+
+Lotus: 4 pads: flat cylinder-ish: box 1.4×0.15×1.4 green 0x3da34d at y=-0.85 (just above water surface), slight rotation; flowers: 2: petals: 6-8 small pink 0.3 voxels around center + yellow center 0.25, on stem 0.15 green height 0.6 above water. Place near pond edge.
+
+Stone path spline: define points: from south edge (2,17) → (-1,12) → (-4,8) → bridge south (-7,4.5) → bridge (-7,2) → (-6,-0.5) → pavilion front (-2.5,-2.5) → pavilion platform edge (-2,-3.5)? Pavilion at (-2,-7) platform top y=1.5; steps connect. Sample spline at ~1.2 spacing, place slab voxel size (0.9,0.25,0.9) top at y=0.125? Ground top at y=0 means ground voxel centered y=-0.5 (top 0). Slab: center y=0.12, size 0.25 → top 0.25. Slightly raised path ✓. Alternate grey shades, skip every other sometimes for irregularity, plus occasional wider slab.
+
+Bridge deck follows arch: at x=-7 spanning z from -0.5 to 5.5? Wait bridge spans stream which runs along x at z≈2.5, width z 1.5..4. Bridge deck along z direction: from (-7, -0.5) to (-7, 5.5), arch rise: deck y = arch curve: y(z) = 0.9*sin(π*(z-z0)/6)? Arch bridge: deck curves up in middle. Deck voxels: for t in 0..1 step: z = -0.5 + t*6, y = 0.15 + 1.1*sin(π t) (rise 1.1 mid), slab size (2.6, 0.3, 0.9) oriented along z? Deck width along x 2.6 (path crosses), length along z segments 0.9. Arch ring below: voxels along semicircle in x=-7 plane: for angle a 0..π: pos (-7, 0.5*sin? ) arch: center (-7, -0.8, 2.5) radius 3: stone ring voxels size 0.5 along半圆 in y-z plane: y = -0.8 + 3*sin(a)? That goes up to 2.2 mid — under deck mid y~1.25. Hmm arch top should meet deck underside. Deck mid y=1.25 (slab center). Arch: semicircle radius 2.2 centered (-7,-0.9,2.5): points y=-0.9+2.2 sin a (a:0→π gives z from 0.3 to 4.7... param by z: for z in 0.5..4.5: y = -0.9 + sqrt(2.2² - (z-2.5)²). At z=2.5: y=1.3 ✓ meets deck. Stone ring voxels every 0.45 along, size (2.8,0.45,0.45)? Ring across width: place voxels at x=-7 width 2.8? Arch is a wall: voxels size (0.5,0.5,0.5) along curve, plus spandrel walls? Keep: two arch ribs at x=-8.2 and x=-5.8? Deck width x from -8.3 to -5.7 (2.6). Ribs at both edges: for z curve, voxel (±, y, z) size 0.5. Plus solid spandrel: fill between ribs under deck: for z steps, voxels from y=-1.5 up to deck underside at x=-7 center width 2.4 size 0.5 grey. That makes solid arch bridge — fine, voxel look.
+
+Railings: along both sides x=-8.3 and -5.7: posts every 1.0 in z: post size 0.22 height 1.1 above deck y; top rail: segments size 0.18×0.18×1.0 connecting; balusters small 0.12. Stone color light grey 0xbfc6cf with darker 0x8a93a0 accents.
+
+Now scene layout coordinates (island R=20):
+- Pavilion center P=(-2,-7).
+- Pond center (9,6) rx5.5 rz4 → spans x 3.5..14.5, z 2..10. Island edge at dist 20: point (14.5,6) dist 15.7 ✓.
+- Stream: from (3.5,5.5) → (-19,4) edge. Points: (3.5,5.5),(0,4.5),(-4,3.5),(-8,2.5),(-12,2),(-16,2.5),(-19,3.5). Edge at (-19,3.5) dist 19.3 ✓. Waterfall drops at (-19,3.5) outward (direction from center: normalize (-19,3.5) → outward (-0.98,0.18)).
+- Bridge over stream at (-8,2.5): deck along z from (-8,-0.5) to (-8,5.5)? Stream at x=-8 has z≈2.5 width 2.6 (z 1.2..3.8). Bridge deck crosses z 0 to 5, x=-8 width 2.6 (x -9.3..-6.7). Path crosses at (-8, 2.5)? Main path: south (2,17)→(-1,12)→(-4,8)→(-7,4.5)→bridge(-8,2)→(-6,-0.5)→pavilion front (-2.5,-2.5)→pavilion steps (-2,-4.5)? Pavilion platform south edge z=-7+4.6=-2.4; steps at z -2.4..-0.4? Stairs face south (+z). Path ends at stairs bottom (-2,-1.5).
+
+Wait pavilion at (-2,-7) with roof half 6.2: spans x -8.2..4.2, z -13.2..-0.8. Path at (-4,8),(-7,4.5): fine. Tree T1 (-12,-8): trunk dist from pavilion center: dx -10, dz -1 → 10 ✓ outside roof x -8.2? trunk x -12 < -8.2 ✓. Canopy radius ~3.5 → reaches x -8.5, slight overlap with roof corner x -8.2 z -11? Canopy at y 6-10, roof lower tier y 7-10 at hw 6.4 → x -8.4. Minor branch-ridge overlap possible; move T1 to (-13,-9): dist 15.8 from center ✓, x -13 well clear.
+
+- T2 (8,-13): dist 15.3 ✓. T3 (13,-4): dist 13.6 ✓. T4 (-8,12): dist 14.4 ✓.
+- Bamboo grove B1 (14,-10): dist 17.2 ✓ near edge but inside. B2 (-15,4): dist 15.5 ✓.
+- Rocks: R1 (16,1)? dist 16 ✓. R2 (-14,-14)? dist 19.8 edge-ish; use (-13,-13) dist 18.4 ✓. R3 (3,13) dist 13.3 ✓.
+- Flower patches: (-6,-2) near pavilion path ✓ (pavilion roof x≥-8.2 z≥-13.2..-0.8: point (-6,-2) z -2 inside roof z range, x -6 inside → under roof! Flower patch under roof eave ok? Eave at y~7, flowers on ground y0 — no collision, fine, actually nice under eave. Keep.
+- Lanterns: L1 (-5.5,-3) near pavilion SE corner path; L2 (-10,3) near bridge west.
+- Pond edge: lotus/reeds.
+- Small stones scattered.
+
+Path spline: (2,17.5)→(-0.5,13)→(-3.5,9)→(-6,6)→(-8,3.5)→bridge(-8,1.5)→(-6.5,-1)→(-4,-2.5)→(-2.5,-3.2)→(-2,-2.0)? hmm stairs at south edge of platform z=-2.4..-0.9, x -3.6..-0.4. Path should approach stairs: end at (-2,-0.8). Let me define spline points: [(2,17.5),(-0.5,13),(-3.5,9.5),(-6,6.5),(-8,4),(-8,1.5),(-6.5,-0.8),(-4.5,-2.2),(-2.5,-3.0),(-2,-1.2)] — last goes up stairs? Stairs at z -2.4..-0.4 south of platform; platform south edge z=-2.4. Path at (-2,-1.2) is south of stairs bottom (stairs occupy z -2.4..-0.4 at x -3.6..-0.4): point (-2,-1.2) inside stair zone → path slab overlaps stair; fine, path leads into stairs. Actually simpler: path ends at (-2,-0.2), then stairs climb north to platform. Stairs: 3 steps at z = -0.4 (y0.3), -1.2 (y0.7), -2.0 (y1.1) width x -3.4..-0.6. Platform top y1.5 at z≤-2.4. OK.
+
+Bridge over stream at x=-7: stream centerline z≈2.5 at x=-7 (from points (-8,2.5),(-12,2)) width 2.6 → z 1.2..3.8. Bridge deck x -8.6..-5.8 (width 2.8), z from -0.6 to 5.6 (length 6.2), arch rise: deck y = 0.1 + 1.2*sin(π*(z+0.6)/6.2). Arch ring below: semicircle stones under deck mid. Railings both sides x=-8.6 and -5.8: posts every 0.9, height 1.0, rail top.
+
+Wait bridge crosses stream; path crosses bridge going north-south (z direction). Path point (-8,4)→(-8,1.5): crosses stream at z~2.5 on deck ✓. Deck top at z=2.5: y=0.1+1.2*sin(π*3.1/6.2)=0.1+1.2=1.3. Path slabs at ground y 0.12 before/after; add end steps: at z=5.6+ step down; deck ends y~0.1 at z=-0.6 and 5.6. Slight mismatch with ground 0; add 2 small step slabs at each end. Fine.
+
+Stream: from pond west edge (3.5,5.5)?? Pond center (9,6) rx5.5 → west edge x=3.5 at z=6. Stream starts (3.5,5.5) inside pond edge → water connected ✓. Pond dug depth: top y=-2.4? Let me set: ground top voxel center y=-0.5 (top 0). Pond: remove top in pond area, place pond bottom voxel at y=-2.5 (center), water surface layer at y=-1.0 (center, size 1×0.9×1 → top -0.55, below rim 0 ✓ depth visible). Rim: stones around perimeter at y=0..0.4.
+
+Stream trench: along stream polyline width 2.6: remove top grass (create hole), place water at y=-1.0 flowing, bottom at y=-2.0. Banks: stones along edges.
+
+Waterfall: at stream end near edge (-18.5,3): water voxels fall from y=-0.6 down to y=-14: curtain of water voxels (size 0.8×1.2×0.8) at x=-18.5±, z=3±1, animated falling loop. Plus a few splash droplets static? animated small voxels rising/falling at bottom? bottom is void; droplets fall and reset. Fine.
+
+Island underside: dirt/rock columns; at edge maybe dangling root voxels (brown, thin) a few — nice detail, not floating (attached).
+
+Grass tufts on top: scattered small green blades (thin voxels 0.15×0.5×0.15) + flower clusters.
+
+Now dragon:
+Segments: build local voxel list with seg index. Path: circle radius Rd=12.5 around (0,0), y=17. Head at parameter θ(t)=slow. Segment i (0..NS-1) at arc s_i = i*0.95 behind head: θ_i = θ_head - s_i/Rd. Position: (Rd cos θ_i, y + bob_i, Rd sin θ_i). Tangent: direction of motion = derivative wrt θ: (-sin θ, 0, cos θ) (for CCW). Body axis along tangent. Voxel local offsets stored relative to segment frame: (along, up, lat). For each voxel: world = C_i + T*along + U*up + L*lat where T = tangent (horizontal), U=(0,1,0), L = radial outward (cos θ,0,sin θ)? Define frame: X=T (forward), Y=U (up), Z = T×U? For right-handed: Z = X×Y = T×U. T=(-sinθ,0,cosθ), U=(0,1,0): T×U = (0*0-cosθ*1, cosθ*0-(-sinθ)*0, -sinθ*1-0*... compute: (a2b3-a3b2, a3b1-a1b3, a1b2-a2b1) with a=T=(-s,0,c), b=U=(0,1,0): = (0*0 - c*1, c*0 - (-s)*0, (-s)*1 - 0*0) = (-c, 0, -s) = inward radial. So Z = inward. Store lat positive = inward or just use Z as computed.
+
+Quaternion per segment per frame: build from basis matrix columns X=T, Y=U, Z=T×U. Then voxel world offset = T*lx + U*ly + Z*lz. Compose matrix with that rotation and scale.
+
+Undulation: Y0 + sin(time*0.8 + θ_i*2)*1.2; lateral wave: add sin(time*1.5 - i*0.35)*0.7 to lat.
+
+Head detailed build (local frame, +X forward = direction of travel, head at front): head center at x=+1.5 ahead of neck segment 0. Actually let segment 0 be at neck just behind head; head voxels at local x from +0.5 to +4.0.
+
+Head parts (all small voxels 0.25-0.5):
+- Skull: main mass: box 2.6 long (x 0.8..3.4), 1.6 wide, 1.4 tall: fill with gold-red 0xe8a33d; top slightly domed: extra row.
+- Snout: narrower forward: x 3.4..4.6, width 1.0, height 0.8, color slightly lighter; nose tip rounded voxels 0.3.
+- Nostrils: two 0.22 dark brown 0x5a3a1a voxels on top of snout at (4.3, 0.55, ±0.3).
+- Lower jaw: from x 1.0..4.4 at y=-0.9: row of 0.35 cream 0xf5d78e voxels; chin at tip; jaw slightly open (gap 0.5).
+- Mouth interior: dark red 0x8e2a2a voxels filling between jaws x 2.0..4.2, y -0.5, sparse z -0.4..0.4.
+- Teeth: white 0.2 small voxels along upper jaw edge y=-0.35 at x 2.4..4.2 spaced 0.55, z=±0.55; plus two small fangs at (4.0,-0.5,±0.4) 0.25.
+- Tongue: small crimson 0.3 at (3.6,-0.6,0) + fork? two tiny.
+- Eyes: at (1.8, 0.9, ±0.95): white 0.55 voxel 0xfff6e0; pupil 0.3 black 0x1a1a1a at (2.05,0.95,±1.0); gold brow ridge 0.3 above at (1.8,1.25,±0.9) 0xd4a029; eyelid small.
+- Horns: at (1.2, 1.2, ±0.55): 5 segments going back-up: each step dx=-0.45, dy=+0.4, dz=±0.12 outward increasing, size taper 0.4→0.18, color cream 0xf0e0b8 with darker ridge; small fork at 2nd segment: side spike 0.2.
+- Whiskers (龙须): from (4.2, -0.2, ±0.5): chain of 8 voxels 0.12 size, flowing forward-out-down: positions x=4.2+k*0.42, y=-0.2-k*0.15, z=±(0.5+k*0.22), color 0xfff0d0; slight wave.
+- Mane/cheek fronds: behind head: fan of 6 spikes each side from (0.9, 0.4, ±0.9) going back-up: small crimson-gold 0.3 voxels decreasing.
+- Ear fins: small at (-0.1, 1.0, ±0.8): 2 voxels 0.3 crimson.
+- Neck connects: segment 0 ring radius 1.3.
+
+Body rings: for i in 1..NS-1: ring of ~10 voxels radius r_i: r profile: i<8: 1.3; then taper linearly to 0.45 at i=NS-6; tail last 5: 0.45→0.15. Ring voxel angle a: pos (0, cos(a)*r, sin(a)*r) local (along=0 relative to segment center, up=cos*r, lat=sin*r). Color by angle: top (cos>0.6): dark gold 0xd98e2b; sides: gold 0xf2b13f; bottom (cos<-0.5): belly cream 0xfae8bb. Size 0.5.
+Dorsal spikes: every 2 segments: at (0, r+0.3, 0) size 0.35 color crimson 0xcf3a2e; plus small side spikes? keep.
+Belly plates: bottom ring voxels slightly larger 0.55 cream.
+
+Legs at i=6 and i=20 (front/back pairs): leg at lat ±(r*0.9), along 0: shoulder voxel (0.45) gold; upper arm down-out: (-0.3, -0.8, ±0.3) 0.4; forearm (-0.5,-1.5,±0.5) 0.35; paw: 4 toes splayed at y -2.0: toe voxels 0.22 cream 0xf5e6c8 at (±0.25, -2.1, ±0.3 offsets), claws 0.14 dark 0x8a5a2a below-forward. Leg hangs below body (dragon flying, legs dangling — fine, or slight bend).
+
+Tail: last 6 segments tapering; tail fin at end: fan of 5 flat voxels (size 0.5,0.15,0.35) spreading crimson/gold at x_end-0.5.
+
+Whole dragon ~1100 voxels. Dynamic instanced mesh updated per frame.
+
+Dragon motion: θ_head = t*0.05 (slow). Also slight y bob and whole-body sin. Dragon circles around island center radius 12.5 at y=17. Island radius 20 → dragon region smaller than island ✓. Head leads; ensure head at front: local +X = direction of travel.
+
+Orientation per segment: T = (-sinθ_i, 0, cosθ_i) for CCW (θ increasing = CCW viewed from above? position (cosθ,0,sinθ): as θ increases, moves CCW in xz? In three.js x right, z toward viewer; whatever, consistent). Voxel local: lx along T (forward+), ly up, lz lat (use Z=T×U=inward). When building head voxels at local (x,y,z) with +x forward: store lx=x, ly=y, lz=z where z positive = inward? T×U = inward radial. So local z = inward offset. For head symmetric in z, fine. For asymmetric parts (eyes at ±z) symmetric anyway. Whiskers flow forward-out: outward = -z... just build with z and it mirrors fine.
+
+Quaternion: basis X=T, Y=U, Z=T×U. Compute per segment per frame, then for each voxel in segment compose.
+
+Per-frame cost: ~1100 voxels × (quaternion + compose) fine.
+
+Crane: similar dynamic, 3 cranes × ~150 voxels. Crane template local: body along X (facing +X), wings along ±Z span 4. Body: oval: voxels along x -1.5..1.5: radius 0.5 white; tail: black voxels at x=-2 flat fan; neck: from x=1.2 curving up-forward: 6 voxels S-curve to head at (3.2, 1.2): head white 0.45, red crown 0.25 on top (0xff3333), beak: orange 0.2×0.2×1.4 forward from head (0xff9922), eye black 0.15. Neck black at junction? red-crowned: crown red. Legs: two thin black trailing from body x=-1: 0.1×0.1×1.6 back-down. Wings: each side: rows z=±(0.6..3.8): voxel size 0.45 white, at outer 2 rows black tip; chord: x from -0.8..0.8 (3 voxels) at each span, tapering: at span>2.5 chord 1, mid 2. Flap: rotate wing voxels around X axis by angle φ: for wing voxel at (lx, ly, lz): y' = ly*cosφ - |lz|*sinφ*sign? Flap up: wing tips go up: rotate around forward axis: (ly,lz) → (ly cosφ - lz*sinφ*side, ly sinφ*side + lz cosφ) where side=+1 for right wing (lz>0), -1 left, φ = sin(t*2.5)*0.5+0.2. Hmm just: a = 0.55*sin(t*3+phase); for each wing voxel: y2 = ly*cos(a) - lz*sin(a)*sgn, z2 = ly*sin(a)*sgn + lz*cos(a)*... let's not overthink; wings flap around body axis: right wing (lz>0) rotates by -a, left by +a around X: 
+right: y' = ly cos a + lz sin a? Rotation around X by angle α: y' = y cosα - z sinα; z' = y sinα + z cosα. For right wing lift up (y'>y for z>0): need -z sinα >0 → sinα<0 → α negative. Left wing (lz<0) lift: -z sinα>0 with z<0 → sinα>0. So α_right = -a, α_left = +a with a = 0.6*sin(t*3+phase)+0.15. Apply per wing voxel with its own sign. Good.
+
+Crane flight: circle radius 26, y=18+sin(t*0.5+ph)*2, θ = t*0.07+ph; face tangent; bank: roll around forward axis by 0.15+sin*0.1: incorporate into basis: U' = U cos β + L_in sin β... keep simple: add small roll by rotating (ly,lz) by β around X too. Combine flap and roll: for body voxels α=β small; wings α=β±a.
+
+Butterflies: 5, each: body small box 0.1×0.1×0.35 dark; wings: two planes 0.32×0.26 (PlaneGeometry), colored both sides (MeshStandardMaterial side double, color), positioned at x=±0.17, rotation: wing plane default in XY; rotate to horizontal: rotation.x=-PI/2 makes it lie in XZ; then flap around body axis (X? body along Z?). Let body along +Z (flight direction), wings extend ±X. Wing mesh: PlaneGeometry(0.34,0.28) rotated -PI/2 around X → lies in XZ plane extending X (span) and Z (chord). Position x=±0.19. Flap: rotation.z = ∓(0.4+0.5*sin(t*12+ph)) — rotate around Z lifts wing tip up/down. Flight path: center anchor; position: x = ax + sin(t*0.6+ph)*2.2, z = az + cos(t*0.45+ph*1.3)*2.2, y = ay + 1.2 + sin(t*1.8+ph)*0.4; orientation: face velocity: rotation.y = atan2(dx,dz) approx from derivative; simpler: rotation.y = t*0.6+ph + PI/2? Use movement direction: compute pos at t and t+0.05, set yaw. Fine.
+
+Wing colors: 0xff7a1a (monarch), 0x37a6ff, 0xff4fa3, 0xffd23f, 0xb44dff. Wing material: MeshStandardMaterial({color, side:DoubleSide, emissive: color, emissiveIntensity:0.15}).
+
+Koi: body: group with boxes: body segments along local x: head 0.3 orange, mid1 0.42 white, mid2 0.42 orange, tail peduncle 0.3 white; tail fin: box 0.08×0.5×0.45 orange at x=-0.55 (flat vertical? koi tail: spread horizontally-back): size (0.5,0.35,0.08)? Let's do tail as flat box (0.45 long x, 0.4 tall y, 0.06 thick z) at x=-0.6, wag via rotation.y. Pectoral fins: two small flat boxes 0.25×0.05×0.15 angled. Dorsal fin small. Colors per fish: variants: [orange body, white head], [white body, orange patches], [red-orange all], [calico orange+white+black spot]. 6 fish. Swim: center pond (9,6), each fish radius ri 1.2..3, angular speed wi 0.4..0.7 (some reversed), y=-1.25 + sin bob 0.15; position circle, yaw tangent; tail wag sin(t*5+i)*0.5 rotation.y; slight body roll sin. Fish under water surface (surface at y=-0.9 top -0.45? water voxel center -1.0 size 0.9 → top -0.55; fish at -1.25 below ✓ visible through transparent water).
+
+Lotus: 3 pads: flat box 1.3×0.12×1.3 green 0x2f9e44 at y=-0.5 (floating on surface: surface top -0.55 → pad center -0.48), slight yaw random; notches? skip. 2 flowers: stem 0.12×0.7×0.12 green from pad up; flower head: 8 petal voxels 0.28 pink 0xff8fb1 around center ring + yellow center 0.22 0xffd23f + top petal? place at y=-0.1. Place pads at (11,4.5),(7.5,7.5),(10.5,7),(6,5)? within pond ellipse (center 9,6 rx5.5 rz4): (11,4.5): dx2/5.5, dy-1.5/4 → inside ✓.
+
+Pond water surface: fill ellipse area with water voxel size (0.95, 0.9, 0.95) center y=-1.0, color 0x9fdcea opacity 0.55, plus deeper layer y=-1.9 size (0.95,0.8,0.95) color 0x6fc3d8 opacity 0.7? Two layers give depth. Pond bottom: dark muddy voxels y=-2.4 color 0x3a5a4a? plus a few rocks. Rim stones around perimeter: sample ellipse boundary, place stones size 0.5-0.9 grey/mossy at y=0.15.
+
+Stream: polyline points; sample every 0.8 along: water voxel (0.9,0.7,0.9) at y=-1.0 flowing: animate: each stream water voxel has parameter s along path; position = pathPoint((s + t*1.2) mod L). Build path as array of points with cumulative length; sample function. Trench: along path width 2.4: remove ground top (grass hole), bottom dirt at y=-2.2, water at y=-1.0. Banks: stones every ~1.5 along both sides offset ±1.4. Waterfall at path end (near edge): curtain: water voxels grid 3 wide × 10 tall falling: animate y loop from -0.8 to -14 speed 6, slight outward x drift; plus foam voxels white-blue at top edge. Also stream end: widen into small plunge? just curtain.
+
+Island edge at stream exit: ensure ground exists up to edge; waterfall drops past edge into void ✓.
+
+Pond: ellipse center (9,6) rx5.5 rz4.2: dig: ground top removed in ellipse (with noise irregularity: radius*(1+0.12*sin(angle*3+...))), pond bottom voxel y=-2.5 (size 1×1×1 color 0x2e4a3f dark green-grey), water layers: surface y=-1.0 (size 1×0.8×1, color 0x9fd8ea, opacity 0.5), deep y=-1.85 (size 1×0.8×1, 0x7cc4dc opacity 0.65). Rim: stones around boundary ~40 stones size rand 0.5-1.0 grey 0x9aa4ae/0x7d8792 + few mossy 0x6a8a5a top? just grey varied. Lotus pads 3 + flowers 2 as above. Reeds: few thin stalks at edge: 0.12×1.6 green + tip brown? small.
+
+Koi: 6: body along +x local: head box (0.28,0.3,0.3) orange 0xff7a2a; mid (0.4,0.42,0.42) white 0xfff4e6; rear (0.36,0.38,0.38) orange; tail fin (0.5,0.4,0.06) orange at x=-0.55; dorsal small (0.3,0.08,0.2) on top; colors variants: some white-headed, one all-red 0xe83a2a, one calico with black spot 0x2a2a33 small box. Eye: tiny black 0.08 on head sides. Swim: center (9,6) radius 1.4..3.2, speed 0.35..0.6 ±, y=-1.3+bob, yaw tangent, tail wag rotation.y sin(t*4+i)*0.45, body roll sin*0.1. Face tangent: rotation.y = atan2 of velocity direction... position on circle: p=(cx + r cos φ, cz + r sin φ*0.72?) ellipse to fit pond: use rx=r, rz=r*0.75. Velocity direction tangent: (-sinφ*rx, cosφ*rz*0.75?) compute numerically: sample next point. yaw = atan2(dx, dz)? For object facing +x local: rotation.y = atan2(-dz, dx)? Let's define: direction vector d=(dx,dz); fish local +x is forward; rotation.y = atan2(-dz, dx) gives +x→d? Rotation y by θ maps +x to (cosθ, 0, -sinθ). Want (dx,dz): cosθ=dx/|d|, -sinθ=dz/|d| → θ=atan2(-dz,dx). ✓.
+
+Crane: body group: 
+- torso: instanced boxes along x: from -1.6..1.4: white 0xf8f8f4, radius taper 0.45→0.3: voxels size 0.35.
+- tail: black 0x2a2a30: fan 5 boxes at x=-1.9 flat (0.5,0.12,0.3) spread.
+- neck: S-curve: 7 boxes 0.28 white from (1.2,0.3) to (2.6,1.5) forward-up: positions along curve.
+- head: at neck end: white box 0.4; red crown: 0.22 red 0xe63b2e on top; beak: 0.18×0.18×1.3 orange 0xf5a623 forward from head; eye: 0.1 black both sides; nape black small? skip.
+- legs: two trailing: thin boxes 0.1×0.1×1.4 black 0x33333a from x=-0.8 back-down.
+- wings: each side group: instanced boxes: span z 0.5..4.2 (10 columns), chord x: at column j: length 1.6→0.8; voxel size 0.3; color: white 0xf5f5f0, outer 3 columns black 0x2a2a30 (primaries), plus black trailing edge row? keep: outer black. Wing base at (0.2, 0.55, ±0.5). Flap: rotate wing group around Z? wing extends along ±Z, body along X: flap = rotate around X axis (forward): wing group rotation.x = ∓a. For right wing (extends +z): rotation.x = a lifts tip? Rotation around X: point (y,z): y' = y cos a - z sin a... for wing at z>0, to lift (y increase): need -z sin a > 0 → sin a < 0 → a negative. Left wing mirror positive. So wingR.rotation.x = -a, wingL.rotation.x = +a, a = 0.55*sin(t*2.2+phase)+0.1. Wing boxes placed in wing local: z from 0.4..4, y ~0.1, x -0.7..0.7 tapering.
+- Crane motion: 3 cranes: circle radius 24/28/21, height 16/19/14, speed 0.06/0.045/0.075, phases. Position: x=R cos θ, z=R sin θ, y=H+sin(t*0.4+ph)*1.5; yaw tangent: direction d=(-sinθ, 0, cosθ)*sign(speed)... θ=t*sp+ph: d/dt = (−sinθ*sp, 0, cosθ*sp). yaw = atan2(-dz, dx) with d normalized: θf = atan2(-(cosθ*sp), (-sinθ*sp)) = atan2(-cosθ, -sinθ). Just compute numerically each frame from two samples. Fine.
+
+Crane instanced per crane: one InstancedMesh for body+neck+head+tail+legs (static local), one for each wing (dynamic rotate via group). Structure: craneRoot (Group) → bodyMesh (InstancedMesh static), wingL (Group with instanced mesh), wingR. Animate: root.position/quaternion; wings rotation.x.
+
+Butterflies: group: body box 0.09×0.09×0.3 dark 0x332233; two wing meshes PlaneGeometry(0.3,0.24) material colored doubleSide, position x=±0.16, rotation.x=-PI/2 (flat), flap rotation.z=∓(0.3+0.55*|sin(t*10+ph)|)? Wing plane in XZ after rotation.x=-PI/2: extends x (span) and z (chord). To flap around body axis (z? no—body along z, hinge along z axis at x=0): rotate around Z: rotation.z = ±flap lifts span tip. But plane rotated -PI/2 around X: its local axes... simpler: create wing as Group at x=±0.05, add plane mesh inside at x=±0.15 with rotation.x=-PI/2; flap by rotating wing group around Z: wingL.rotation.z = +f, wingR.rotation.z = -f where f = 0.25+0.6*sin(t*9+ph) abs? Use f = 0.55*sin(t*10+ph); wingR.rotation.z = -f... sign so both wings go up together: right wing (x+) rotate around z by -f lifts? Point at x>0: rotation z by angle β: x' = x cosβ - y sinβ, y' = x sinβ + y cosβ. y=0 (flat), x>0: y' = x sinβ → up for sinβ>0 → β>0 lifts right wing. Left wing x<0: y' = x sinβ → down for β>0; need β<0 to lift. So wingR.rotation.z=+f? wait right wing lift needs sinβ>0 → β=+f with f>0 oscillating; left wing needs β=-f... but sin oscillates negative half too; use f = 0.55*|sin|? Just: wingR.rotation.z = f, wingL.rotation.z = -f, f = 0.5+0.55*sin(t*9+ph) (oscillates -0.05..1.05, fine, wings flap).
+
+Flight: position around anchor: x=ax+sin(t*0.5+ph)*2.5, z=az+cos(t*0.37+ph*2)*2.5, y=ay+1.5+sin(t*1.7+ph)*0.5; yaw: face movement: compute dx,dz numerically, rotation.y=atan2(-dz,dx)+PI/2? Body along +z local... we said body box along z (0.09×0.09×0.3). Wing span along x. Forward = +z. rotation.y maps +z to (sinθ,0,cosθ). Want direction d: sinθ=dx, cosθ=dz → θ=atan2(dx,dz). ✓.
+
+Anchors: near flower patches: (-5,1),(1,-4),(-10,-3),(5,10),(12,0). y = ground 0 +1.5.
+
+Koi: group per fish: body boxes along +x: head (0.3,0.34,0.3) color A; mid (0.44,0.46,0.46) color B; rear (0.4,0.4,0.4) color A; tail: (0.5,0.44,0.07) at x=-0.62 color A (or white); dorsal (0.34,0.1,0.24) top y+0.25; pectoral two small (0.22,0.06,0.16) at sides angled; eye tiny black 0.09 both sides of head. Variants: 
+1: head white, body orange
+2: body white, head orange, black spot
+3: all red-orange 0xe8452e
+4: body orange, white rear, black dorsal
+5: white body orange head
+6: orange body white head black tail? 
+Swim: center (9,6), ellipse rx=ri, rz=ri*0.72, ri 1.3..3.0, speed ±0.4..0.7, y=-1.35+sin(t*1.3+i)*0.12, yaw tangent numeric, tail wag: tail mesh rotation.y = sin(t*5+i)*0.4; whole fish roll z sin*0.08. Fish below surface: water surface top at y=-0.55 (surface layer center -1.0 size 0.8 → top -0.6). Fish at -1.35 ✓ visible through 50% opacity water. Maybe raise opacity 0.45 for clarity.
+
+Lotus pads at y=-0.52 (float above surface top -0.6): pad box (1.3,0.1,1.3) color 0x2f9e44, y=-0.55. Flower: stem (0.12,0.75,0.12) green y=-0.15; bloom: 7 petals (0.26,0.18,0.26) pink 0xff8fb1 ring radius 0.28 at y=0.25 + center (0.2,0.22,0.2) 0xffd23f y=0.3. Place 2 blooms at (10.8,4.8),(7.6,7.2); 3 pads scattered.
+
+Reeds: 6 stalks at pond edge: (0.1,1.5,0.1) 0x4a7a3a + tip (0.14,0.3,0.14) 0x8a6a3a? cattail brown. Place at boundary points.
+
+Water surface animation: pond water list with phase; per frame y = base + sin(t*1.4+phase)*0.05. Stream water: flow along path. Waterfall: falling curtain.
+
+Stone banks: along pond boundary ~24 stones; along stream ~16 pairs.
+
+Now pavilion code:
+
+```js
+function buildPavilion(cx, cz){
+  const P = new THREE.Group(); // just add voxels to main list at world coords
+  // platform
+  const stone=0x9aa4ae, stoneD=0x7c8690, wood=0xc8352a, woodD=0x8e2318, gold=0xe8b23a, tile=0x12a08a, tileD=0x0c6e5c, cream=0xf5ecd8;
+  // base layer1 half 5.4
+  for x,z in -5.4..5.4 step 1.05: voxel size (1.05,0.9,1.05) at y=-0.1 color stone (alternate stoneD edge)
+  // base layer2 half 4.9 y=0.55 size (1.0,0.8,1.0)
+  // floor half 4.4 y=1.15 size (0.9,0.5,0.9) color cream? wood floor 0xb0703a? use warm wood 0xa96a3a with darker border.
+  // stairs south z+: 3 steps: for k=0..2: slab width 3.4 at z=5.0+k*0.9? steps descend outward: step1 (top) at z=4.9,y=0.95; step2 z=5.8,y=0.55; step3 z=6.7,y=0.15. size (3.4,0.4,0.9).
+  // pillars at (±3.6,±3.6): column voxels 0.55³ from y=1.4 to 6.6 step 0.65: ~8 boxes color wood, top ring gold 0.6? add gold band voxel at y=6.3 size 0.62.
+  // beam ring: at y=6.9: perimeter half 3.85: voxels 0.5 woodD around.
+  // 挂落 fringe: small cream teeth under beam every 0.7: size 0.12×0.35×0.12 at y=6.5.
+  // balustrade: sides except south (z=-3.6 side and x=±3.6): posts 0.18 at spacing 0.9 from y=1.4→2.5 (2 stacked), rail 0.16×0.16×len at y=2.45, mid rail 2.0, color cream/white 0xefe6d2.
+  // lower roof: tiers t=0..3: hw=6.6- t*1.35 (6.6,5.25,3.9,2.55), y=7.0+t*1.05; ring: for each perimeter point step 0.8: voxel size (0.85,0.5,0.85) color tile; every 4th? ridge along hips: at corners diagonals darker: if |x|==|z| within 0.4 → tileD. Eave corner upturn: at 4 corners (sx*hw, sz*hw): 3 extra voxels rising: (sx*(hw+0.25*k), y+0.55*k+? , ...) size 0.4 cream? Actually corner upturn tiles: color tile with gold tip 0.35.
+  // roof underside eave beam: ring at hw 6.7 y 6.85 size 0.3 woodD.
+  // upper story: pillars at (±2.2,±2.2) size 0.45 from y=9.4 (above lower roof ridge ~ 7.0+3*1.05+0.5=10.65?) hmm lower roof top tier y=10.15 +voxel → 10.65. Upper pillars from y=10.4 to 12.6 (4 steps of 0.55). Small beam ring y=12.8. Upper balustrade mini.
+  // upper roof: tiers t=0..2: hw=4.4-t*1.3 (4.4,3.1,1.8), y=12.9+t*1.0, ring voxels 0.8 tile, hips darker, corner upturn 2 steps gold tip.
+  // apex/宝顶: at y=15.9: gold voxel 0.8, y=16.5 0.55, y=16.95 0.35 gold, spike y=17.35 size 0.12×0.7 gold.
+  // plaque: south entrance z=+4.0 (relative), y=6.2: board 2.6×0.9×0.25 color 0x2b2b3a, gold border voxels around (0.12), plus 3 gold small cubes as "text"? skip text, border only. Hanging from beam by 2 small gold chains (0.08 columns).
+  // interior: stone table: top 1.8×0.22×1.1 grey at y=2.0 (relative world), legs 2×(0.25,0.5,0.9); 4 stools 0.55³ white 0xd8d2c2 at corners around table.
+}
+```
+
+All relative to world: pavilion center (-2,-7). Write helper addBox(cx,cy,cz,sx,sy,sz,color) pushing voxel with center.
+
+Pavilion floor top: floor voxel center y=1.15 size 0.5 → top 1.4. Pillars from y=1.4. Stairs from ground 0.25 (platform base top?) base layer1 center -0.1 size 0.9 → top 0.35; step1 y=0.95 top 1.15; step2 0.55 top 0.75; step3 0.15 top 0.35 ≈ base top 0.35 ✓ then ground 0.0.. small step 0.35→0 ok add ground slab at path.
+
+Balustrade (坐栏) between pillars on 3 sides: posts at pillar positions ±3.6: along each side from -3.6 to 3.6 step 1.2: post 0.16×1.1×0.16 at y=1.4+0.55; rail segment 0.14×0.14×1.2 at y=2.5; mid rail y=2.05 thinner 0.1. Sides: north (z=-3.6), east (x=3.6), west (x=-3.6); south open (entrance) but with low bench? leave open.
+
+Roof tiers: lower roof eave hw 6.6 y 7.0: ring voxels: perimeter: for s in -hw..hw step 0.85: place at (s, y, ±hw) and (±hw, y, s). Size (0.9,0.55,0.9). Color tile; hip ridges: where |x|≈hw and |z|≈hw corner region: within 1.2 of corner → tileD; also along hip lines from corner to apex: for upper tiers similarly. Corner upturn: at each corner: extra voxel at (sx*(hw+0.3), y+0.5, sz*(hw+0.3)) size 0.45 tile, tip (sx*(hw+0.55), y+1.0, sz*(hw+0.55)) size 0.3 gold. 2 steps per corner per tier? just lower tier 2 steps, upper 1.
+
+Upper roof tiers: hw 4.4 y 12.9; 3.1 y 13.9; 1.8 y 14.9; then apex platform 1.0 y 15.7 full? small pyramid cap: ring hw 1.0 y 15.7, then 宝顶.
+
+Wait upper pillars: from lower roof top (10.65) to 12.9: pillar boxes y 10.9..12.7 size 0.45; beam ring y 12.85? conflicts with upper roof eave 12.9 — set beam y 12.7, roof eave 13.0. Adjust: upper roof tiers y: 13.0, 14.0, 15.0; cap ring 15.9 hw 1.0; 宝顶 base 16.5.
+
+Total height ~17.5. Dragon base y 18.5? Dragon at 18.5±1.2 → 17.3..19.7; finial 16.9 ✓ clear. But dragon "盘旋的区域不能比岛屿大" fine.
+
+Hmm dragon 18.5 above everything, camera default sees garden + dragon above. OK. Maybe dragon y=17, finial top 16.9 — too close. Keep 18.5.
+
+Actually let me reduce pavilion a bit: pillar height 5 (1.4→6.4), beam 6.6, lower roof eave 6.8 tiers 6.8,7.8,8.8,9.8 top → ridge 10.3; upper pillars 10.5→12.3, beam 12.4, upper roof eave 12.6 tiers 12.6,13.5,14.4, cap 15.2, 宝顶 15.7→16.6. Total ~16.8. Dragon 18±1.2 → 16.8..19.2. Brush at bottom 16.8 = finial 16.6 — ok clear by 0.2. Set dragon y 18.4. Fine.
+
+Camera: position (36,24,44) target (0,5,0).
+
+Sun shadow camera range: island R20 + small islands out to ~30: set shadow range ±48, mapSize 2048, bias -0.0006, normalBias 0.02? InstancedMesh shadows fine.
+
+Fog: new THREE.Fog(0xcfe3ec, 120, 900) weak.
+
+Background gradient sky dome radius 900 (inside fog far? fog affects sky material? set fog:false on sky material).
+
+Tone mapping ACES exposure 1.15.
+
+Now code writing. Round 1: replace whole script + style with engine + infra + content stubs that build island terrain + water, leaving sections for rest. Actually let me do it in真 rounds:
+
+Round 1 edit: replace style block (add vignette) and replace entire module script with: imports, renderer, scene, fog, sky, camera, controls, lights, voxel infra, build loop with content function calls defined progressively — but content functions don't exist yet. So round 1 script: infra + `buildAll()` calling sections that I add in later rounds via edits inserting before marker. Use marker comment `// [[SECTIONS]]` where I insert content, and at end `buildAll(); ...loop`.
+
+Simplest: round 1 writes full engine + island terrain + water + grass (content section 1), with markers for later insertion. Subsequent rounds insert more sections before the marker.
+
+Let me write round 1 code now.
+
+```html
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>龙园林 · 空中仙苑</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0a0f14;}
+  canvas{display:block;}
+  #vignette{position:fixed;inset:0;pointer-events:none;z-index:5;
+    background:radial-gradient(ellipse at 50% 42%, rgba(0,0,0,0) 46%, rgba(0,0,0,0.28) 78%, rgba(5,8,12,0.62) 100%);}
+  #hud{position:fixed;left:14px;bottom:12px;z-index:6;color:#e8f0f2;font:12px/1.6 system-ui;opacity:.75;pointer-events:none;text-shadow:0 1px 3px #000;}
+</style>
+<script type="importmap">...</script>
+</head>
+<body>
+<div id="vignette"></div>
+<div id="hud">拖拽旋转 · 滚轮缩放 · 右键平移</div>
+<script type="module">
+... engine ...
+</script>
+</body>
+</html>
+```
+
+Engine code (round 1):
+
+```js
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+/* ---------- renderer ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+document.body.appendChild(renderer.domElement);
+
+/* ---------- scene / sky / fog ---------- */
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xc8dde8, 130, 900); // weak fog, far zoom still visible
+
+const sky = new THREE.Mesh(
+  new THREE.SphereGeometry(1200, 24, 16),
+  new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite:false, fog:false,
+    uniforms:{ cTop:{value:new THREE.Color(0x6fb7e8)}, cMid:{value:new THREE.Color(0xbfe3ef)}, cBot:{value:new THREE.Color(0xf6e7cf)} },
+    vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+    fragmentShader:'varying vec3 vP;uniform vec3 cTop,cMid,cBot;void main(){float h=normalize(vP).y;vec3 c=h>0.0?mix(cMid,cTop,pow(h,0.75)):mix(cMid,cBot,pow(-h,0.6));gl_FragColor=vec4(c,1.0);}'
+  }));
+scene.add(sky);
+
+/* ---------- camera / controls ---------- */
+const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.1, 3000);
+camera.position.set(38, 26, 46);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 5, 0);
+controls.enableDamping = true; controls.dampingFactor = 0.06;
+controls.minDistance = 6; controls.maxDistance = 320;
+controls.maxPolarAngle = Math.PI * 0.55;
+
+/* ---------- lights ---------- */
+scene.add(new THREE.HemisphereLight(0xcfe8f2, 0x53644a, 0.55));
+const sun = new THREE.DirectionalLight(0xffe8c2, 1.35);
+sun.position.set(46, 62, 30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+const sc = sun.shadow.camera;
+sc.left=-52; sc.right=52; sc.top=52; sc.bottom=-52; sc.near=10; sc.far=180;
+sun.shadow.bias = -0.0006;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xa8c8e8, 0.25);
+fill.position.set(-30, 20, -40);
+scene.add(fill);
+
+/* ---------- voxel infra ---------- */
+const boxGeo = new THREE.BoxGeometry(1,1,1);
+const matSolid = new THREE.MeshStandardMaterial({ roughness:0.62, metalness:0.02, flatShading:true });
+const matWater = new THREE.MeshStandardMaterial({ color:0x9fd8ea, roughness:0.12, metalness:0.05, transparent:true, opacity:0.5, flatShading:true, emissive:0x1d4a58, emissiveIntensity:0.35 });
+
+const SOLID=[], WATER=[];
+function V(x,y,z,c,s=1,sy=s,sz=s){ SOLID.push({x,y,z,c,s,sy,sz}); }
+function BV(cx,cy,cz,sx,sy,sz,c){ SOLID.push({x:cx,y:cy,z:cz,c,s:sx,sy,sz}); } // box by full size
+function W(x,y,z,s=1,sy=s,sz=s){ WATER.push({x,y,z,s,sy,sz,ph:Math.random()*6.28}); }
+
+function buildStatic(){
+  const m = new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), v=new THREE.Vector3(), col=new THREE.Color();
+  const mesh = new THREE.InstancedMesh(boxGeo, matSolid, SOLID.length);
+  SOLID.forEach((o,i)=>{
+    e.set(o.rx||0, o.ry||0, o.rz||0); q.setFromEuler(e);
+    v.set(o.x,o.y,o.z);
+    m.compose(v,q,new THREE.Vector3(o.s,o.sy,o.sz));
+    mesh.setMatrixAt(i,m);
+    mesh.setColorAt(i,col.set(o.c));
+  });
+  mesh.castShadow=mesh.receiveShadow=true;
+  scene.add(mesh);
+
+  const wm = new THREE.InstancedMesh(boxGeo, matWater, WATER.length);
+  wm.castShadow=false; wm.receiveShadow=false;
+  WATER.forEach((o,i)=>{ ... store base });
+  scene.add(wm);
+  return wm;
+}
+```
+
+Water animation: keep base positions array; per frame compose matrix with y bob. Store `wbase` Float32-ish array of {x,y,z,sx,sy,sz,ph}.
+
+Randomness: seeded.
+
+```js
+let _s = 987654321;
+function rnd(){ _s=(_s*16807)%2147483647; return (_s-1)/2147483646; }
+function rr(a,b){return a+rnd()*(b-a);}
+function ri(a,b){return Math.floor(rr(a,b+1));}
+function pick(arr){return arr[Math.floor(rnd()*arr.length)];}
+```
+
+Island build (round 1 content):
+
+```js
+const R = 20; // island radius
+function islet(x,z){ return Math.sqrt(x*x+z*z); }
+
+/* --- main island --- */
+const pondC={x:9,z:6}, pondR={x:5.6,z:4.2};
+function inPond(x,z){ const dx=(x-pondC.x)/pondR.x, dz=(z-pondC.z)/pondR.z; return dx*dx+dz*dz <= 1 + 0.10*Math.sin(Math.atan2(z-pondC.z,x-pondC.x)*3+1.7); }
+```
+
+Hmm noise via sin of angle — fine, deterministic.
+
+Stream polyline:
+
+```js
+const streamPts=[[4,5.2],[1,4.6],[-2.5,3.8],[-6,2.8],[-9.5,2.2],[-13,2.2],[-16,2.8],[-18.6,3.4]];
+```
+
+Distance to stream: min point-segment distance to polyline; inStream if < 1.3.
+
+Ground build:
+
+```js
+function buildIsland(){
+  for(let x=-R-2;x<=R+2;x++) for(let z=-R-2;z<=R+2;z++){
+    const d=islet(x,z);
+    if(d>R+0.6) continue;
+    const edge = Math.min(1,(R+0.6-d)/2.2); // 1 inside, →0 at rim
+    const inP = inPond(x,z);
+    const inS = inStream(x,z);
+    // top
+    if(inP){
+      V(x,-2.45,z,0x2f4a40,1,0.9,1); // pond bottom muddy
+    } else if(inS){
+      V(x,-2.0,z,0x4a3a28,1,0.8,1);
+    } else {
+      const g = pick green;
+      V(x,-0.5,z,g,1.04,1,1.04);
+    }
+    // dirt/rock column
+    const depth = inP? 3 : inS? 2 : Math.floor(2.5 + edge*4.5);
+    for(let k=1;k<=depth;k++){
+      const c = k<2? 0x5a4227 : (k<3? 0x4c3820 : 0x55606a);
+      V(x, -0.5-k*0.95, z, c, 1.04 - k*0.04, 1, 1.04 - k*0.04);
+    }
+  }
+}
+```
+
+Wait dirt column: top voxel center -0.5 (top 0). Dirt below center -1.45, -2.4,... size shrinking. For pond: top removed; bottom at -2.45; water at -1.0 and -1.85. For stream: top removed; bottom -2.0; water -1.0 flowing.
+
+Grass color variation: pick from [0x59a13f,0x4c9a38,0x63b04a,0x54a03c,0x6dbb52] high saturation greens.
+
+Edge rim: at d near R, maybe expose dirt side: skip, column handles.
+
+Waterfall + stream water: build after island: sample stream path, place flowing water voxels; trench already hollowed via inStream.
+
+Pond water: sample ellipse grid 0.95: water surface y=-1.0, deep y=-1.85. Also pond bottom already placed. Rim stones: sample ellipse boundary: for angle 0..2π step: point at rx+0.3: place stone.
+
+Stream: polyline sampling:
+
+```js
+function streamPath(){ // returns array of points every ~0.7
+  const pts=[];
+  for(let i=0;i<streamPts.length-1;i++){
+    const [x0,z0]=streamPts[i],[x1,z1]=streamPts[i+1];
+    const len=Math.hypot(x1-x0,z1-z0), n=Math.max(1,Math.round(len/0.7));
+    for(let k=0;k<n;k++){ pts.push([x0+(x1-x0)*k/n, z0+(z1-z0)*k/n]); }
+  }
+  pts.push(streamPts[streamPts.length-1]);
+  return pts;
+}
+```
+
+Flowing water: for each path point i, water voxel with s=i*0.7; per frame position = point at arc-length (s + t*2.2) mod totalLen. Need path point lookup by arc length: precompute cumulative lengths and sample function returning [x,z] (and tangent for orientation? water voxels axis-aligned fine).
+
+Waterfall: at path end (last point (-18.6,3.4)), direction outward = normalize(last - prev). Curtain: grid 4 wide (perpendicular) × 12 tall: voxel at base + outward*j*0.55, y = -0.9 - k*1.1 - fall animation: y = -0.9 - ((t*7 + k*1.1 + j*0.3) % 13). Color water blue-white alternating. Also edge lip: 2-3 static water voxels at rim.
+
+Stream banks: along path points every 2nd: stones at ±(1.5..2) perpendicular offset, size 0.4-0.9.
+
+Pond rim stones: ellipse boundary sampled 30: stone at (pondC.x + (rx+0.5)cos, -0.1?, pondC.z + (rz+0.5)sin) size rand.
+
+Lotus: pads at fixed positions inside pond: (11,4.6),(7.4,7.4),(10.6,7.2),(6.4,5.2): pad box 1.3×0.12×1.3 green at y=-0.52; flowers on 2 of them: stem + petals.
+
+Koi in pond.
+
+Reeds: few at rim.
+
+Now code size getting large but fine.
+
+Round plan (each = one edit + brief text):
+1. Engine + island terrain + pond/stream/water + grass tufts + stones scatter. (Big edit replacing script.)
+2. Structures: pavilion, bridge, paths, lanterns.
+3. Flora: cherry trees, bamboo, flower clusters.
+4. Dragon.
+5. Creatures: cranes, butterflies; petal fall system.
+6. Animation loop wiring + polish (vignette CSS already; water shimmer; lantern flicker) + final check.
+
+Maybe merge 5 into 4? Keep separate for "每轮" rhythm. Also final round: open/test? Can't run browser; at least node syntax check? HTML with module — can extract script and `node --check`. Do a quick sanity: write a small node check parsing? Node can't parse import maps but script module syntax check: extract content between <script type="module"> and run `node --check` on it as ESM? `node --check` works for CommonJS by default; for ESM need .mjs. Can write temp .mjs and node --check. Imports of 'three' will fail at runtime but --check only parses syntax. Good idea for final round.
+
+Now let me write round 1 code fully.
+
+Details for scatter stones/grass: need path/structure exclusion; define occupancy lists as I build: `occupied` array of {x,z,r}. Simpler: boolean grid 45×45 mark blocked when placing structures; scatter checks grid. Let me maintain `const blocked = new Set()` with key `x+','+z` rounded. When building path/pavilion/pond etc mark cells. For scatter: random x,z in disk, check not blocked, not inPond/inStream, distance from center < R-1.5.
+
+Pavilion blocks its footprint; bridge blocks span; trees block trunk+canopy? Canopy is high, trunk small — block trunk cell only.
+
+Water voxels: pond water list for animation: store base; animate surface layer only (deep layer static or same bob phase). Waterfall separate dynamic list recomputed per frame.
+
+Let me write it.
+
+```js
+// ---------- content: main island ----------
+const R = 20;
+const GREENS=[0x5aa63e,0x4f9c37,0x66b44c,0x57a841,0x71bd55,0x4d9433];
+const blocked=new Set();
+const bk=(x,z)=>blocked.add(Math.round(x)+','+Math.round(z));
+const isBlocked=(x,z)=>blocked.has(Math.round(x)+','+Math.round(z));
+
+const POND={x:9,z:6,rx:5.6,rz:4.2};
+const inPond=(x,z)=>{const dx=(x-POND.x)/POND.rx,dz=(z-POND.z)/POND.rz;return dx*dx+dz*dz<=1+0.09*Math.sin(Math.atan2(z-POND.z,x-POND.x)*3+1.3);};
+
+const SPTS=[[4.2,5.2],[1,4.6],[-2.5,3.8],[-6,2.9],[-9.5,2.3],[-13,2.3],[-16,2.9],[-18.7,3.5]];
+function distStream(x,z){let m=1e9;for(let i=0;i<SPTS.length-1;i++){const [ax,az]=SPTS[i],[bx,bz]=SPTS[i+1];const dx=bx-ax,dz=bz-az;const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz)));const px=ax+dx*t,py=az+dz*t;m=Math.min(m,Math.hypot(x-px,z-py));}return m;}
+const inStream=(x,z)=>distStream(x,z)<1.35;
+```
+
+Island build:
+
+```js
+function buildIsland(){
+ for(let x=-R-2;x<=R+2;x++)for(let z=-R-2;z<=R+2;z++){
+  const d=Math.hypot(x,z); if(d>R+0.7)continue;
+  const edge=Math.min(1,Math.max(0,(R+0.7-d)/2.4));
+  const p=inPond(x,z), s=inStream(x,z);
+  if(p){
+   V(x,-2.45,z,0x31503f,1,0.9,1);
+  }else if(s){
+   V(x,-2.05,z,0x51402a,1,0.85,1);
+  }else{
+   V(x,-0.5,z,pick(GREENS),1.06,1,1.06);
+   if(Math.random()<0.16) grassTuft(x+rr(-0.3,0.3), 0, z+rr(-0.3,0.3));
+  }
+  const depth = p?3 : s?2 : Math.max(2,Math.round(2+edge*5));
+  for(let k=1;k<=depth;k++){
+   const c=k<=1?0x5d452a:(k===2?0x4e3a22:0x59636d);
+   const w=1.06-k*0.05;
+   V(x,-0.5-k*0.98,z,c,Math.max(0.5,w),1,Math.max(0.5,w));
+  }
+ }
+}
+```
+
+Hmm depth for pond columns: bottom at -2.45 (center), then dirt below: k=1 → -1.48? That overlaps water zone. For pond: water at -1.0 (surface) and -1.85 (deep); bottom voxel -2.45. Dirt column below bottom: start k=1 at -3.4. Let me special-case: pond: V bottom -2.45; dirt k from -3.43 step. Simplify: for pond, dirt loop k=1..3 at y=-2.45-0.98*k. For stream: bottom -2.05, water -1.0 flows; dirt below -3.0.
+
+Restructure:
+
+```js
+const depth = p?3:(s?2:Math.max(2,Math.round(2+edge*5)));
+const topY = p? -2.45 : (s? -2.05 : -0.5);
+for(let k=0;k<depth;k++){
+  const y = topY - 0.98*(k+ (p||s?1:1)); 
+```
+
+Eh, just: dirt layers below the top voxel: y = topY - 0.98 - k*0.98 for k=0..depth-1. For non-pond top is grass at -0.5, dirt at -1.48, -2.46,... good.
+
+Water:
+
+```js
+function buildWater(){
+ // pond
+ for(let x=POND.x-POND.rx-1;x<=POND.x+POND.rx+1;x++)
+  for(let z=POND.z-POND.rz-1;z<=POND.z+POND.rz+1;z++){
+   if(!inPond(x,z))continue;
+   W(x,-1.02,z,0.98,0.85,0.98,0x9fd8ea);
+   W(x,-1.9,z,0.98,0.8,0.98,0x74c2d8);
+  }
+ // stream: flowing voxels along path
+ const path=sampleStream(0.62);
+ path.forEach((p,i)=>{ water voxels at p with s=i*0.62 stored in flow list });
+ // waterfall curtain at end
+}
+```
+
+Flow animation lists:
+
+```js
+const flowWater=[]; // {s, lateral, size, color}
+const fallWater=[]; // {j,k}
+```
+
+Per frame:
+- pond static bob: for WATER entries with tag 'pond': y = base + sin(t*1.3+ph)*0.05.
+- flow: position from path arc length.
+- fall: y = -0.9 - ((t*6.5 + k*1.15 + j*0.37) % 12.5); x drift outward slightly: outward*(0.4+ j*0.5 + sin(t*2+k)*0.15).
+
+Path sampling: build dense polyline points with cumulative length; function pointAt(len) → [x,z, dirx,dirz].
+
+Waterfall direction: outward = normalized (last - secondLast) extended: dir = normalize(SPTS[last]-SPTS[last-1]) → (-1) direction... stream flows from pond (4.2,5.2) to edge (-18.7,3.5): direction ≈ (-1, -0.03) normalized ≈ (-0.999, -0.026). Waterfall drops at edge point along that direction.
+
+Edge: island radius 20; point (-18.7,3.5) d=19.0 — inside rim; waterfall voxels fall past edge outward. Good; maybe push edge point to d=19.6: (-19.3,3.6) d=19.6. Use that as last point.
+
+Also ensure ground near stream end doesn't block view of fall — fine.
+
+Pond water fill: also add a few lotus + koi later (round 5). Pond rim stones: sample boundary:
+
+```js
+for(let a=0;a<Math.PI*2;a+=0.22){
+  const x=POND.x+Math.cos(a)*(POND.rx+0.35), z=POND.z+Math.sin(a)*(POND.rz+0.35);
+  if(inStream(x,z)) continue;
+  stone(x, 0.05, z, rr(0.5,1.0));
+}
+```
+
+stone(): cluster of 1-3 grey boxes at y≈0.1, sizes random, colors from [0x8f99a4,0x7a848f,0x9aa4ae,0x6d7782], occasional mossy 0x71905a top.
+
+Stream stones: along path every 3rd point, both sides offset perpendicular 1.6-2.2, smaller.
+
+Grass tufts: on ground cells where not blocked and not water: already in island loop with probability; plus scattered flowers round 3.
+
+Path (round 2): spline through control points, slab every 1.05:
+
+```js
+function catmull(pts, t){...}
+const pathCtrl=[[2.5,18],[0,13.5],[-3,10],[-6.5,7.5],[-8,4.5],[-8,1.5],[-6.8,-1],[-4.5,-2.4],[-2.6,-3.1],[-2,-1.6]];
+```
+
+Wait, stairs at south of platform: platform center (-2,-7), floor half 4.4 → south edge z=-2.6. Stairs occupy z -2.6..-0.7 (3 treads), x -3.5..-0.5. Path should end at stair bottom z≈-0.7..0: last control (-2,0.2)? Let me set path end (-2,-0.4) so slabs reach stair bottom tread (top tread y0.95 at z -2.3?). Define stairs: tread1 (top, adjacent to floor edge z=-2.6): center z=-2.15, y top 1.15; tread2 z=-1.25 top 0.75; tread3 z=-0.35 top 0.35. Path slabs top 0.25 at z 0.5 → step up 0.1 to tread3 0.35 fine.
+
+Path control points: [[2.5,18.2],[0.2,14],[-2.6,10.8],[-5.8,8.4],[-8,5.6],[-8,2.6],[-8,-0.2],[-6.6,-1.6],[-4.6,-2.6],[-2.8,-3.0],[-2,-1.0]]? Last point goes into stair zone z -1.0 (tread2/3 area x -2 ✓). Slab spacing along curve ~1.0.
+
+Slab: size (0.95,0.26,0.95) at y=0.13, color alternate 0x9aa3ad/0x8b949e, plus occasional 1.3 wide. Mark blocked cells around path radius 0.7 so flowers/grass avoid.
+
+Bridge: over stream at (-8, ~2.6..): stream at x=-8 has z≈2.4? SPTS around (-9.5,2.3),(-6,2.9): at x=-8 z≈2.5. Bridge deck along z from -0.4 to 5.4 at x=-8, width x -9.4..-6.6 (2.8). Arch deck curve: y(t)=0.15+1.25*sin(π t), t=(z+0.4)/5.8. Deck slabs: for z from -0.4 to 5.4 step 0.72: slab size (2.8,0.3,0.78) at (-8, y(z), z). Arch ribs: for z step 0.45: rib voxels at x=-9.25 and -6.75: for y from -1.4 up to y(z)-0.35 step 0.45: size (0.45,0.45,0.45) color 0x98a2ac; opening: skip if inside arch circle center (z=2.5,y=-0.75) r=2.0: (z-2.5)²+(y+0.75)²<4 → skip. Plus spandrel wall fill between ribs at x=-8 width 2.2: same y range, skip opening. That makes solid-ish arch. Railings: posts at z steps 0.95: at x=-9.3,-6.7: post 0.2×1.05×0.2 at y(z)+0.5; rail segment at y(z)+1.0 size 0.16×0.16×1.0; balusters 0.1×0.55×0.1 at y+0.72 middle. Stone colors.
+
+Also bridge abutments into bank: small stone blocks at ends.
+
+Pavilion (-2,-7) as planned. Path reaches its stairs.
+
+Lanterns at (-6.2,-2.6) and (-10.6,3.4)? second near bridge west end (-10.5,4.6)? bridge at x=-8 z -0.4..5.4; west side x<-9.4: lantern (-10.8, 2.5). First lantern (-5.8,-3.4) SE of pavilion. Check pavilion footprint x -8.2..4.2 (roof), z -13.2..-0.8: lantern (-5.8,-3.4) inside footprint under eave — fine (on floor? floor half 4.4 → x -6.4..2.4, z -11.4..-2.6: point (-5.8,-3.4) on floor edge inside ✓ nice, lantern on platform corner. Actually put lantern at floor corner (-5.9,-10.9)? Let me place L1 at (-6.0,-3.2) (SE floor corner area, on platform top y1.5). Platform top 1.5; lantern base y from 1.5.
+
+Hmm lantern function should take base y. OK.
+
+L2 near bridge west approach on ground (-10.8, 2.6) base y0.
+
+Check L2 not in stream: stream at x=-10.8 z≈2.25 width → inStream. Offset z: (-10.8, 4.8)? south bank. Stream z at x=-10.8 ≈ 2.3; bank south z>3.6. L2 at (-10.8, 5.0). Path passes (-8,5.6)... lantern off-path fine.
+
+Trees (round 3):
+
+```js
+function cherryTree(x,z,h,scale){
+  const base=0;
+  // roots flare
+  // trunk via branch recursive
+}
+```
+
+Branch recursive:
+
+```js
+function limb(x,y,z,dx,dy,dz,len,rad,depth){
+  const steps=Math.max(3,Math.round(len/0.55));
+  let px=x,py=y,pz=z;
+  let ddx=dx,ddy=dy,ddz=dz;
+  for(let i=0;i<steps;i++){
+    const t=i/steps;
+    const r=rad*(1-t*0.75);
+    // place 1-4 voxel ring around axis depending on r
+    const n=r>0.5? (r>0.8?5:3):1;
+    for(let k=0;k<n;k++){
+      const a=k/n*Math.PI*2 + t*2;
+      const ox=Math.cos(a)*r*0.6, oz=Math.sin(a)*r*0.6;
+      // orient offset perpendicular to direction: use simple: offset in x/z plane scaled by r, plus small y
+      V(px+ox, py + (n>1? Math.sin(a)*r*0.3 : 0), pz+oz, barkColor, r*1.1, r*1.3, r*1.1);
+    }
+    // jitter direction
+    ddx+=rr(-0.06,0.06); ddy+=rr(-0.02,0.05); ddz+=rr(-0.06,0.06);
+    // keep upward bias early
+    const nl=Math.hypot(ddx,ddy,ddz);
+    px+=ddx/nl*0.55; py+=ddy/nl*0.55; pz+=ddz/nl*0.55;
+  }
+  // tip position = px,py,pz
+  if(depth>0){
+    const branches = depth>=2? 3 : 2;
+    for(let b=0;b<branches;b++){
+      const a=rnd()*Math.PI*2;
+      limb(px,py,pz, Math.cos(a)*0.7, rr(0.5,0.9), Math.sin(a)*0.7, len*0.62, rad*0.55, depth-1);
+    }
+  } else {
+    blossomCluster(px,py,pz, 2.2+rad*3);
+  }
+}
+```
+
+Hmm voxel ring placement: simpler: place single box per step scaled by r (box geometry can be non-cube via scale): V(px,py,pz, color, r*1.6, r*1.4, r*1.6) with slight jitter rotation. Trunk r 0.9→0.35 tapering via rad param. Branches rad*0.55. That gives tapered segmented limb — good enough and simple. Add bark color variation per voxel (mix 0x6b4a2f / 0x5d3f27 / 0x7a5636).
+
+Roots: at base, 5 roots: short limbs going outward-down: limb(x+cos*0.8, 0.3, z+sin*0.8, cos*0.8, -0.5, sin*0.8, 1.6, 0.5, 1) — but my limb goes upward via ddy bias; roots ddy negative fine (no upward bias in code — I removed bias; direction carried). Keep ddy as given.
+
+Trunk: start limb(x, 0.2, z, 0, 1, 0, h, 0.95, 3) → depth 3: trunk then 3 branches → each 3 → 27 tips... too many? depth 3: levels: trunk (depth3) spawns 3 at depth2, each spawns 3 at depth1, each spawns 2 at depth0 → 3*3*2=18 tip clusters, blossoms radius ~2.5 each → 18*~60 voxels = 1080 + limb voxels ~ trunk steps h/0.55 ≈ 13 + branches... fine. Maybe depth 2 for medium trees: 3*2=6 clusters. Use depth 3 for big, 2 for medium.
+
+Branch direction: children spread horizontally with slight up: dir (cos a * 0.75, 0.55, sin a * 0.75).
+
+Blossom cluster:
+
+```js
+function blossomCluster(x,y,z,rad){
+  const n=Math.round(30+rad*14);
+  for(let i=0;i<n;i++){
+    const a=rnd()*Math.PI*2, b=Math.acos(rr(-1,1)), r2=rad*Math.cbrt(rnd());
+    const px=x+Math.sin(b)*Math.cos(a)*r2, py=y+Math.cos(b)*r2*0.8, pz=z+Math.sin(b)*Math.sin(a)*r2;
+    const s=rr(0.3,0.62);
+    const c=pick(PINKS);
+    V(px,py,pz,c,s,s*rr(0.7,1),s);
+  }
+  // a few darker interior
+}
+```
+
+PINKS = [0xff8fb1,0xffa7c4,0xffc1d3,0xff7ba8,0xffd9e2,0xf977b9]. Also add small white-pink.
+
+Canopy shape: ball cluster around tip gives pom-pom; ok.
+
+Trunk base flare: place 3-5 boxes at base wider + roots.
+
+Tree positions: T1 (-12,-9,h=9,s=1.15,depth3), T2 (8,-13,h=8,s=1.0,depth3), T3 (13,-4,h=6.5,s=0.8,depth2), T4 (-8,12,h=7,s=0.9,depth2).
+
+Bamboo:
+
+```js
+function bambooGrove(x,z,n){
+  for(i..n){
+    const bx=x+rr(-1.6,1.6), bz=z+rr(-1.6,1.6), h=rr(5.5,9), lean=rr(-0.08,0.08);
+    const segs=Math.floor(h/0.62);
+    for(s..segs){
+      const y=s*0.62+0.3;
+      const off=lean*s*0.62;
+      V(bx+off, y, bz+rr(-0.05,0.05), s%2?0x57cc4a:0x3f9e38, 0.3,0.56,0.3);
+      // node ring lighter thin
+      if(s%3===0) V(bx+off, y+0.3, bz, 0x8fd47a, 0.34,0.08,0.34);
+    }
+    // leaves at top 3 nodes: small flat voxels angled outward
+    for(top nodes) for(k..5){ V(bx+off+rr(-0.5,0.5), y+rr(0,0.5), bz+rr(-0.5,0.5), 0x46b04a, 0.55,0.12,0.3); }
+  }
+}
+```
+
+Grooves at (13,-10) n=8 and (-14,3) n=5. Check distance from center: (13,-10) d=16.4 ✓; (-14,3) d=14.3 ✓.
+
+Flower patches: list of centers; each patch: 8-14 flowers: stem 0.12×rr(0.6,1.0) green 0x3f8f33; head: 4-6 small voxels 0.22-0.3 colors from [0xff4d6d,0xffd23f,0xff7ab8,0xc084fc,0xff9f1c,0xf1f1f1] + yellow/white center. Centers: (-6,-1),(1,-5),(-11,-2),(4,9),(12,-1),(-3,13),(7,-8),(-13,7)? check overlaps: (-3,13) near tree T4 (-8,12) ok; (7,-8) near T2 (8,-13) ok.
+
+Rocks: clusters at (15,7),(-13,-12),(2,14),(-16,-4),(10,12): each: 4-7 grey boxes size 0.4-1.3 stacked y 0.2-0.8, colors grey set + 1-2 mossy. Also scattered singles 12.
+
+Check rock (-16,-4): d=16.5 ✓. (10,12): d=15.6 ✓. (15,7): 16.6 ✓.
+
+Blocked set for scatter: mark path cells, pavilion footprint (x -9..5, z -14..0 → block cells), bridge, tree trunks (cell + radius 1), rocks, lanterns, water bodies (inPond/inStream already excluded), bamboo clumps.
+
+Scatter grass/flowers: 220 attempts: random point in disk r<R-1.2, not blocked, not inPond/inStream → place tuft (3-6 blades) and/or flower (if random).
+
+Also lily pads on pond: 4 pads: flat cylinder-ish: box 1.2×0.12×1.2 green 0x3f9e44 at y=-0.55 (water surface top ≈ -0.6) position within pond ellipse; lotus flower on 2: petals: ring of 6 small pink 0.28 boxes around center + yellow center, on short stem 0.5 above pad.
+
+Pond koi: 6: body: head box 0.3 orange 0xff6a2a; mid 0.42 white 0xfff1dc; rear 0.36 orange; tail: flat box (0.5,0.4,0.08) orange at x=-0.55; small dorsal fin; eye black 0.08. Swim: center pond (9,6), each fish: radius rr=1.6..3.2, speed ww=0.35..0.6 (sign ±), phase; pos: x=cx+rr*cos(φ)*1.0, z=cz+rr*sin(φ)*0.72 (ellipse fits pond rz/rx≈0.75), y=-1.3+sin(t*1.2+i)*0.12; yaw: tangent: direction of motion: derivative; fish local +x forward: rotation.y = atan2(-dz,dx)? For object facing +x: yaw = atan2(-vz, vx). Tail wag: tail.rotation.y = sin(t*6+i)*0.5; whole fish roll sin.
+
+Fish variants: colors: [orange/white], [white/orange+black patch], [all red 0xe8402a], [orange/white/black], [gold 0xffb02e/white], [red-white].
+
+Water surface shimmer: animate matWater emissiveIntensity? Keep simple: opacity pulse subtle. Fine: waterMesh.material.emissiveIntensity = 0.3+sin(t)*0.08.
+
+Petal system:
+
+```js
+const PETALS=140;
+petalGeo = PlaneGeometry(0.3,0.3); rotate? planes default XY facing +Z. For square petal falling, orient horizontal-ish: rotate x -70° so mostly flat. Per-instance quaternion with spin.
+petalMat = MeshStandardMaterial({color:0xffffff, side:DoubleSide, roughness:0.8, flatShading? no})
+instanced mesh; per-frame update matrix: pos fall, rotation spin around y and tilt; color per instance set once (pinks).
+state arrays: x,y,z,vy,phase,spin.
+spawn near canopy: pick random tree center + radius 3.5, y = canopyY (store tree canopy centers array).
+fall: y -= (0.5+vy)*dt... vy ~0.55; sway x += sin(t*1.3+ph)*0.4*dt; z += cos(t*0.9+ph)*0.3*dt; spin rotation.
+when y < 0.15: land briefly? just respawn after 2s at ground? simpler: respawn immediately at top with fade? no fade; just respawn.
+```
+
+Also a few petals drift across whole island from dragon? no, keep from trees.
+
+Dragon build:
+
+```js
+function buildDragon(){
+  const vox=[]; // {seg, x,y,z (local: x along body forward+? define: +x = forward of head), s (size), c (color hex), m (metalness?)}
+  // spine: seg 0 = head joint; head occupies x +0.5..+4.2
+  const NS=42, SP=0.92;
+  // rings
+  for(let i=0;i<NS;i++){
+    const x=-i*SP;
+    let r;
+    if(i<7) r=1.35; else if(i<NS-8) r=Math.max(0.5, 1.35-(i-7)*0.035); else r=0.5-(NS-8-i)*0.06; // tail taper
+    r=Math.max(0.18,r);
+    const nRing= r>0.9?10: r>0.5?8:6;
+    for(let k=0;k<nRing;k++){
+      const a=k/nRing*Math.PI*2;
+      const up=Math.cos(a); // >0 top
+      const col= up>0.55?0xd98a2b : up<-0.45?0xfae7bd : 0xf2b13f;
+      vox.push({x:-i*SP, y:up*r, z:Math.sin(a)*r, s:r>0.9?0.55:0.45, c:col});
+    }
+    // belly plate every segment bottom
+    // dorsal spike every 2
+    if(i%2===0 && i>2) vox.push({x:-i*SP, y:r+0.32, z:0, s:0.34, c:0xcf3a2e});
+  }
+```
+
+Wait local frame: I said voxel local offsets (lx along forward tangent, ly up, lz lat). Store x=lx (forward+ toward head? head at +x). Body extends -x from head. Segment i center at lx = -i*SP. Head voxels at lx +0.5..+4. ✓.
+
+Head build (lx forward +):
+
+```
+  const HX=2.0; // head center offset
+  // skull main
+  for(lx from 0.6 to 3.6 step 0.42){ width taper w: at lx<1.6 rear wide 2.0; mid 1.7; snout lx>2.8 w 1.1 }
+  place: top row y=0.75: boxes across width step 0.5 size (0.45,0.5,0.5) color 0xe8a33d; 
+  fill skull mass: y from -0.2..0.6: layer boxes size (0.45,0.45,w*0.9) color 0xd98f2f? 
+```
+
+Simplify: build head as stacked scaled boxes:
+
+- Cranium: box at (1.6, 0.55, 0) size (2.4, 1.1, 1.9) color gold 0xeda838; plus top ridge boxes row along spine y=1.15: 5 boxes 0.4 color 0xcf3a2e (mane ridge).
+- Brow ridges: (2.6,1.0,±0.75) size 0.5 gold-dark.
+- Snout: box (3.4,0.35,0) size (1.6,0.7,1.2) color 0xf0b455; nose tip (4.15,0.45,0) 0.4; nostrils: (4.1,0.75,±0.32) size 0.22 color 0x4a2f16.
+- Upper teeth: along (2.9..4.0, -0.15, ±0.5): 4 white 0.18 boxes each side.
+- Lower jaw: boxes (1.2..3.8, -0.85, 0): row size (0.45,0.35,0.9) cream 0xf3d9a0; chin (3.9,-0.95,0) 0.35.
+- Lower teeth: 3 white on jaw top (2.8..3.6,-0.6,±0.42).
+- Mouth interior: (2.4..3.6, -0.45, -0.3..0.3) sparse crimson 0x9e2b35 boxes 0.3.
+- Tongue: (3.3,-0.62,0) 0.3 crimson + tip 0.18.
+- Eyes: (1.9, 1.05, ±1.0): white 0.6 box 0xfff8e8; pupil (2.15,1.1,±1.12) 0.32 black 0x14141c; gold lid (1.9,1.4,±0.95) 0.35 0xd4a029; small red cheek spike behind.
+- Horns: from (0.9,1.2,±0.6): 6 segments: each step lx -=0.42, y +=0.42, z ±= 0.14*k, size 0.42→0.2, color 0xefe0bd, plus darker ridge small box on top of each? keep single. Fork: at k=2 add side spike (0.15) outward.
+- Whiskers: from (3.9,-0.05,±0.45): 9 segments size 0.13: lx += 0.5, y = -0.05 - k*0.16 - sin(k)*0.1, z = ±(0.45+k*0.24), color 0xfff2d8. (flowing forward-out-down ✓)
+- Mane fronds: behind skull top: 8 boxes fanning from (0.4,0.9,±(0.2..0.9)): lx 0.4-k*0.3, y 0.9+k*0.18, size 0.34-k*0.02, colors alternating 0xcf3a2e/0xe8a33d.
+- Ear fins: (-0.1,1.35,±0.75): 2 small crimson boxes.
+- Neck ring at seg0 handled by body rings (r 1.35 at i=0) — head connects at lx 0.6.. skull back at lx 0.4 (cranium center 1.6 size 2.4 → spans 0.4..2.8). Ring i=0 at lx 0 radius 1.35 → connects ✓.
+
+Legs at i=5 and i=24: for side ±1:
+```
+shoulder (lx_i, -r*0.2, ±(r*0.75)) s0.5 gold
+upper arm (lx_i-0.25, -r-0.5, ±(r*0.95)) s0.42 0xe09a30
+forearm (lx_i-0.5, -r-1.25, ±(r*1.05)) s0.36 0xd98f2b
+paw pad (lx_i-0.55, -r-1.8, ±(r*1.1)) s0.34 cream 0xf3e2b8
+toes: 4 at y -r-2.0, x offsets -0.35..+0.15, z spread ±: s0.2 cream; claws s0.14 color 0x6e4a1f below-forward.
+```
+r at those segments ~1.2/0.9. Legs hang ~2.2 below spine; dragon y=18 → claws at ~15.8 above finial 16.6? claws 18-2.2=15.8 < 16.6 finial top — claw could hit finial when passing over pavilion. Hmm. Dragon path radius 12.5 around center; pavilion at (-2,-7) distance from center 7.3 → dragon passes over pavilion at closest. Finial top 16.6, dragon spine 18.4±1.2 → 17.2 min; claws at spine -2.2 → 15.0 min. Claw vs finial 16.6: clash when directly over. Options: raise dragon to 20 (claws 17.8 > 16.6 ✓ but then dragon high above, fine), or tuck claws up (legs bent: claws at -1.4 instead of -2.2 → 18.4-1.2-1.4=15.8 still <16.6). Raise dragon base to 20.5: claws min 20.5-1.2-2.2=17.1 ✓. Dragon at 20.5±1.2 → 19.3..21.7. Island top 0, pavilion 16.8 — dragon above all ✓. "盘旋的区域不能比岛屿大" refers to horizontal region: radius 12.5 < 20 ✓.
+
+Hmm but dragon way up at 20 might feel detached from garden. Compromise: dragon y=19, base; claws reach 19-1.2-2.2=15.6... finial 16.6. Claw tip vs finial top: finial is small spike at center of roof; dragon passes over pavilion center only briefly; claw 15.6 vs roof surface ~14-15 (upper roof tiers 12.6-15.2, cap ring 15.2-15.9?) let me recompute pavilion top: upper roof tiers eave y 12.6,13.5,14.4 (ring voxels +0.55 → 14.95), cap ring 15.2 (+0.5→15.7), 宝顶 base 15.9? I said 宝顶 15.7→16.6. Claw min 15.6 at dragon lowest phase directly over finial: overlap with 宝顶 (15.7-16.6) marginal. Set dragon base 20 → claw min 16.6 = finial top exactly. Base 20.5 safe. Dragon y0=20.5, bob ±1.2 → 19.3..21.7. Fine, dramatic above floating garden. Actually also cranes fly 14-22 — could intersect dragon path occasionally; acceptable (birds vs dragon near miss). Crane circles radius 21-28 vs dragon radius 12.5 — different radii, no intersection. ✓.
+
+Dragon body: circles radius 12.5, head at θ, body trailing. Also add slight vertical sin per segment for swim undulation: y offset sin(θ*3 + t)*0.8 and lateral sin.
+
+Dragon voxel count: rings 42×~9 = 380; head ~ (skull boxes: cranium row: width 1.9/0.5≈4 per x layer × 8 layers = 32; plus details ~60) ≈ 120; legs 4×(1+1+1+1+4 toes+4 claws+small) ≈ 4×14=56; total ~560. Fine.
+
+Also dragon colors: body gold 0xf0b23c, back darker 0xdb8f2c, belly cream 0xfae7bd, spikes crimson 0xcf3a2e, horn cream 0xefe0bd, whisker 0xfff2d8, mouth crimson 0x9e2b35, teeth white, eye white/black/gold, claws cream with dark tip.
+
+Dragon animation: 
+```
+const th = t*0.06; // slow
+for each seg i: angle a = th - i*SP/R (R=12.5)
+pos: x=R cos a, z=R sin a, y = 19 + sin(a*2 + t*0.7)*1.0 + segWave
+tangent F = (-sin a, 0, cos a) (direction of increasing a... moving with th increasing: head at a=th; body behind at a=th - i*d → behind means smaller a. Direction of travel = d/da positive = tangent (-sin a, 0, cos a). Head faces travel direction: local +x = F. Voxel local x stored: head parts +x forward ✓, body ring at lx=-i*SP → behind head ✓.
+up U=(0,1,0); lat Z = F×U? compute Z = new Vector3().crossVectors(F,U) → (-cos? ) F×U = (-sinθ,0,cosθ)×(0,1,0) = (0*0-cosθ*1, cosθ*0-(-sinθ)*0, -sinθ*1-0) = (-cosθ,0,-sinθ) = inward. So local +z = inward. Head symmetric anyway; whiskers outward = -z... build with z sign accordingly (whisker z = -(0.45+k*0.24) to go outward? local +z inward → outward is negative z. Just build with z = -(outward amount)).
+```
+
+Hmm wait: for head features like eyes at ±z symmetric, fine. Whiskers flow outward: z negative. Horns at ±z fine.
+
+Quaternion per segment: basis X=F, Y=U, Z=F×U. Set via Matrix4.makeBasis(F,U,Z). Then per voxel: world = C + F*lx + U*ly + Z*lz.
+
+Body undulation: per segment lateral offset: lz += sin(t*1.4 - i*0.35)*0.55; ly += sin(t*1.1 - i*0.25)*0.45. Head (seg 0 & head parts) slight too.
+
+Crane: 
+
+```
+function craneMesh(): returns {root:Group, bodyIM, wingL:Group(IM), wingR:Group(IM)}
+body voxels local: facing +X, wings along ±Z.
+torso: x from -1.7..1.5 step 0.34: radius profile r=0.42*sin-ish: white boxes size (0.36,0.4,0.44) at y 0.
+tail: black fan at x=-2.0: 5 boxes (0.5,0.14,0.28) rotated spread yaw ±0.5, pitch slight.
+neck: from (1.3,0.25) S-curve to head (2.9,1.35): 7 boxes 0.26 white along quadratic; black nape small at base? red-crowned crane has black neck+white body? Actually 丹顶鹤: white body, black neck&flight feathers, red crown. Let's do: neck black 0x2b2b33 (6 boxes), head white with red crown.
+head: at neck end: white box 0.42; crown red 0.24 on top (0xe33b2f); beak: 0.16×0.16×1.25 forward (0xf2a03d) + lower mandible thin; eye 0.1 black each side; 
+legs: two thin (0.09,0.09,1.5) black trailing back-down from (−0.9,−0.1,±0.2) pitch 0.2.
+wings: group at (0.1,0.42,±0.45): inside: columns s=0..8: z=±(0.5+s*0.42), x chord: len = 1.5 - s*0.09: boxes along x -len/2..len/2 step 0.32: size (0.3,0.16,0.4): color white, but s>=6 black (primaries), plus a row of black at trailing edge? keep: outer 3 columns black. Wing voxel y ~0.
+flap: wingR.rotation.x = -a, wingL.rotation.x = +a where a = 0.5*sin(t*2.4+ph)+0.12. Right wing extends +z: rotation.x negative lifts? Point (y≈0,z>0): rotation x by α: y' = y cosα - z sinα = -z sinα; for lift y'>0 need sinα<0 → α negative ✓ wingR.rotation.x=-a with a>0 mostly. Left wing z<0: y' = -z sinα = |z| sinα >0 for α>0 ✓ wingL.rotation.x=+a.
+crane motion: 3 cranes: params {R:24,27.5,21, H:17,19.5,15, sp:0.055,0.042,0.068, ph}. pos: x=R cos θ, z=R sin θ, y=H+sin(t*0.5+ph)*1.4; heading: tangent d=(-sinθ,0,cosθ) (θ increasing): yaw = atan2(-dz, dx)?? facing +x local: rotation.y=β maps +x→(cosβ,0,-sinβ). Want (dx,dz)=(-sinθ,0,cosθ): cosβ=-sinθ, -sinβ=cosθ → sinβ=-cosθ → β=atan2(-cosθ,-sinθ). Compute β = Math.atan2(-Math.cos(th), -Math.sin(th)). Bank: root.rotation.z? apply roll around local x: after yaw, roll = rotation.x? Order YXZ default? Set root.rotation.order='YXZ'? Actually just set rotation.y=β and rotation.x=bank small (0.12+0.08 sin). With order 'YXZ' roll applied after yaw around local X ✓. Set root.rotation.order='YXZ'.
+```
+
+But body IM inside root: root transforms everything ✓. Wings inside root also ✓.
+
+Crane count 3, each ~130 voxels → 3 IMs body + 2 wing IMs each. Fine.
+
+Petal system:
+
+```
+canopySpots = [] filled by trees {x,y,z,r}
+petalIM = InstancedMesh(PlaneGeometry(0.26,0.26), matPetal, 130)
+matPetal = MeshStandardMaterial({side:DoubleSide, roughness:0.85, color:0xffffff}) + instanceColor pinks.
+states: px,py,pz,vy,ph,spin, size.
+update(dt,t): py -= vy*dt*(0.6+0.4*sin(ph)); px += sin(t*1.2+ph)*0.5*dt; pz += cos(t*0.9+ph*1.7)*0.4*dt; rot: quaternion from euler(sin spin tilt): e.set(1.2+sin(t*2+ph)*0.4, spin+t*1.5, cos(t*1.6+ph)*0.3) → mostly flat fluttering.
+if py < groundY(0.1): respawn at random canopy spot.
+```
+
+Ground y: island top at y=0 (grass top). Petals land ~0.05 then respawn.
+
+Butterflies:
+
+```
+for i<5: group: body box(0.08,0.08,0.3) 0x2a2030; wingL/R: Mesh(PlaneGeometry(0.3,0.24)) mat color, rotation.x=-PI/2 → lies in XZ; position x=±0.16; flap rotation.z.
+flight: anchor (flower patch): pos: x=ax+sin(t*0.55+ph)*2.4, z=az+cos(t*0.4+ph*2)*2.4, y=ay+1.6+sin(t*1.9+ph)*0.5; yaw from velocity: compute p(t),p(t+0.03): dir; rotation.y=atan2(-dz,dx)+? body along +z? we said body box along z (0.08,0.08,0.3) → forward +z. Wings span x. rotation.y = atan2(dx,dz). ✓
+```
+
+Anchors: flower patch centers list (same as flowers): [(-5,1),(1,-4),(-10,-3),(5,10),(12,0)] with y=0.
+
+Koi:
+
+```
+fish i<6: group along +x: head box(0.3,0.34,0.3) at x0.45; mid (0.44,0.46,0.46) x0; rear

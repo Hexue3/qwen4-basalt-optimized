@@ -1,0 +1,3 @@
+[
+ {"name": "dt-gap", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--decode-timing", "--wait-stats", "--gap-warnings", "all"]}
+]

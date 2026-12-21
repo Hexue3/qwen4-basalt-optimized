@@ -1,0 +1,7 @@
+[
+ {"name": "pw-low-6", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--pool-workers", "6"]},
+ {"name": "pw-low-4", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--pool-workers", "4"]},
+ {"name": "pw-low-5", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--pool-workers", "5"]},
+ {"name": "pw-low-7", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--pool-workers", "7"]},
+ {"name": "pw-low-3", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": ["--pool-workers", "3"]}
+]

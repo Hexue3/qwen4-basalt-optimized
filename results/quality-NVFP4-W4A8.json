@@ -1,0 +1,66 @@
+{
+ "label": "NVFP4-W4A8",
+ "score": "4/6",
+ "rows": [
+  {
+   "id": "math",
+   "ok": true,
+   "detail": "ok",
+   "text": "12147",
+   "tps": 74.9,
+   "tokens": 71,
+   "ref_prefix": 5,
+   "ref_len": 5
+  },
+  {
+   "id": "pydict",
+   "ok": true,
+   "detail": "ok",
+   "text": "`dict[key]` 在键不存在时抛出 `KeyError`，而 `dict.get(key)` 返回 `None`（或你指定的默认值 `dict.get(key, default)`），适合\"缺失也算正常情况\"的场景。",
+   "tps": 86.4,
+   "tokens": 138,
+   "ref_prefix": 18,
+   "ref_len": 100
+  },
+  {
+   "id": "palindrome",
+   "ok": false,
+   "detail": "missing:[['lower'], [':-1', 'reversed']]",
+   "text": "",
+   "tps": 84.9,
+   "tokens": 220,
+   "ref_prefix": 0,
+   "ref_len": 150
+  },
+  {
+   "id": "tcp",
+   "ok": false,
+   "detail": "missing:[['确认', '同步', '建立'], ['序号', '序列号', 'ISN', '双向', '可靠']]",
+   "text": "**三次握手的目的是:让",
+   "tps": 58.9,
+   "tokens": 220,
+   "ref_prefix": 0,
+   "ref_len": 81
+  },
+  {
+   "id": "chicken",
+   "ok": true,
+   "detail": "ok",
+   "text": "鸡 23 只，兔 12 只。",
+   "tps": 61.7,
+   "tokens": 75,
+   "ref_prefix": 14,
+   "ref_len": 14
+  },
+  {
+   "id": "json",
+   "ok": true,
+   "detail": "json_list_of_3",
+   "text": "[\"Bubble Sort\", \"Merge Sort\", \"Quick Sort\"]",
+   "tps": 98.6,
+   "tokens": 74,
+   "ref_prefix": 43,
+   "ref_len": 43
+  }
+ ]
+}

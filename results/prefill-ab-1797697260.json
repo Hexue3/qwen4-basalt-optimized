@@ -1,0 +1,36 @@
+{
+ "label": "ab-1797697260",
+ "tokens_target": 40000,
+ "samples": [
+  {
+   "tps": 1499.1,
+   "tokens": 37949,
+   "wall_s": 25.47
+  },
+  {
+   "tps": 1535.9,
+   "tokens": 37949,
+   "wall_s": 25.04
+  },
+  {
+   "tps": 1569.7,
+   "tokens": 37950,
+   "wall_s": 24.47
+  },
+  {
+   "tps": 1568.7,
+   "tokens": 37946,
+   "wall_s": 24.46
+  },
+  {
+   "tps": 1546.8,
+   "tokens": 37948,
+   "wall_s": 24.77
+  }
+ ],
+ "median": 1546.8,
+ "min": 1499.1,
+ "max": 1569.7,
+ "stdev": 29.0,
+ "spread_pct": 4.6
+}

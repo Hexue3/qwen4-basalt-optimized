@@ -1,0 +1,31 @@
+{
+ "label": "postfix-r4",
+ "tokens_target": 40000,
+ "samples": [
+  {
+   "tps": 1511.0,
+   "tokens": 37953,
+   "wall_s": 25.39
+  },
+  {
+   "tps": 1477.4,
+   "tokens": 37943,
+   "wall_s": 25.98
+  },
+  {
+   "tps": 1440.9,
+   "tokens": 37950,
+   "wall_s": 26.65
+  },
+  {
+   "tps": 1438.6,
+   "tokens": 37949,
+   "wall_s": 26.7
+  }
+ ],
+ "median": 1459.2,
+ "min": 1438.6,
+ "max": 1511.0,
+ "stdev": 34.3,
+ "spread_pct": 5.0
+}

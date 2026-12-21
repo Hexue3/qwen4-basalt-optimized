@@ -1,0 +1,6 @@
+[
+ {"name": "swift-ab-cur1", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []},
+ {"name": "swift-ab-new1", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": [], "config": "C:\\Qwen4-Basalt\\basalt_config.swift-heretic.json"},
+ {"name": "swift-ab-new2", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": [], "config": "C:\\Qwen4-Basalt\\basalt_config.swift-heretic.json"},
+ {"name": "swift-ab-cur2", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []}
+]

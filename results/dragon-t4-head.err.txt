@@ -1,0 +1,591 @@
+dsh: reasoning:
+This round: dragon head only, placed at the front end of the body (spine start point, index 0). All voxel blocks: snout/nose, upper and lower jaws, teeth, eyes (whites + pupils), horns, whiskers (barbels), neck mane.
+
+Current dragon body: spine points `spine[0..99]`, segment 0 is the head-side end. Direction at segment 0: T = normalize(spine[1]-spine[0]) points from head toward the body. So the head extends in the -T direction from spine[0].
+
+Build a frame at the head: forward F = -T (direction the snout points), back/up B (outward from the coil, already computed similarly), side S = cross(B, F)... need a consistent basis. Let me define:
+
+- F = forward (snout direction) = normalize(spine[0] - spine[1])? Actually T = normalize(spine[1]-spine[0]) points into the body. Forward = -T.
+- Up = outward from coil axis: B = normalize(cur.x, 0, cur.z) made orthogonal to F.
+- Side = cross(B, F) or cross(F, B) — pick S = normalize(cross(F, B))? Let's just compute S = cross(B, F).normalize() and use offsets: point = headOrigin + F*a + S*b + B*c. Define local coords: a along forward, b along side, c along up.
+
+Head origin: slightly ahead of spine[0]: origin = spine[0] + F * 0.3.
+
+Head dimensions: body neck radius ~1.59 (r at t=0: 0.24+1.35=1.59). Head length ~3.2, width ~1.8, height ~1.6. Use small voxels of size 0.22 for fine detail ("使用体积很小的小体素").
+
+Voxel helper: function to add a box at local (x=forward, y=side, z=up) coords: world = origin + F*x + S*y + B*z. Use an InstancedMesh with per-instance color, or multiple InstancedMeshes by material color. Simplest: one InstancedMesh with vertex colors via setColorAt, box size HV=0.22.
+
+Head parts:
+
+1. **Skull/cranium**: rounded box ~ (forward 0→1.3) x (side ±0.8) x (up -0.5→0.9). Fill a voxel grid: for x in 0..1.3 step HV, y in -0.85..0.85, z in -0.55..0.95: include if inside an ellipsoid-ish shape: ((x-0.65)/0.75)^2 + (y/0.95)^2 + ((z-0.2)/0.85)^2 <= 1. Gold color with slight jitter.
+
+2. **Snout/nose (口鼻)**: extends forward from skull: x 1.3→2.8, narrower: y ±0.5, z -0.35→0.45, box shape with rounded front. Nostrils: two dark small voxels at the front top (x≈2.75, y=±0.28, z=0.35) in dark color.
+
+3. **Upper jaw (上颚)**: part of the snout bottom; **lower jaw (下颚)**: slightly open mouth: a separate voxel slab below, angled down: x 1.2→2.6, y ±0.45, z from -0.55 down to -0.9 (open mouth). Jaw voxels gold/greenish? Keep gold with a darker underside.
+
+4. **Teeth (牙齿)**: small white voxels (size 0.12?) hanging from the upper jaw rim at the mouth line, plus a few on the lower jaw pointing up. Mouth line at z ≈ -0.35. Upper teeth: x from 1.5 to 2.7 step 0.28, both sides y=±0.42, z=-0.42, small white boxes. Lower teeth pointing up at z=-0.62.
+
+5. **Eyes (眼睛)**: at x≈0.9, y=±0.75, z≈0.55. Eye white: cluster of small white voxels (sphere radius 0.22), pupil: small black/dark red voxel(s) at the front of the eye white, plus maybe a golden iris ring? Requirement: 眼白+瞳孔. So white sclera blob + dark pupil. Maybe add a brow ridge above in darker gold.
+
+6. **Horns (龙角)**: two antler-like horns sweeping back from the top of the head: x≈0.5, y=±0.5, z=0.9 upward. Build with small voxels along a curved path: main beam curving back and up, plus 1-2 tines. Color: dark amber/brown or ivory. Let's do ivory-ish (0.10 hue, low sat, high lightness) or dark reddish-brown. Chinese dragon horns are often deer-antler colored — use dark brown/amber (hue 0.07, sat 0.5, light 0.3).
+
+7. **Whiskers (龙须)**: two long thin barbels from the sides of the snout, curling down/forward. Thin voxel chains (size 0.1): from (x=2.4, y=±0.5, z=-0.1) sweeping forward and curling: parametric curve, e.g. 20 segments with sine curl. Color: pale gold/white. Maybe two per side (one long, one short)? Keep one each side, long curled.
+
+8. **Neck mane (颈部鬃毛)**: flame-like voxel tufts around the neck base (x from -0.5 to 0.8, around the head sides/top), radiating outward/backward: for angles around the neck, place tapered streaks of voxels (red/orange high saturation, like flames) pointing backward (-F) and outward. Mane color: vermilion→orange gradient, distinct from the gold body.
+
+Implementation approach: collect all head voxels into an array of {pos: Vector3, color: Color, size}, then build a single InstancedMesh with unit boxes scaled per instance? InstancedMesh with BoxGeometry(1,1,1) and per-instance matrix with scale = voxel size. That allows mixed sizes. Use one mesh: BoxGeometry(1,1,1), matrix = translation * scale(s). setColorAt for color.
+
+Helper:
+
+```js
+const headVox = []; // {p: Vector3, s: number, c: Color}
+function hvox(x, y, z, s, hue, sat, lit) {
+  headVox.push({
+    p: new THREE.Vector3().copy(H Origin)... 
+  });
+}
+```
+
+Local coords: define HF (forward), HS (side), HU (up) unit vectors and ORIGIN. World p = ORIGIN + HF*x + HS*y + HU*z.
+
+```js
+const HV = 0.22;
+function hvox(x, y, z, s = HV, col) {
+  const p = new THREE.Vector3().addScaledVector(HF, x).addScaledVector(HS, y).addScaledVector(HU, z).add(HEAD_ORIGIN);
+  headVox.push({ p, s, c: col });
+}
+```
+
+Then build InstancedMesh:
+
+```js
+const headMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), headMat, headVox.length);
+const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s3 = new THREE.Vector3();
+headVox.forEach((v, i) => {
+  m.compose(v.p, q.identity(), s3.set(v.s, v.s, v.s));
+  headMesh.setMatrixAt(i, m);
+  headMesh.setColorAt(i, v.c);
+});
+```
+
+Material: MeshStandardMaterial roughness 0.4 metalness 0.45 flatShading.
+
+Add to dragonGroup.
+
+Now the geometry details. Local axes: x forward (snout direction), y side (positive = dragon's left?), z up.
+
+Head origin at spine[0] pushed forward a bit: ORIGIN = spine[0] + HF*0.2. Neck radius 1.59, so head skull width ~1.7 fits.
+
+**Skull**: ellipsoid centered at (0.7, 0, 0.25), radii (0.85, 0.95, 0.8):
+
+```js
+for (let x = -0.3; x <= 1.7; x += HV)
+  for (let y = -1.0; y <= 1.0; y += HV)
+    for (let z = -0.7; z <= 1.2; z += HV) {
+      const d = ((x-0.7)/0.85)**2 + (y/0.95)**2 + ((z-0.25)/0.8)**2;
+      if (d <= 1) hvox(x, y, z, HV, gold color with jitter);
+    }
+```
+
+That's ~ (2/0.22)*(2/0.22)*(1.9/0.22) ≈ 9*9*8.6 ≈ 700 candidates, ~60% inside ≈ 420 voxels. Fine.
+
+**Snout (口鼻)**: box from x 1.5 to 3.0, cross-section rounded rect y ±0.55, z -0.45..0.5, tapering toward the front:
+
+```js
+for (let x = 1.5; x <= 3.0; x += HV) {
+  const f = (x - 1.5) / 1.5; // 0..1
+  const wy = 0.55 - 0.2 * f;   // 鼻端收窄
+  const wz0 = -0.45 + 0.1*f, wz1 = 0.5 - 0.15*f;
+  for (let y = -wy; y <= wy; y += HV)
+    for (let z = wz0; z <= wz1; z += HV)
+      hvox(...)
+}
+```
+
+Slightly darker gold or same. Nostrils: at x=2.95, y=±0.3, z=0.35: dark voxels (skip filling there? simpler: place small dark box size 0.14 on the surface at the snout front). Actually to make nostrils visible, make the front-most voxel row dark? Simplest: add two small near-black boxes at the snout tip top.
+
+**Mouth/jaws**: mouth line at z = -0.3 (underside of snout). Upper jaw = bottom of snout (already there). Lower jaw: separate slab below, dropped open: x 1.4→2.8, y ±0.5, z from -0.55 to -0.95, slightly narrower toward the front, chin tip rounded. Color: darker gold/bronze underside.
+
+```js
+for (let x = 1.4; x <= 2.8; x += HV) {
+  const f = (x - 1.4) / 1.4;
+  const wy = 0.5 - 0.15 * f;
+  for (let y = -wy; y <= wy; y += HV)
+    for (let z = -0.95 + 0.15*f; z <= -0.5; z += HV)
+      hvox(x, y, z, HV, darker);
+}
+```
+
+**Teeth**: white, size 0.13. Upper teeth hang from the upper jaw rim (z=-0.45) downward to -0.62: at x = 1.7, 2.0, 2.3, 2.6 and y = ±0.42 (and maybe ±0.2): place a voxel at z=-0.55. Lower teeth point up from the lower jaw top (z=-0.5) to -0.35: at x=1.8, 2.2, 2.5, y=±0.38, z=-0.42.
+
+Wait, the lower jaw top is at z=-0.5, upper jaw bottom at z=-0.45 — mouth open gap between -0.45 and -0.5? That's a tiny gap. Let me open the mouth more: lower jaw top at z=-0.75, so gap from -0.45 (upper) down to -0.75. Upper teeth from -0.45 to -0.7 (length 0.25), lower teeth from -0.75 up to -0.5. Adjust: lower jaw slab z from -1.15 to -0.75. Upper teeth: white box at z center -0.58, size 0.14x0.1x0.24 (long down). Use size 0.14 cube at z=-0.58. Lower teeth at z=-0.62? They'd collide. Lower teeth point up from the lower jaw: top of lower jaw is -0.75, teeth from -0.75 to -0.55, center -0.65. OK.
+
+**Eyes**: position (0.85, ±0.8, 0.55). Eye white: small sphere of white voxels size 0.12, radius 0.2: offsets within sphere. Pupil: dark (near-black with a hint of red? use dark brown/black) voxel size 0.14 at the front-outer of the eye white: local offset (0.12, ±0.08, 0.05)? The pupil should face forward/outward: place at x +0.15 from eye center. Also a brow ridge: a few dark gold voxels above the eye at z=0.8.
+
+Eye white cluster:
+
+```js
+function eye(cx, cy, cz, side) {
+  const r = 0.24;
+  for (let dx = -r; dx <= r; dx += 0.12)
+    for (let dy = -r; dy <= r; dy += 0.12)
+      for (let dz = -r; dz <= r; dz += 0.12)
+        if (dx*dx+dy*dy+dz*dz <= r*r) hvox(cx+dx, cy+dy*side?...)
+}
+```
+
+Careful with side mirroring: y positive is one side; for the other eye y negative. Just use cy = ±0.8 and mirror dy accordingly (doesn't matter much).
+
+Pupil: hvox(cx + 0.18, cy, cz + 0.06, 0.16, dark). Hmm, pupil on the front of the eyeball: offset +x (forward). Size 0.18 black. Maybe add a tiny white glint? Not required. Keep pupil dark amber-black.
+
+**Horns**: from top-back of skull (0.35, ±0.45, 0.95), sweeping back-up-out. Parametric: for t in 0..1, 16 steps:
+pos: x = 0.35 - t*1.6 (sweeps back), y = ±(0.45 + t*0.55) (flares outward), z = 0.95 + t*1.1 + Math.sin(t*Math.PI)*0.3 (rises then arcs). Voxel size tapers: 0.26 → 0.12. Color dark amber-brown, maybe darker at base.
+
+Add tines: at t≈0.55, a small branch forward-up: a few voxels.
+
+**Whiskers (龙须)**: two thin curling chains from the snout sides (2.6, ±0.45, -0.35). Curve: for i in 0..22: 
+x = 2.6 + i*0.09 (forward), y = ±(0.45 + 0.25*Math.sin(i*0.35)), z = -0.35 - 0.02*i + 0.3*Math.sin(i*0.5)... let's make an elegant curl: 
+
+```js
+for (let i = 0; i <= 24; i++) {
+  const t = i / 24;
+  const x = 2.7 + t * 1.8;
+  const y = side * (0.45 + 0.35 * Math.sin(t * Math.PI * 1.5));
+  const z = -0.3 - 0.55 * t + 0.25 * Math.sin(t * Math.PI * 2);
+  hvox(x, y, z, 0.1 - 0.04*t, pale gold);
+}
+```
+
+Size tapering 0.1→0.06. Color: pale ivory-gold (hue 0.12, sat 0.6, lit 0.7).
+
+**Mane (颈部鬃毛)**: flame tufts around the neck: for k in 0..13 around angles θ (full circle but denser on top/sides), starting at neck ring (x=-0.2, y=0.9*cosθ... ) Actually the neck is at the back of the head; mane radiates backward-outward. For each of ~14 strands: base at (0.0, 0.85*cosθ, 0.35+0.8*sinθ?) hmm, let's do: base ring around the head-neck junction: base = (-0.1, R*cos θ, 0.3 + R*0.7*sin θ) with R≈1.0, θ sampled. Strand direction: backward (-x) and outward (radial in yz): dir = (-1.2, 0.9*cosθ, 0.9*sinθ) normalized. Place 6-9 voxels along the strand with tapering size 0.2→0.08, color gradient crimson→orange (hue 0.0→0.08, sat 0.9, lit 0.45→0.6). Slight per-strand jitter.
+
+Skip strands at the bottom (θ near -π/2 bottom) — actually keep all, it's a mane around the neck.
+
+All head voxels go into headVox, then a single InstancedMesh added to dragonGroup. Position: head is at spine[0], which is at the coil start angle 0.7 rad, radius 8.4, y 10.2. The head faces outward-forward along -T. T at i=0: spine[1]-spine[0] — along the coil tangent. Fine.
+
+One concern: head voxel count. Skull ~400, snout ~ (1.5/0.22)*(1.0/0.22)*(0.95/0.22) ≈ 6.8*4.5*4.3 ≈ 130, jaw ~80, teeth ~ 4*2*2 + ... ~20 small, eyes ~2*40=80, horns ~2*18=36 + tines, whiskers 2*25=50, mane ~14*7=98. Total ~900. Fine.
+
+Also the head should attach seamlessly to the neck — the skull ellipsoid centered at x=0.7 with radius 0.85 spans x -0.15..1.55, overlapping spine[0] (x=0) region. Good.
+
+Color: golds: base hue 0.11-0.13, sat 0.85-0.95, lit 0.4-0.6. Nostril dark: hue 0.05 sat 0.5 lit 0.12. Teeth white: lit 0.92 sat 0.1. Pupil: lit 0.05, maybe dark red-brown hue 0.02 sat 0.6 lit 0.08. Horns: hue 0.07 sat 0.45 lit 0.28. Whiskers: hue 0.11 sat 0.5 lit 0.72. Mane: gradient.
+
+Let me write the code. Insert before the `// ---- cube ----` section? The head should be after the dragon body (uses nothing from body except spine array and HF etc.). The spine array `spine` is defined in the body block. Head code needs HF/HS/HU computed from spine[0], spine[1].
+
+Insert right after the body mesh creation (after `dragonGroup.add(finMesh);`) and before `// ---- cube ----`.
+
+Code:
+
+```js
+// ---- dragon head: 全体素拼装的精细龙头 ----
+{
+  const HEAD_ORIGIN = spine[0].clone();
+  const HF = new THREE.Vector3().subVectors(spine[0], spine[1]).normalize(); // 头朝前（口鼻方向）
+  const HU = new THREE.Vector3(HEAD_ORIGIN.x, 0, HEAD_ORIGIN.z);
+  if (HU.lengthSq() < 1e-6) HU.set(0, 0, 1);
+  HU.normalize().addScaledVector(HF, -HU.dot(HF)).normalize(); // 背朝线圈外侧 = 头顶
+  const HS = new THREE.Vector3().crossVectors(HU, HF).normalize();
+
+  const vox = [];
+  const gold = (h, s, l) => new THREE.Color().setHSL(h, s, l);
+
+  function hvox(x, y, z, s, c) {
+    const p = new THREE.Vector3()
+      .addScaledVector(HF, x).addScaledVector(HS, y).addScaledVector(HU, z)
+      .add(HEAD_ORIGIN);
+    vox.push({ p, s, c });
+  }
+
+  // 头骨（椭球）
+  for (let x = -0.35; x <= 1.75; x += 0.22)
+    for (let y = -1.0; y <= 1.0; y += 0.22)
+      for (let z = -0.75; z <= 1.25; z += 0.22) {
+        const d = ((x - 0.7) / 0.9) ** 2 + (y / 0.95) ** 2 + ((z - 0.25) / 0.85) ** 2;
+        if (d <= 1) hvox(x, y, z, 0.22, gold(0.115 + (Math.random() - 0.5) * 0.02, 0.9, 0.42 + Math.random() * 0.16));
+      }
+
+  // 口鼻（前伸的鼻管，前端收窄）+ 鼻孔
+  for (let x = 1.5; x <= 3.05; x += 0.22) {
+    const f = (x - 1.5) / 1.55;
+    const wy = 0.55 - 0.22 * f;
+    for (let y = -wy; y <= wy; y += 0.22)
+      for (let z = -0.42 + 0.12 * f; z <= 0.52 - 0.18 * f; z += 0.22)
+        hvox(x, y, z, 0.22, gold(0.12 + (Math.random() - 0.5) * 0.02, 0.88, 0.4 + Math.random() * 0.14));
+  }
+  // 鼻孔（深色小方块，贴在鼻端上侧）
+  hvox(3.0, 0.3, 0.32, 0.16, gold(0.05, 0.5, 0.1));
+  hvox(3.0, -0.3, 0.32, 0.16, gold(0.05, 0.5, 0.1));
+
+  // 下颚（张开的下颌骨）
+  for (let x = 1.35; x <= 2.85; x += 0.22) {
+    const f = (x - 1.35) / 1.5;
+    const wy = 0.52 - 0.18 * f;
+    for (let y = -wy; y <= wy; y += 0.22)
+      for (let z = -1.12 + 0.2 * f; z <= -0.72; z += 0.22)
+        hvox(x, y, z, 0.22, gold(0.1, 0.75, 0.3 + Math.random() * 0.12));
+  }
+
+  // 牙齿：上颚下垂、下颚上伸的小白方块
+  const tooth = (x, y, z) => hvox(x, y, z, 0.13, new THREE.Color().setHSL(0.13, 0.15, 0.92));
+  for (const x of [1.65, 1.95, 2.25, 2.55, 2.8]) {
+    tooth(x, 0.44, -0.56); tooth(x, -0.44, -0.56);
+  }
+  for (const x of [1.8, 2.15, 2.5]) {
+    tooth(x, 0.36, -0.66); tooth(x, -0.36, -0.66);
+  }
+```
+
+Wait — upper teeth hang from the upper jaw bottom (z=-0.42... the snout z range starts at -0.42+0.12f). At the front f=1, snout bottom is -0.30. Hmm, the snout bottom z varies with f: wz0 = -0.42 + 0.12*f → at x=3.0, f≈0.97, bottom ≈ -0.30. So upper teeth at z=-0.56 hang below the snout bottom. Good, visible.
+
+Lower jaw: top at -0.72, slab from -1.12+0.2f to -0.72. Lower teeth point up from the top: at z=-0.66? That's above the jaw top (-0.72), so teeth at -0.66 stick up into the mouth gap. Gap: upper snout bottom ~-0.3..-0.42, lower jaw top -0.72. Mouth opening ~0.3. Upper teeth from -0.45 to -0.68 (center -0.56, size 0.13 → spans -0.49..-0.62). Lower teeth center -0.66 spans -0.59..-0.72 — touches the jaw top, points up to -0.59, just below the upper teeth tip -0.62? Slight overlap/interlock — actually interlocking teeth look fine. OK.
+
+```js
+  // 眼睛：眼白球 + 深色瞳孔 + 眉脊
+  function eye(side) {
+    const cx = 0.95, cy = 0.78 * side, cz = 0.62;
+    const r = 0.26;
+    for (let dx = -r; dx <= r; dx += 0.13)
+      for (let dy = -r; dy <= r; dy += 0.13)
+        for (let dz = -r; dz <= r; dz += 0.13)
+          if (dx * dx + dy * dy + dz * dz <= r * r)
+            hvox(cx + dx, cy + dy, cz + dz, 0.13, new THREE.Color().setHSL(0.12, 0.05, 0.95));
+    // 瞳孔（朝前外）
+    hvox(cx + 0.2, cy + 0.05 * side, cz + 0.08, 0.17, new THREE.Color().setHSL(0.03, 0.7, 0.08));
+    // 眉脊
+    for (let k = 0; k < 4; k++)
+      hvox(0.75 + k * 0.16, cy + 0.1 * side, 0.95 - k * 0.05, 0.15, gold(0.09, 0.6, 0.3));
+  }
+  eye(1); eye(-1);
+```
+
+Hmm, pupil offset +0.2 in x from eye center 0.95 → 1.15, within the skull? Skull spans x up to 1.75 with ellipsoid; at y=0.78 the ellipsoid: ((x-0.7)/0.9)² + (0.78/0.95)² + ... ≤1 → (y/0.95)² = 0.67, so ((x-0.7)/0.9)² ≤ 0.33 → |x-0.7| ≤ 0.52 → x ≤ 1.22. Pupil at 1.15 sticks out slightly at the front-top of the eye — like a protruding dragon eye. Actually Chinese dragon eyes are often bulging. Fine, or reduce to 0.16. Let's use 0.17.
+
+Horns:
+
+```js
+  // 龙角：向后上方弯曲的主角 + 分叉
+  function horn(side) {
+    const N = 16;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const x = 0.45 - t * 1.7;
+      const y = side * (0.42 + t * 0.6);
+      const z = 0.95 + t * 1.15 + Math.sin(t * Math.PI) * 0.35;
+      const s = 0.26 - 0.14 * t;
+      hvox(x, y, z, s, gold(0.08 - t * 0.02, 0.45, 0.3 + t * 0.15));
+      // 角表面粗糙感：偶尔加一个小突起
+      if (i % 5 === 2) hvox(x, y + side * 0.12, z, s * 0.6, gold(0.07, 0.4, 0.25));
+    }
+    // 分叉
+    for (let k = 0; k < 5; k++) {
+      const t = k / 4;
+      hvox(0.1 - t * 0.5, side * (0.75 + t * 0.3), 1.55 + t * 0.45, 0.14 - t * 0.06, gold(0.08, 0.45, 0.35));
+    }
+  }
+  horn(1); horn(-1);
+```
+
+Whiskers:
+
+```js
+  // 龙须：两撇细长的卷须，从小体素串成
+  function whisker(side) {
+    const N = 26;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const x = 2.75 + t * 1.9;
+      const y = side * (0.42 + 0.4 * Math.sin(t * Math.PI * 1.2));
+      const z = -0.25 - 0.6 * t + 0.3 * Math.sin(t * Math.PI * 2.2);
+      hvox(x, y, z, 0.1 - 0.05 * t, new THREE.Color().setHSL(0.11, 0.55, 0.72));
+    }
+  }
+  whisker(1); whisker(-1);
+```
+
+Mane:
+
+```js
+  // 颈部鬃毛：一圈火焰状鬃毛，朱红→橙，绕颈根向后飘
+  {
+    const strands = 16;
+    for (let k = 0; k < strands; k++) {
+      const th = (k / strands) * Math.PI * 2 + 0.2;
+      const by = Math.cos(th), bz = Math.sin(th);
+      const len = 6 + Math.floor(Math.random() * 3);
+      for (let i = 0; i < len; i++) {
+        const t = i / (len - 1);
+        const back = -0.15 - t * (1.1 + 0.5 * Math.abs(by));
+        const spread = 0.85 + t * (0.5 + 0.3 * Math.abs(bz));
+        const x = back;
+        const y = by * spread;
+        const z = 0.3 + bz * spread * 0.9 + t * 0.25;
+        const s = 0.2 - 0.12 * t;
+        hvox(x + (Math.random()-0.5)*0.08, y, z, s, gold(t * 0.09, 0.9, 0.42 + t * 0.2));
+      }
+    }
+  }
+```
+
+Hmm, mane strand direction: base ring at x≈-0.15 (behind the head origin? head origin is at spine[0], skull extends forward +x; the neck is at -x behind). Mane strands go further -x (backward into the neck/body) and radially outward in yz. But wait — the body starts at spine[0] and extends in +T direction... no: HF = forward = direction the snout points = away from the body. The body extends from spine[0] in the -HF direction (toward spine[1]...). So mane at x=-0.15-... goes into the body region. The body voxels at spine[0] have radius 1.59 around the spine point. Mane radially at y≈±0.85-1.35, z≈0.3±0.9 — overlaps with the body disc at spine[0]? The body disc at spine[0] is centered at the origin in the plane perpendicular to T (= -HF... wait T points from spine[0] to spine[1], i.e. into the body; HF = -T. So +x (HF) is forward away from body; -x is into the body. Body at spine[0] occupies x ∈ [-0.17, +0.17] (voxel size 0.34) around the origin, radius 1.59 in the (S,B) plane.
+
+Mane strand base at x=-0.15, radial spread 0.85..1.35+ — that's inside/around the body disc edge (radius 1.59). The strands extend backward (x more negative) into the body — they'd be buried inside the body voxels. Hmm. Better: mane should radiate outward and backward-over the neck, visible above the body surface. Since the body disc radius is 1.59, mane radial spread should start beyond ~1.2 and extend outward to ~2.2, with x going slightly negative (-0.3) to hug the neck. Let me adjust: base ring radius 1.3, extending outward to 2.3:
+
+```
+const spread = 1.25 + t * (0.7 + 0.4 * Math.abs(bz));
+const x = -0.25 - t * 0.5;
+const y = by * spread;
+const z = 0.15 + bz * spread;
+```
+
+This places the mane as a radial flame corona around the neck joint, extending outward past the body silhouette (body radius 1.59, mane reaches up to ~2.3). Visible against the body. Good.
+
+But random jitter per voxel makes it flickery — fine, static anyway.
+
+Actually, determinism: Math.random at build time is fine (built once).
+
+Then build the instanced mesh:
+
+```js
+  const headMat = new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0.5, flatShading: true });
+  const headMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), headMat, vox.length);
+  const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), sv = new THREE.Vector3();
+  vox.forEach((v, i) => {
+    m4.compose(v.p, qq.identity(), sv.set(v.s, v.s, v.s));
+    headMesh.setMatrixAt(i, m4);
+    headMesh.setColorAt(i, v.c);
+  });
+  headMesh.castShadow = headMesh.receiveShadow = true;
+  dragonGroup.add(headMesh);
+```
+
+Note: HF direction — spine[0] is at angle 0.7 on the coil; HF = normalize(spine[0]-spine[1]) points away from the coil (outward along the spiral). The head faces outward from the coil. Fine.
+
+HU: outward radial = "up/back" of the dragon head. Since the coil is roughly horizontal, HU ≈ horizontal outward. The head's top points outward horizontally — the dragon's back faces out of the coil, consistent with the body fins. OK.
+
+Eye placement: eyes at cx=0.95 (near the front-top of the skull), cy=±0.78, cz=0.62 (upper). Skull ellipsoid at y=0.78: |y/0.95|=0.82, so ((x-0.7)/0.9)² ≤ 1-0.67-((z-0.25)/0.85)². At z=0.62: ((0.37)/0.85)²=0.19 → remaining 0.14 → |x-0.7| ≤ 0.34 → x ∈ [0.36, 1.04]. Eye center x=0.95 is inside the skull surface near the edge — the eye white blob (r=0.26) protrudes outward. Bulging dragon eyes. Good.
+
+Pupil at cx+0.17=1.12 — slightly beyond the skull edge at that height, protruding forward like a real dragon eye. Good.
+
+Nostrils at x=3.0: snout spans x 1.5..3.05+0.22 → last column ~3.02. Nostril boxes at 3.0 sit on the front face. z=0.32: snout top at the front: 0.52-0.18f, f=(3.0-1.5)/1.55≈0.97 → top ≈0.35. So the nostril at z=0.32 is just below the top surface — visible on the front/side. y=±0.3, wy at front = 0.55-0.22*0.97≈0.34 — so y=0.3 is near the edge. OK, nostrils visible. Maybe move to z=0.3, fine.
+
+Teeth upper at z=-0.56: snout bottom wz0 = -0.42+0.12f; at x=1.65, f=0.1 → bottom -0.41. Tooth center -0.56, size 0.13 → spans -0.495..-0.625: hangs below the bottom (-0.41). Gap of 0.085 between the jaw and tooth top — floating tooth! Fix: tooth center z=-0.48 so it spans -0.415..-0.545, touching the jaw bottom at -0.41. Set upper tooth z=-0.47.
+
+Lower teeth: lower jaw top at -0.72, tooth center -0.64 spans -0.575..-0.705 — touches the jaw top (-0.72)? Gap 0.015, close enough; set -0.65 → spans -0.585..-0.715, touching. Use z=-0.65.
+
+Mouth gap: upper teeth bottom -0.545, lower teeth top -0.585 — slight overlap, interlocking. Fine.
+
+Horn base position (0.45, ±0.42, 0.95): skull top at z≈? Ellipsoid center z=0.25, radius 0.85 → top z=1.1 at x=0.7,y=0. At y=0.42: ((z-0.25)/0.85)² ≤ 1 - ((x-0.7)/0.9)² - (0.42/0.95)² = 1-0.194-0.195=0.61 → |z-0.25| ≤ 0.66 → z ≤ 0.91. Horn base z=0.95 sits just above the skull surface at that point. Good. Horns sweep back (x decreasing to -1.25) and up (z to ~2.1+). They'll overlap the body/fin region behind? The body at spine[0] is around the origin; horns go back over the neck — fine, they're above (z high).
+
+Wait, horn x goes to 0.45-1.7 = -1.25, which is into/behind the body (body extends -x from spine[0]... no! Body: spine[0] is the first point, body extends toward spine[1], spine[2]... In world coords the body follows the spiral. HF = -T where T = spine[1]-spine[0]. So +x local = away from spine[1] = head direction. -x local = toward spine[1] = into the body. Horns at x=-1.25 are 1.25 units into the body along the spine direction — they'll be inside the body voxels (body radius 1.59 at spine[0], tapering). Horn z rises to ~2.1, above the body radius 1.59 — so the rear part of the horn arcs above the body. The base at z=0.95, x=-1.25: body disc at spine[0] has radius 1.59 in the plane perpendicular to T; the point (x=-1.25 along T, radial 0.42+...) — distance from the spine axis ~ sqrt(0.42² + (0.3+bz*spread)²)... mostly within the 1.59 radius → buried in the body. Hmm, the horn base would be hidden inside the neck.
+
+Fix: make the horns sweep back less and up more, keeping them above the body silhouette: z should exceed ~1.6 quickly. Or start the horns at the top-back of the skull and sweep mostly upward-outward-backward with a strong z rise: z = 0.95 + t*1.6. At t=0.3, z≈1.43+sin arc. Body radius at spine[0] is 1.59 — still borderline. The fins on the back already stick out radially; horns above z 1.6-2.5 will be visible against the sky. Let me increase the rise: z = 0.9 + t*1.9 + sin(tπ)*0.4, and sweep back x = 0.5 - t*1.2 (less deep into the body, ending at -0.7). At t=0.5: z ≈ 0.9+0.95+0.4=2.25 — well above the body (1.59). Base region t<0.3 is partially inside the upper body — acceptable, horns emerge from the top of the skull/neck. Actually the horn base should be on the skull top (x≈0.45, z≈0.95) — that's on the skull, visible. As t increases they arc up and back. At t=0.25, x=0.2, z=0.9+0.475+0.28≈1.66 — right at the body edge, emerging. Good enough; dragon horns sweeping back over the neck is natural.
+
+Also add a secondary small tine forward.
+
+Whiskers from the snout sides (2.75, ±0.42, -0.25) curling forward-down: x to 4.65, y bulging, z dropping to ~-0.85 then curling. Fine, they hang below the snout — visible against the pond/ground below. Good.
+
+Mane: ring of flames around the neck at x≈-0.25..-0.75, radial spread 1.25..~2.4. The body at spine[0..~4] has radius 1.59→~1.4; mane radial 1.25-2.4 straddles the body edge — the inner part (1.25-1.59) is buried, the outer visible. To make the mane more visible, start the spread at 1.45: spread = 1.45 + t*(0.6+0.4|bz|) → reaches ~2.5. And x from -0.2 back to -0.9. The strands radiate outward like a lion's mane around the neck. Good.
+
+Also mane color: crimson→orange gradient by t along the strand, and maybe vary hue by angle: hue = 0.0 + 0.08*t. High saturation 0.9.
+
+One more thing: the head should connect to the neck — the skull ellipsoid at x -0.35..1.75 covers the spine[0] joint. Good.
+
+Voxel size 0.22 for all head parts — fine detail. Teeth 0.12. Eyes: sclera voxels 0.13, pupil 0.18.
+
+Let me also add a slight snout ridge/brow: a row of darker gold voxels above the eyes — included as 眉脊.
+
+Now let me write the final insertion code. Insert right after `dragonGroup.add(finMesh);` and before `// ---- cube ----`.
+
+Code block:
+
+```js
+// ---- dragon head: 全体素拼装的龙头（口鼻/颚/齿/眼/角/须/鬃毛）----
+{
+  const HEAD_ORIGIN = spine[0].clone();
+  const HF = new THREE.Vector3().subVectors(spine[0], spine[1]).normalize();
+  const HU = new THREE.Vector3(HEAD_ORIGIN.x, 0, HEAD_ORIGIN.z);
+  if (HU.lengthSq() < 1e-6) HU.set(0, 0, 1);
+  HU.normalize().addScaledVector(HF, -HU.dot(HF)).normalize();
+  const HS = new THREE.Vector3().crossVectors(HU, HF).normalize();
+
+  const vox = [];
+  const C = (h, s, l) => new THREE.Color().setHSL(h, s, l);
+
+  function hvox(x, y, z, s, c) {
+    const p = new THREE.Vector3()
+      .addScaledVector(HF, x).addScaledVector(HS, y).addScaledVector(HU, z)
+      .add(HEAD_ORIGIN);
+    vox.push({ p, s, c });
+  }
+
+  // 头骨
+  for (let x = -0.35; x <= 1.8; x += 0.22)
+    for (let y = -1.05; y <= 1.05; y += 0.22)
+      for (let z = -0.8; z <= 1.3; z += 0.22) {
+        const d = ((x - 0.7) / 0.92) ** 2 + (y / 0.95) ** 2 + ((z - 0.25) / 0.85) ** 2;
+        if (d <= 1) hvox(x, y, z, 0.22, C(0.115 + (Math.random() - 0.5) * 0.02, 0.9, 0.4 + Math.random() * 0.18));
+      }
+
+  // 口鼻管
+  for (let x = 1.55; x <= 3.05; x += 0.22) {
+    const f = (x - 1.55) / 1.5;
+    const wy = 0.55 - 0.24 * f;
+    for (let y = -wy; y <= wy; y += 0.22)
+      for (let z = -0.4 + 0.14 * f; z <= 0.55 - 0.2 * f; z += 0.22)
+        hvox(x, y, z, 0.22, C(0.12 + (Math.random() - 0.5) * 0.02, 0.88, 0.38 + Math.random() * 0.16));
+  }
+  // 鼻孔
+  hvox(3.02, 0.28, 0.3, 0.16, C(0.06, 0.55, 0.1));
+  hvox(3.02, -0.28, 0.3, 0.16, C(0.06, 0.55, 0.1));
+
+  // 下颚（张口）
+  for (let x = 1.4; x <= 2.9; x += 0.22) {
+    const f = (x - 1.4) / 1.5;
+    const wy = 0.5 - 0.16 * f;
+    for (let y = -wy; y <= wy; y += 0.22)
+      for (let z = -1.14 + 0.22 * f; z <= -0.74; z += 0.22)
+        hvox(x, y, z, 0.22, C(0.09, 0.7, 0.28 + Math.random() * 0.12));
+  }
+
+  // 牙
+  const white = () => C(0.13, 0.12, 0.93);
+  for (const x of [1.7, 2.0, 2.3, 2.6, 2.85]) {
+    hvox(x, 0.42, -0.47, 0.13, white());
+    hvox(x, -0.42, -0.47, 0.13, white());
+  }
+  for (const x of [1.85, 2.2, 2.55]) {
+    hvox(x, 0.34, -0.65, 0.12, white());
+    hvox(x, -0.34, -0.65, 0.12, white());
+  }
+
+  // 眼睛
+  function eye(side) {
+    const cx = 0.95, cy = 0.8 * side, cz = 0.6;
+    const r = 0.27;
+    for (let dx = -r; dx <= r + 1e-6; dx += 0.135)
+      for (let dy = -r; dy <= r + 1e-6; dy += 0.135)
+        for (let dz = -r; dz <= r + 1e-6; dz += 0.135)
+          if (dx * dx + dy * dy + dz * dz <= r * r)
+            hvox(cx + dx, cy + dy, cz + dz, 0.135, C(0.12, 0.04, 0.96));
+    hvox(cx + 0.19, cy + 0.04 * side, cz + 0.06, 0.18, C(0.02, 0.75, 0.07)); // 瞳孔
+    for (let k = 0; k < 4; k++) // 眉脊
+      hvox(0.72 + k * 0.17, cy + 0.12 * side, 0.98 - k * 0.06, 0.16, C(0.08, 0.65, 0.3));
+  }
+  eye(1); eye(-1);
+
+  // 龙角
+  function horn(side) {
+    const N = 16;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const x = 0.5 - t * 1.25;
+      const y = side * (0.4 + t * 0.65);
+      const z = 0.92 + t * 1.9 + Math.sin(t * Math.PI) * 0.4;
+      const s = 0.26 - 0.15 * t;
+      hvox(x, y, z, s, C(0.08 - t * 0.02, 0.45, 0.3 + t * 0.18));
+      if (i % 5 === 2) hvox(x, y + side * 0.13, z - 0.04, s * 0.55, C(0.07, 0.4, 0.24));
+    }
+    for (let k = 0; k < 5; k++) { // 分叉
+      const t = k / 4;
+      hvox(0.15 - t * 0.55, side * (0.8 + t * 0.35), 1.7 + t * 0.5, 0.15 - t * 0.07, C(0.08, 0.45, 0.38));
+    }
+  }
+  horn(1); horn(-1);
+
+  // 龙须
+  function whisker(side) {
+    const N = 26;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const x = 2.8 + t * 1.9;
+      const y = side * (0.4 + 0.42 * Math.sin(t * Math.PI * 1.25));
+      const z = -0.28 - 0.62 * t + 0.3 * Math.sin(t * Math.PI * 2.1);
+      hvox(x, y, z, 0.1 - 0.045 * t, C(0.11, 0.5, 0.74));
+    }
+  }
+  whisker(1); whisker(-1);
+
+  // 颈部鬃毛
+  {
+    const strands = 16;
+    for (let k = 0; k < strands; k++) {
+      const th = (k / strands) * Math.PI * 2 + 0.15;
+      const by = Math.cos(th), bz = Math.sin(th);
+      const len = 6 + (k % 3);
+      for (let i = 0; i < len; i++) {
+        const t = len > 1 ? i / (len - 1) : 0;
+        const x = -0.2 - t * (0.55 + 0.25 * Math.abs(bz));
+        const spread = 1.45 + t * (0.65 + 0.35 * Math.abs(bz));
+        const y = by * spread;
+        const z = 0.15 + bz * spread + t * 0.2;
+        hvox(x, y, z, 0.2 - 0.11 * t, C(t * 0.085, 0.92, 0.4 + t * 0.22));
+      }
+    }
+  }
+
+  const headMat = new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0.5, flatShading: true });
+  const headMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), headMat, vox.length);
+  const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), sv = new THREE.Vector3();
+  vox.forEach((v, i) => {
+    m4.compose(v.p, qq.identity(), sv.set(v.s, v.s, v.s));
+    headMesh.setMatrixAt(i, m4);
+    headMesh.setColorAt(i, v.c);
+  });
+  headMesh.castShadow = true;
+  headMesh.receiveShadow = true;
+  dragonGroup.add(headMesh);
+}
+```
+
+Wait — the body uses `qq`? No, the body code uses `m` locally inside its own block. The head block is a separate `{}` block with its own consts. But the body block already declared `const M`, `const T` etc. inside its own `{}`. The head block's `{}` is separate — fine, no conflicts. But the animation loop declares `const clock` at the top level — fine.
+
+One conflict: the head block uses `const C`, `vox`, etc. inside the block — fine.
+
+Note: the head block is placed after the finMesh add. The body block ended with `dragonGroup.add(finMesh);`. Insert between that and `// ---- cube ----`.
+
+Also `qq.identity()` — Quaternion has identity(). Fine.
+
+Teeth: upper teeth at z=-0.47 hang below the snout (snout bottom at the front ≈ -0.28..-0.4 depending on f; at x=1.7, f=0.1, bottom=-0.414; tooth center -0.47 spans -0.405..-0.535 — touches. At x=2.85, f=0.87, bottom = -0.4+0.122=-0.278; tooth spans -0.405..-0.535, floating 0.13 below the jaw! Hmm. The snout bottom rises toward the front (wz0 = -0.4+0.14f). So at the front the bottom is -0.26. Teeth at fixed z=-0.47 float. Fix: make the tooth z follow the jaw: z = -0.47 + 0.14*f... simpler: place teeth at z depending on x: for upper teeth zTooth = (-0.4 + 0.14 * f) - 0.06. Let me compute per tooth: 
+
+```js
+for (const x of [1.7, 2.0, 2.3, 2.6, 2.85]) {
+  const f = (x - 1.55) / 1.5;
+  const zt = -0.4 + 0.14 * f - 0.055; // 上牙贴住上颚下缘
+  hvox(x, 0.42, zt, 0.13, white());
+  hvox(x, -0.42, zt, 0.13, white());
+}
+```
+
+Upper tooth center zt spans zt±0.065 → top at zt+0.065 = -0.4+0.14f+0.01 — slightly above the jaw bottom, embedded. Good.
+
+Lower teeth: lower jaw top is -0.74 (slab from -1.14+0.22f to -0.74). Teeth point up from the top: center -0.74+0.05 = -0.69, spans -0.625..-0.755 — embedded in the jaw top, tip at -0.625. Upper teeth tips at zt-0.065 ≈ -0.465..-0.335? At f=0.87: zt = -0.4+0.122-0.055 = -0.333, spans -0.268..-0.398. Lower tooth tip -0.625. Mouth gap between -0.398 and -0.625 — open mouth, interlocking not touching. Fine, looks like an open mouth with teeth. Good.
+
+Horn position: base (0.5, ±0.4, 0.95) on the skull top. Skull ellipsoid at x=0.5: ((0.5-0.7)/0.92)² = 0.047; at y=0.4: (0.42)²=0.176; remaining for z: 0.777 → |z-0.25| ≤ 0.85*0.88=0.75 → z ≤ 1.0. Horn base z=0.92 embedded in the skull top. Good.
+
+Horn sweep: x from 0.5 to -0.75 (back over the neck), y flares to ±1.05, z rises to 0.92+1.9+0.4·sin... at t=1: z=2.82. Horns arc up and back — visible above the body (radius 1.59). At mid t, z≈2.0+. Good.
+
+Horn taper s: 0.26→0.11. Color dark amber → lighter at the tip. Bumps every 5 segments.
+
+Whiskers: from (2.8, ±0.4, -0.28) curling forward-down. z: -0.28 -0.62t + 0.3 sin(2.1πt): at t=0.5, sin(1.05π)≈-0.156 → z≈-0.59-0.047=-0.64; at t=1: sin(2.1π)=sin(0.1π)=0.309 → z=-0.9+0.093=-0.81. Curling down and slightly forward. y bulges to ±0.82 mid. Thin voxels 0.1→0.055. Good.
+
+Mane: 16 strands around the neck ring, radial spread 1.45→~2.45, x from -0.2 back to ~-0.9. Flame colors crimson→orange. The body disc at spine[0] has radius 1.59 — the mane inner edge 1.45 is slightly embedded, outer visible. Good.
+
+One concern: the head is at spine[0], which is at coil angle 0.7, radius ~8.4, y≈10.2. The head faces HF = outward from the coil. The dragon's head floats outside the coil ring, above the island edge? Coil radius 8.4-10.4 from the center; the head extends another ~2-3 outward → xz radius ~11-13 from center — still within island radius 26. Fine. Head y ≈ 10.2+0.6 ≈ above the ground. Floating dragon — fine per spec (巨龙在空中).
+
+Also eyes: add a golden iris ring? Spec: 眼白+瞳孔 only. Keep white + dark pupil. Maybe make the pupil dark red-brown for a dragon feel: hue 0.02 sat 0.8 lit 0.12. Fine.
+
+Now, where exactly to insert: after `dragonGroup.add(finMesh);`. The patch anchor:
+
+```
+ dragonGroup.add(finMesh);
+ 
++// ---- dragon head ----
+...
+ // ---- cube ----
+```
+
+Let me write the patch.
+dsh: reasoning:
+I made a typo: `for (let k = 0; k < strands; strands; k++)` — the increment is `strands` instead of `i++`. Wait, the loop variable is `k`, and the increment is `strands`. This is wrong: `k++` should be the increment. Actually, `strands` as the third expression evaluates strands (a number) but doesn't increment k → infinite loop. Fix: `k++`.
+dsh: reasoning:
+Fixed the loop increment bug. Done — stopping here with a brief note.

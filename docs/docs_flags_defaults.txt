@@ -1,0 +1,233 @@
+===== engine =====
+## help | default= | value= | type= | choices=     
+## model | default= | value=FILE | type=string | choices=     the .basalt model file (required): the dense weights, experts, source tensors (embedding, PLE table, native projections, head), draft layer and 8-bit hyper-connection copies all come from it; the expert profile from --expert-profile, else data/profiles
+## expert-profile | default= | value=P | type=string | choices=     the expert profile to place at start (the format of data/profiles) instead of the engine's own for the model
+## tokens | default= | value=LIST | type=custom | choices=     the prompt as comma-separated token IDS (required)
+## tokens-file | default= | value=PATH | type=custom | choices=     pretokenized prompt, commas or whitespace (alternative to --tokens)
+## ple-io | default=direct | value=direct|ram | type=string | choices=     n-gram table reads. direct (default): 4 KiB SSD reads, the table stays out of the engine's memory; ram: mmap with the whole table locked in RAM at start
+## ple-row-cache | default=1048576 | value=N | type=i64 | choices=     bounded cache of fetched rows, 90 B each (default {default}; 0 = off)
+## ple-inflight | default=256 | value=N | type=int | choices=     outstanding SSD reads (default {default})
+## ple-delay-us | default=0.0 | value=U | type=f64 | choices=     fault injection: each row read completes no earlier than U us
+## kv | default= | value=FORMAT | type=string | choices=     [{'usage': '--kv fp16|int8', 'text': 'KV storage: int8 codes + fp16 scale per 64 values, half the\nVRAM; default fp16'}, {'usage': '--kv nvfp4', 'text': "4-bit K/V: E2M1 codes + an E4M3 scale per 16 values, K after a Hadamard\nrotation; about half of int8's memory, one card"}, {'usage': '--kv k8v4', 'text': "hybrid: INT8 K (exact attention scores) + rotated Q4_0 V, 816 B/cell\n(vs int8's 1,056); n
+## kv-resident | default=0 | value=N | type=i64 | choices=     KV streaming: keep N cells of each QSA layer in VRAM (min 20480) and the whole K/V in pinned RAM; the freed VRAM goes to expert slots. 0 (default): all of it in VRAM. A context of N cells or fewer is not streamed. The dense stack: each attention layer keeps its first N cells in VRAM and the rest in pinned RAM, read over the bus by every decoded token (no minimum)
+## serve | default= | value= | type= | choices=     stay resident and take requests on stdin (the server's mode)
+## exp | default= | value=NAME=VALUE[,...] | type=custom | choices=     diagnostics; concur9_logit_hash=1 prints a hash of each accepted row's logits on stderr; beside_loan=1 makes a prompt read beside decoding slots lend cache slots even when the card has room for its buffers
+## gpu | default= | value=A,B,..|all | type=string | choices=     the GPUs to use, as nvidia-smi numbers them (within CUDA_VISIBLE_DEVICES when set): exactly these, the first the main card; all = every visible card, in order. Default: GPU 0 alone
+## gpu-mode | default= | value=MODE | type=string | choices=     what two or more GPUs do together, required with them: peer (the main card runs every layer and the others help), split (the layers are divided) or tensor
+## gpu-share | default= | value=A,B,.. | type=string | choices=     the cards' relative shares, one positive number per card in the order of --gpu (like 3,1); not with one card
+## gpu-plan | default= | value= | type= | choices=     print the GPU choice as one JSON line and exit (no model needed)
+## plan-reclaim-mib | default= | value=CARD:MIB,.. | type=custom | choices=     --gpu-plan: count this much more of each card as free, by --gpu number (like 0:21504,1:3100): the memory of a running server the planned start replaces
+## mtp-window | default=32768 | value=N | type=i64 | choices=     the drafter attends to the last N cells (default {default}; 0 = every cell)
+## stop-eos | default= | value= | type= | choices=     stop when the model emits an end-of-turn token
+## eos-ids | default= | value=LIST | type=custom | choices=     the end-of-turn token ids for --stop-eos (default the pack's); implies it
+## prompt-cache-root | default=2048 | value=N | type=i64 | choices=     --serve: checkpoint a prompt's first turn boundary when it is at least N tokens long (default {default}, 0 = never)
+## stall-seconds | default=60 | value=N | type=int | choices=     --serve: end the engine when a request's heartbeat stops for N s and restart it, rather than leave a stuck kernel holding the GPU (default {default}, 0 = never).  A prompt layer reading experts from the SSD can take longer than a decode step
+## max-new | default=16 | value=N | type=i64 | choices=     tokens to generate (default {default})
+## max-context | default=8192 | value=N | type=i64 | choices=     KV/state capacity (default {default})
+## rope-scaling | default= | value=T | type=string | choices=     extend the context past the trained one: none, linear (position interpolation) or yarn - llama.cpp's types and names. Default: the model file's rope keys, else none. Fixed at startup: K in the cache is post-RoPE, so one run one scaling
+## rope-scale | default=0.0 | value=F | type=f64 | choices=     the extension factor for linear/yarn (default: the model file's factor, else 1 = off)
+## rope-freq-base | default=0.0 | value=N | type=f64 | choices=     the raw ggml knobs: the frequency base (0 = the model's) and
+## rope-freq-scale | default=0.0 | value=F | type=f64 | choices=     the angle shrink (0 = 1/--rope-scale)
+## yarn-orig-ctx | default=0.0 | value=N | type=f64 | choices=     the trained context the correction targets (0 = the model's)
+## yarn-ext-factor | default=-1.0 | value=F | type=f64 | choices=     [{'usage': '--yarn-ext-factor F --yarn-attn-factor F --yarn-beta-fast F --yarn-beta-slow F', 'text': "\nYaRN's knobs; defaults: -1 (auto: 1 for yarn), 1, 32, 1"}]
+## yarn-attn-factor | default=1.0 | value=F | type=f64 | choices=     
+## yarn-beta-fast | default=32.0 | value=F | type=f64 | choices=     
+## yarn-beta-slow | default=1.0 | value=F | type=f64 | choices=     
+## greedy | default= | value= | type= | choices=     argmax (the default)
+## seed | default=0 | value=S | type=custom | choices=     enable sampling with this Philox seed
+## top-k | default=20 | value=N | type=int | choices=     [{'usage': '--top-k N --top-p F --temperature F', 'text': ''}]
+## top-p | default=0.95 | value=F | type=custom | choices=     
+## temperature | default=1.0 | value=F | type=custom | choices=     
+## dump-residual | default= | value=PATH | type=string | choices=     write the final R (hc x n_embd, f32) for head bisection
+## dump-routing | default= | value=PATH | type=string | choices=     write the routed expert ids and weights per layer per position
+## no-capture | default= | value= | type= | choices=     run the layers directly instead of replaying graphs
+## vision | default= | value= | type= | choices=     --serve takes images and videos, encoded in this process (it reads the model file's vision/mmproj in place): ENC and ENCV requests borrow expert-cache slots for the encoder and give them back refilled
+## vision-external | default= | value= | type= | choices=     --serve takes images whose embeddings come from basalt-vision --model FILE (GENI requests)
+## no-prompt-skip | default= | value= | type= | choices=     a model that stops far prompt rows short runs them through every layer: slower reads, the same math from the last prompt token on, another batch shape's rounding
+## prompt-cache | default=6 | value=N | type=int | choices=     --serve: keep N conversation checkpoints between requests (default {default}, ~118 MB of RAM each; 0 = read every prompt from the start)
+## checkpoint-pool-mib | default=4096 | value=N | type=count | choices=     --serve: page-locked RAM every slot's checkpoints share, held from the start (default {default}); past it the least recently used checkpoint leaves
+## conversation-cache-mib | default=0 | value=N | type=count | choices=     --serve: RAM budget for parked conversations, held page-locked while they stay parked (default {default} = off)
+## conversation-cache-prefault-mib | default=0 | value=N | type=count | choices=     --serve: background RAM buffer budget for parking (default {default})
+## conversation-cache-slots | default=4 | value=N | type=count | choices=     --serve: at most N parked conversations (default {default})
+## conversation-cache-min-free-mib | default=2560 | value=N | type=count | choices=     --serve: physical RAM floor when parking (default {default})
+## ram-reserve-mib | default=2048 | value=N | type=count | choices=     RAM left free for the rest of the system (default {default}); the expert tiers leave it and the --serve RAM guard holds it (0 = keep nothing, guard off)
+## conversation-cache-min-tokens | default=0 | value=N | type=count | choices=     --serve: park only conversations of at least N tokens (default {default} = park every one)
+## conversation-idle-seconds | default=0 | value=S | type=int | choices=     --serve: an idle conversation leaves VRAM once it has had no turn for S seconds, to a tier that takes it, else dropped, also when a running request wants its room (default {default} = never)
+## conversation-cache-disk-min-tokens | default=-1 | value=N | type=count | choices=     --serve: the disk tier stores only conversations of at least N tokens (default: the model's floor, 8192 for most); RAM parking is unchanged
+## conversation-cache-disk-mib | default=0 | value=N | type=count | choices=     --serve: park conversations on disk, at most N MiB, and read them back when a prompt starts with one, also after a restart (default {default} = off)
+## conversation-cache-disk-queue-mib | default=4096 | value=N | type=count | choices=     --serve: at most N MiB of RAM for queued conversation writes (default {default}). Direct writes from a session bypass the queue
+## conversation-cache-eviction | default=lru | value=NAME | type=choice | choices=['lru', 'value']     --serve: which parked conversation leaves the RAM cache first when it is under pressure: lru (default, the oldest) or value (the least expected prefill saved per MiB of RAM kept)
+## conversation-cache-dir | default= | value=DIR | type=string | choices=     --serve: the disk tier's folder (required with a budget unless the server starts the engine, which uses the model cache folder)
+## vram-elastic | default= | value= | type= | choices=     --serve (opt-in): the expert cache in segments (--vram-segment-mib, default 512), so the command `VRAM <reserve_mib>` (the server's POST /v1/vram) can give VRAM back to other programs between requests and take it back later
+## vram-segment-mib | default=512 | value=N | type=i64 | choices=     
+## max-running | default=0 | value=N | type=int | choices=     --serve: the most requests that run at once (default 1; vLLM's max_num_seqs; 1 is the same as leaving it out). The slots come from the model's KV pool, made beside one conversation of the whole --max-context, and the batch windows are sized for N: more costs more memory at start. A model of one slot takes no slot flag
+## prompt-cache-every | default=16384 | value=N | type=i64 | choices=     --serve: also checkpoint every N fresh prompt tokens (default {default}, 0 = off)
+## turn-token | default=-1 | value=ID | type=i64 | choices=     --serve: the token that opens a chat turn (default the pack's)
+## tail-role-token | default=-1 | value=ID | type=i64 | choices=     --serve: a turn of this role right before the last turn is left out of the conversation checkpoint (a trailing effort turn; default {default} = off)
+## short-read | default=64 | value=N | type=i64 | choices=     --serve: read at most N fresh text tokens through the decode windows instead of the batched prompt path (default {default}, 0 = off)
+## suffix-draft | default=3 | value=N | type=int | choices=     prompt lookup: draft from an earlier repeat of the last N+ tokens of context when it pays (default {default}; 0 = MTP only)
+## spec | default=0 | value=N | type=int | choices=     speculative decoding: verify windows of at most N tokens (the last accepted token plus up to N-1 MTP drafts, sized per window by the drafts' joint chance of acceptance against a threshold adapted per request); 0 or 1 = no speculation (default: the pack's drafter decides, 8 with an MTP drafter and 6 with a DSpark or DFly2 one; 0 without a drafter)
+## drafter | default= | value=NAME | type=choice | choices=['mtp', 'dflash2', 'dmtp']     a pack with an MTP and a block drafter: dmtp (the MTP's first token plus a DFlash 2 block behind it, the default on one card or beside a peer when the pack has the section; not with a layer split), dflash2 (the plain block drafter, the default otherwise) or mtp
+## dmtp-weights | default=nvfp4 | value=FORMAT | type=choice | choices=['bf16', 'nvfp4']     the dmtp drafter's projections: nvfp4 (default) or bf16 (an A/B arm)
+## draft-vocab | default= | value=FILE | type=string | choices=     the token list the drafter's head scores instead of the model's own: a text list of ids where the engine ships one (none = every token), else int32 ids as the converter's --draft-vocab takes them, in place of the pack's list (a drafter whose head scores the whole vocabulary refuses it)
+## draft-experts | default=32 | value=N | type=int | choices=     a DSpark drafter's experts per stage, by model (docs/configuration): one that keeps the N most routed by the shipped ranking takes 32, 64, 96 or 128 (default {default}; 0 = all); one that caches hot experts on the main card takes its slots, 0 to 128 (more is 128; default and any negative N: sized by the card's free VRAM)
+## relaxed-drafting | default= | value=[P] | type=custom | choices=     sampled requests keep a draft the target gives probability >= P even when the target's own draw differs: faster, but NOT the exact sampling distribution (docs/precision/qwen38-flash-next.md#relaxed-drafting). P in (0, 1]; lower is faster and further from exact; the flag alone = 0.5.  Tool calls, control tokens, logit_bias and greedy requests stay exact.  Default off (exact)
+## route-tail-skip | default= | value=[R] | type=custom | choices=     MoE models that take it (docs/configuration): a decode window drops a routed expert no GPU holds when every entry naming it ranks R or lower by router weight (0-based of the model's k): neither copied nor computed, the others keep their weights.  Faster, but LESS ACCURATE than the model (docs/precision/quality.md#lossy-routing-flags). R in 1..k-1, lower drops more; the flag alone = k-1.  Default o
+## route-prior | default= | value=[LAMBDA] | type=custom | choices=     MoE models that take it (docs/configuration): a decode window picks its k experts as if each one a GPU holds had LAMBDA added to its router logit; the weights stay the router's.  Faster, but LESS ACCURATE than the model (docs/precision/quality.md#lossy-routing-flags). LAMBDA in (0, 16], higher routes harder toward held experts; the flag alone = the model's own value (docs/configuration).  Default 
+## grammar | default=off | value=on|off | type=choice | choices=['on', 'off']     --serve: enforce a request's "grammar" (tool-call, JSON-schema or JSON-object grammar) on the sampled tokens; the vocabulary comes from the pack.  Default off
+## script-filter | default=off | value=M | type=choice | choices=['auto', 'ban-cjk', 'ban-latin', 'off']     --serve: suppress cross-lingual script leakage (CJK, Hangul, Kana, Cyrillic, Thai, Arabic, Hebrew, Devanagari): off (default, exact), auto (-10 logit penalty on non-prompt scripts with adaptive unlock; extra redraw only on hits), ban-cjk (-inf hard ban on CJK/Hangul even on Chinese/Korean prompts), or ban-latin (keeps Latin inside code spans and fences). Overridable per request
+## more-samplers | default=off | value=on|off | type=choice | choices=['on', 'off']     --serve: a request may set tfs, typ, top_a, xtc, dyna and sm (koboldcpp's tail filters and dynamic temperature; top_k 1..64).  Default off: such a request is refused
+## kv-pool | default=on | value=on|full|N | type=custom | choices=     a model with a KV pool backs every slot's cells from it, each slot reaching the whole --max-context. on (default): the pool grows as conversations grow and shrinks as they end. N: the KV of N tokens is allocated at start and held, a floor: above it the pool grows and shrinks as with on, back down to N and no lower (N: a count, 300000, 300k or 1M; k is x1000, M is x1000000). full: the floor is --ma
+## mtp-max-t | default=0 | value=M | type=int | choices=     cap the MTP's windows at M tokens (0 = --spec; longer ones come from suffixes)
+## control-vector-scaled | default= | value=FILE:SCALE[,...] | type=custom | choices=     a control vector GGUF on the residual stream (llama.cpp's format; --control-vector FILE = scale 1).  --serve: requests switch it (cvec=0|1)
+## control-vector | default= | value=FILE | type=string | choices=     
+## control-vector-layer-range | default= | value=A B | type=custom | choices=     the layers it follows (inclusive; default 1 .. the last)
+## cvec-mode | default=add | value=add|project | type=choice | choices=['project', 'add']     h += s v (default) or h -= s (h.v) v with v unit
+## cvec-dir | default=per-layer | value=per-layer|single:L | type=custom | choices=     each layer's own direction (default) or layer L's everywhere (project)
+## prefill | default=auto | value=CHUNK | type=custom | choices=     batched prompt processing in chunks of CHUNK tokens (default auto); auto = the fewest equal chunks of at most 16384 tokens (32768 for packs whose expert blobs exceed 1.5 MiB, such as NVFP4), within what the expert cache can lend (with --resident-experts the lent slots the RAM copy backs, else 8192); auto:N (8192, 16384, 32768 or 65536; another N is rounded down to one of them, at least 8192) sets 
+## no-pool | default= | value= | type= | choices=     skip the CPU expert pool (the GPU-only floor)
+## dump-mixed | default= | value=PATH | type=string | choices=     write the post-attention residual (n_embd, f32)
+## dump-final-r | default= | value=FILE | type=string | choices=     append the residual after the last layer (hc x n_embd, f32; the MTP head's input) after every position
+## stage-timing | default= | value= | type= | choices=     per-stage KERNEL-COUNT shares.  NOT a time profile: an uncaptured event interval includes host gaps, so run with --gpu-only-full first
+## graph-only | default= | value= | type= | choices=     MEASURE: replay the 48 `pre` graphs only.  OMITS the 48 `post` graphs and the LM head, so it is NOT the GPU floor
+## gpu-only-full | default= | value= | type= | choices=     MEASURE: replay pre+post for all 48 layers plus the LM head, no pool. THE TRUE PER-TOKEN GPU FLOOR.  Quote this one, not --graph-only.
+## stats | default= | value= | type= | choices=     print the per-stage breakdown
+## profile | default= | value= | type= | choices=     GPU stage times of the decode windows (serve path)
+## wait-stats | default= | value= | type= | choices=     the host's wait times in the decode loop (serve path)
+## gap-warnings | default= | value=[N|all] | type=custom | choices=     [{'usage': '--gap-warnings [N|all]', 'text': 'a warning line per decode gap over N ms (50), with its cause;\nall: no per-slot limit; at most 1000 lines an hour (serve path)', 'pad': 1}]
+## trace-ring | default= | value=SECONDS | type=custom | choices=     flight recorder: the last SECONDS (at most 60) of trace events, dumped to a file on request (serve path)
+## trace-dir | default= | value=DIR | type=string | choices=     where the trace dumps go (default: basalt-traces, serve path)
+## trace-gap-ms | default= | value=MS | type=custom | choices=     a decode gap of MS ms or more dumps the flight recorder too, at most once a minute (serve path)
+## decode-timing | default= | value= | type= | choices=     decode windows, host phases, adaptive swap bytes and the time to the first token by phase (serve path)
+## draft-log | default= | value=FILE | type=string | choices=     one line per decode window for draft-policy study
+## reproducible | default= | value= | type= | choices=     decisions use fixed costs instead of measured times, so greedy requests replayed one at a time repeat their text and expert placement (benchmarks)
+## force-zero-doorbell | default= | value= | type= | choices=     TEST: every decode window on the zero-doorbell graph; the routed experts not in VRAM drop out, so the output is wrong (serve path)
+## ppl-base | default= | value=FILE | type=string | choices=     llama.cpp KL-divergence base for ppl= requests (wikitext KLD gate)
+## ppl-out | default= | value=FILE | type=string | choices=     where ppl= and score= requests write their per-row lines
+## gpu-stages | default= | value= | type= | choices=     capture the layer as three graphs (mixer / ffn+router / post) and time them from OUTSIDE the capture.  The per-stage table on the real graph that --stage-timing cannot give.  Prints and exits.
+## expert-profile-save | default= | value=P | type=string | choices=     --serve: save what the adaptive tier learned (the experts in VRAM, then the routing counted since the start) as a profile at P, on QUIT and every --expert-profile-save-every MIN minutes (default 10; 0 = on QUIT only) between requests; a start with P already there places that profile instead of the engine's; it is the format of data/profiles
+## expert-profile-save-every | default=10.0 | value=F | type=f64 | choices=     
+## expert-cache | default=0 | value=N|auto | type=custom | choices=     keep N expert blobs resident in VRAM and compute their rows on the GPU.  Default auto with an expert profile.  auto = as many as fit in the VRAM left after the weights, the session and --vram-reserve-mib
+## vram-reserve-mib | default=0 | value=N | type=int | choices=     [{'usage': '--vram-reserve-mib N', 'text': 'VRAM left free on the primary GPU for graphs, scratch and the head when\n--expert-cache auto sizes the tier. The value given is kept on every model (0\nincluded); unset, each model leaves its own spare. A model\nraises a value below the floor it needs (128 MiB; 256 on Windows and WSL2)\nand the start log says so', 'pad': 2}]
+## peer-exclusive | default= | value= | type= | choices=     with --resident-experts: experts on the peer are held only there, not also in RAM (less RAM).  The peer is filled from the file; swaps move peer-held experts between the GPUs and RAM through host memory.  Auto when not set (on only when it keeps every expert off the SSD).
+## no-prompt-split | default= | value= | type= | choices=     Qwen4-35B-A3B peer mode: read long prompts entirely on the main card. The peer still computes its experts' rows.
+## peer-reserve-mib | default=600 | value=N[,N..] | type=custom | choices=     [{'usage': '--peer-reserve-mib N[,N..]', 'text': 'VRAM each peer leaves free on its card; a list gives one value per peer in --gpu order (default {default})', 'pad': 2}]
+## adapt-every | default=4 | value=N | type=int | choices=     adaptive expert tier: a round every N decode windows (default 1 for a server, with or without the peer tier; 4 with the layers split over GPUs and outside --serve; 0 = the VRAM experts stay as loaded)
+## adapt-decay | default=0.7 | value=F | type=f64 | choices=     factor the routing counts are multiplied by after each round (default 0.85 on a server with or without the peer tier, 0.7 with the layers split over GPUs and outside --serve); lower forgets sooner
+## prefill-cpu-share | default=0.6 | value=F | type=f64 | choices=     share of the streamed prompt experts the CPU computes, 0 to 1 (default 0.6; 0 = the GPU streams them all).  Fixed, so the output is the same from run to run; a weaker CPU may prefer a lower value
+## adapt-swaps | default=96 | value=N | type=int | choices=     most experts a round swaps into the main GPU (default {default}; 0 = off). On a server without a layer split, a round after one that found twice as many misses swaps four times as many, and the RAM copy keeps 4 N free places
+## peer-adapt-swaps | default=-1 | value=N | type=int | choices=     [{'usage': '--peer-adapt-swaps N', 'text': 'peer cache swaps per adaptation step (default: --adapt-swaps)', 'pad': 2}]
+## pool-workers | default=0 | value=N | type=int | choices=     CPU expert pool worker count.  Auto when not set: every physical core except the one the host loop spins on (on a hybrid CPU, with --pool-affinity auto: P-cores minus 1 plus the E-cores; p-cores: P-cores minus 1), lowered so the workers and the host thread fit a cgroup CPU quota (container CPU limit).  On a hybrid CPU with neither pool flag set, most models' first decode windows measure that count
+## pool-affinity | default=auto | value=MODE | type=choice | choices=['auto', 'p-cores', 'all']     Which cores size the worker pool (workers are not pinned): all (one worker per physical core), auto (hybrid CPUs: the P-cores minus the host's, plus the E-cores) or p-cores (the P-cores minus the host's). Auto when not set.
+## mmap-experts | default= | value= | type= | choices=     opt OUT of the default resident RAM copy, back to a file mapping. The A/B arm: the mmap's rate depends on the OS page cache holding the experts, so cold and warm runs differ.
+## shared-expert-arena | default= | value=FILE | type=string | choices=     back the resident arena with one MAP_SHARED file. Put this file on /dev/shm, not ordinary SSD storage. A small header binds an existing backing file to the same model.
+## resident-cpu-experts | default= | value= | type= | choices=     with mmap and a static profile, keep the experts the GPU cache does not hold resident in ordinary RAM (and the prompt path's lend region as far as RAM allows); adaptive swaps exchange them, so none is read from the file again.
+## resident-experts | default= | value= | type= | choices=     (the default with an expert profile) the low-RAM resident mode: --mmap-experts --resident-cpu-experts with the copy page-locked when possible, the RAM floor left free (see docs/running.md, Memory floors), plain mmap if it does not fit.  Same answers as --mmap-experts for the same placement. The copy leaves --ram-reserve-mib free beside what the engine takes after it, and the OS file cache's floor 
+## resident-budget-gib | default= | value=N | type=custom | choices=     the resident mode with at most N GiB of experts in RAM (hottest first; auto when not set: what fits); a budget that would leave less than the RAM floor free is refused, naming the largest safe value.
+## diag-batch-check | default= | value= | type= | choices=     
+## diag-drafter-gpu | default=-1 | value=N | type=int | choices=     
+## diag-dump | default= | value=FILE | type=string | choices=     
+## diag-fixed-experts | default= | value= | type= | choices=     
+## diag-gpu-check | default= | value= | type= | choices=     
+## diag-gpu-cut | default=0 | value=N | type=int | choices=     
+## diag-gpu-ref | default= | value=FILE | type=string | choices=     
+## diag-gpu-same | default= | value= | type= | choices=     
+## diag-gpu-trace | default= | value=FILE | type=string | choices=     
+## diag-logits | default= | value=FILE | type=string | choices=     
+## diag-main-card-bits | default= | value= | type= | choices=     
+## diag-rows | default=0 | value=N | type=int | choices=     
+## diag-serial-prompt | default= | value= | type= | choices=     
+## diag-teacher | default= | value= | type= | choices=     
+## diag-tier-frozen | default= | value= | type= | choices=     
+## diag-sleep-refuse | default= | value= | type= | choices=     
+## diag-tier-ram | default=-1 | value=N | type=int | choices=     
+## diag-tier-vram | default=-1 | value=N | type=int | choices=     
+## diag-tree-verify | default= | value= | type= | choices=     
+## image | default= | value=FILE | type=string | choices=     a picture for the one-shot prompt: its embedding block goes before the prompt token at --image-at N (every --image needs one; they rise and stay inside the prompt)
+## image-at | default= | value=N | type=i64 | choices=     the prompt index of the --image before it
+## image-pad-id | default=-1 | value=N | type=i64 | choices=     --serve: the prompt token that stands for a picture's rows (default the pack's)
+## prefill-until | default=0 | value=N | type=i64 | choices=     batch the first N prompt positions; the rest run teacher-forced
+## spec-corrupt | default=0 | value=N | type=int | choices=     replace every Nth draft with a wrong token, to test rejection
+## spec-oracle | default= | value=FILE | type=string | choices=     with --spec N on a pack without a drafter: draft from the expected continuation in FILE (the verify exactness test)
+## version | default= | value= | type= | choices=     
+## list-flags | default= | value= | type= | choices=     
+===== server =====
+## mock-engine | default= | value= | type= | choices=     run a scripted engine instead of the model, for clients and tests (no --model needed)
+## model | default= | value= | type= | choices=     the .basalt model file: the engine, tokenizer, sampling and vision come from it
+## engine-bin | default= | value= | type= | choices=     
+## alias | default= | value= | type= | choices=     the model name the API reports (default: the name stored in the model file)
+## max-running | default= | value=N | type=running-count | choices=     the most requests that run at once, 1..{max} (default 1); the rest queue and are admitted as the pool has room, beside one conversation of the whole --max-context that the pool always holds. The batch windows are sized for N at start, so more costs more memory. With --kv-pool full: the slots, each with the whole context's cache held from start. A model of one slot refuses it
+## kv-pool | default=on | value=on|full|N | type=kv-pool | choices=     back every slot's KV cells from one pool (for a model that has one), each slot reaching the whole --max-context. on (default): the pool grows as conversations grow and shrinks as they end. N (a count of tokens: 300000, 300k or 1M; k is x1000, M is x1000000): the KV of N tokens is allocated at start and held, a floor; above it the pool grows and shrinks as with on, never below N. full: the floor is
+## pool-spread | default=False | value= | type= | choices=     in GPU pool mode, route requests without a session ID by load first and shared prompt prefix second (off by default); sessions keep their affinity
+## config | default= | value=FILE | type= | choices=     a JSON file {"server": {...}, "engine": {...}, "models": [{"model": FILE, ...}]}: settings named without the dashes. "server" holds what the server shares, "engine" what applies to every model that takes it, a model entry that model's own; a list gives a flag several values; the command line wins over it, for every model
+## vision | default=off | value=MODE|GPU | type=vision | choices=     image input: off (default), dynamic (inside the engine: it borrows expert-cache slots on the main GPU while it reads an image, no standing VRAM), cpu (no VRAM, slow) or a GPU number, as nvidia-smi numbers them: the encoder sidecar, always on that card
+## vision-exe | default= | value=PATH | type= | choices=     custom path to the basalt-vision executable for a sidecar --vision (cpu or a GPU number); default: basalt-vision beside the engine binary
+## media-cache | default= | value= | type= | choices=     reuse in-memory image embeddings with --vision dynamic when the engine supports it
+## image-url-host | default= | value=HOST[:PORT] | type=image-url-host | choices=     let requests from other machines name http(s) image URLs on exactly this host (repeatable; without a port, 80 and 443). A name must resolve to public addresses; an IP address is taken as written. Requests from this machine need no flag
+## image-dir | default= | value=DIR | type= | choices=     let requests from other machines name image files under this directory (repeatable). Requests from this machine need no flag
+## image-remote-only | default= | value= | type= | choices=     treat requests from this machine as remote too, so they get only data: URLs and what --image-url-host and --image-dir allow. For a server behind anything on this machine that forwards other people's requests
+## host | default=127.0.0.1 | value= | type= | choices=     the address to listen on: 127.0.0.1 = this PC only (the default), 0.0.0.0 = also other devices on your network (give --api-key)
+## script | default= | value= | type= | choices=     the mock engine's answer (default: a short greeting); given more than once, requests get them in turn and the last one repeats
+## port | default=8080 | value= | type=int | choices=     the TCP port to listen on (default 8080)
+## web-host | default= | value= | type= | choices=     the address the page listens on, with --web-port (default 127.0.0.1: this PC only)
+## web-port | default= | value= | type=int | choices=     give the page a port of its own: the page, its data, /status and the model controls listen on --web-host/--web-port, the client APIs (/v1, Anthropic, Kobold, /metrics) on --host/--port, and each port answers 404 for the other's routes (/health answers on both). Must differ from --port. Omitted: one port serves everything
+## gpu | default= | value= | type= | choices=     the GPUs to use, as nvidia-smi numbers them: a number (0), a list whose first is the main card (0,1), or all (default: GPU 0 alone)
+## gpu-mode | default= | value= | type= | choices=     what the GPUs do together, required with two or more: peer (the main card runs every layer, the others help), split (the layers are divided), tensor or pool (one replica per GPU)
+## gpu-share | default= | value= | type= | choices=     the cards' relative shares, one positive number per card in the order of --gpu (3,1); default: by the mode
+## tokenizer | default={root}/pack/full/tokenizer | value= | type= | choices=     tokenizer directory for the mock engine (a byte tokenizer if absent)
+## open | default= | value= | type= | choices=     open the local page in the browser once the model is ready
+## fit-max-tokens | default= | value= | type= | choices=     clamp max_tokens to the remaining context instead of rejecting the request with 400
+## grammar | default=True | value= | type= | choices=     hold every tool call and JSON response format to a grammar in the engine (on by default; a request with strict: true gets it either way); --no-grammar turns it off
+## more-samplers | default= | value= | type= | choices=['on', 'off']     on: a request may set tfs, typical, top_a, xtc, dynatemp and smoothing (they need top_k 1..64); off (the default) such a request gets a 400
+## gbnf-grammar | default= | value= | type= | choices=['on', 'off']     on: a request on any generation API may hold its text to its own `grammar` (GBNF text) or `grammar_schema` (a JSON schema); off (the default) such a request gets a 400. The chat APIs' grammar for tools and response formats is --grammar's either way
+## api-key | default= | value= | type= | choices=     require this key on /v1/* (Authorization: Bearer ... or x-api-key); command line only, not allowed in a --config file
+## api-key-file | default= | value=FILE | type= | choices=     read that key from the first line of FILE, which keeps it out of the process list; command line only
+## allowed-host | default= | value=NAME | type= | choices=     also answer to this Host name (repeatable; "*" turns the check off)
+## cors-origin | default= | value=ORIGIN | type= | choices=     let web pages from this origin use /v1/* (repeatable)
+## session-headers | default= | value=NAMES | type= | choices=     comma-separated HTTP header names prepended to the session-id lookup order
+## max-payload-mib | default=256 | value=MIB | type=int | choices=     the largest request body the server reads, in MiB; a bigger one gets a 413 (default 256)
+## debug | default= | value= | type= | choices=     log one line per request and the raw model text after each reply, and the engine's decode-gap warnings (--gap-warnings)
+## request-lines | default= | value= | type= | choices=     echo the engine's per-request summary on stdout, for a supervisor that only sees this output
+## lazy | default= | value= | type= | choices=     start the API unloaded; load on first request; a sidecar image encoder is dropped, --vision dynamic stays
+## idle-unload | default= | value=SECONDS | type=float | choices=     unload the model after this many seconds without requests; the next request loads it again
+## model-cache-mib | default=0 | value=MIB | type=int | choices=     park a model the router switches away from in RAM, up to this many MiB across all parked models (least recently used out first), so switching back is a RAM copy and not a load from the SSD; 0 = off (Linux; the driver suspends the engine's GPU state)
+## max-loaded-models | default=1 | value=N | type=int | choices=     the most models loaded at once (default 1): a request for a loaded model runs at once, one for another loads it, first ending the models on its cards and, with the count full, the least recently used idle one; two models never share a card
+## max-queue | default=0 | value=N | type=int | choices=     the most requests waiting for their model's turn; one more gets a 429 with Retry-After (0 = no limit, the default)
+## queue-timeout | default=0 | value=SECONDS | type=float | choices=     the longest a request waits for its model's turn; then it gets a 503 with Retry-After (0 = no limit, the default)
+## idle-sleep | default= | value=SECONDS | type=float | choices=     put the model to sleep after this many seconds without requests: its VRAM is freed, its RAM copy, conversations and learned expert placement stay, and the next request wakes it in a few seconds (Linux; the driver suspends the engine's GPU state)
+## temperature | default= | value=N | type=sampling | choices=     default temperature for requests that leave it out, over the model file's: 0 = greedy; higher is more random
+## top-p | default= | value=N | type=sampling | choices=     default top_p for requests that leave it out, over the model file's: nucleus cutoff, 0 < value <= 1 (1 = off)
+## top-k | default= | value=N | type=sampling | choices=     default top_k for requests that leave it out, over the model file's: keep the K likeliest tokens (0 = off: every token)
+## min-p | default= | value=N | type=sampling | choices=     default min_p for requests that leave it out, over the model file's: drop tokens less likely than this times the likeliest, 0..1 (0 = off)
+## presence-penalty | default= | value=N | type=sampling | choices=     default presence_penalty for requests that leave it out, over the model file's: flat penalty on a token seen in the window
+## frequency-penalty | default= | value=N | type=sampling | choices=     default frequency_penalty for requests that leave it out, over the model file's: penalty growing with how often a token was seen
+## repetition-penalty | default= | value=N | type=sampling | choices=     default repetition_penalty for requests that leave it out, over the model file's: multiplicative penalty on seen tokens, > 0 (1 = off)
+## penalty-last-n | default= | value=N | type=sampling | choices=     default penalty_last_n for requests that leave it out, over the model file's: the window the penalties look back over, in tokens (at most 4096)
+## seed | default= | value=N | type=sampling | choices=     default seed for requests that leave it out, over the model file's: fix the random draw, an integer
+## tfs | default= | value=N | type=sampling | choices=     default tfs for requests that leave it out, over the model file's: tail-free cutoff 0..1 (0 or 1 = off)
+## typical | default= | value=N | type=sampling | choices=     default typical for requests that leave it out, over the model file's: locally typical cutoff 0..1 (0 or 1 = off)
+## top-a | default= | value=N | type=sampling | choices=     default top_a for requests that leave it out, over the model file's: keep p >= top_a * p_max^2, 0..1 (0 = off)
+## xtc-threshold | default= | value=N | type=sampling | choices=     default xtc_threshold for requests that leave it out, over the model file's: xtc's drop threshold 0..0.5
+## xtc-probability | default= | value=N | type=sampling | choices=     default xtc_probability for requests that leave it out, over the model file's: xtc's drop chance 0..1 (0 = off)
+## dynatemp-min | default= | value=N | type=sampling | choices=     default dynatemp_min for requests that leave it out, over the model file's: dynamic temperature floor >= 0 (off when = dynatemp-max)
+## dynatemp-max | default= | value=N | type=sampling | choices=     default dynatemp_max for requests that leave it out, over the model file's: dynamic temperature ceiling >= 0
+## dynatemp-exponent | default= | value=N | type=sampling | choices=     default dynatemp_exponent for requests that leave it out, over the model file's: dynamic temperature entropy exponent >= 0
+## smoothing-factor | default= | value=N | type=sampling | choices=     default smoothing_factor for requests that leave it out, over the model file's: koboldcpp smoothing strength >= 0 (0 = off)
+## smoothing-curve | default= | value=N | type=sampling | choices=     default smoothing_curve for requests that leave it out, over the model file's: koboldcpp smoothing curve (a number)
+## thinking-temperature | default= | value=N | type=sampling | choices=     default thinking_temperature for requests that leave it out, over the model file's: the thinking block's temperature; temperature applies after </think>
+## min-free-vram-mib | default= | value= | type=int | choices=     load an unloaded model only when this much VRAM is free, else answer 503
+## reasoning-effort | default= | value= | type=lower | choices=['none', 'low', 'medium', 'high', 'xhigh', 'max']     default reasoning effort for requests that name none (no effort, thinking switch or budget); unset, the model's template decides
+## reasoning-budget-tokens | default= | value=N | type=budget | choices=     default thinking budget for requests that leave reasoning_budget_tokens out (0 = none): at the budget the thinking is closed and the answer starts, so set it below the request's max_tokens
+## reasoning-wrap-up | default=model | value= | type= | choices=['model', 'bare']     how a thinking budget closes: model uses the model's wrap-up (default), bare writes only its close
+## thinking-loop-tokens | default=256 | value=N | type=budget | choices=     end the thinking and let the model answer when it repeats one token this many times in a row inside the thinking (0 = never)
+## thinking-max-codeblocks | default=0 | value=N | type=budget | choices=     end the thinking and let the model answer once it completes N fenced code blocks inside the thinking (0 = off; e.g. 6-8 stops runaway draft-rewrite loops)
+## force-call-on-reopen | default= | value= | type= | choices=     for models that think in blocks: when tools are offered and the model opens a second thinking block before saying anything or calling a tool, close it and force a call, as tool_choice required would (default: the model decides)
+## video-max-tokens | default= | value=N | type=video-tokens | choices=     the most image tokens one video may take over all its frames (default: the model's own budget, else 8192): frames are sampled at 2 a second (4 to 768; a request's video part may ask fps and max_frames) and scaled down together to fit
+## answer-room | default=auto | value=auto|N | type=answer-room | choices=     output tokens kept for closing the thinking and the answer: auto (a quarter of the cap, at least 512, at most half) or a whole number of tokens (0 = none); an explicit request budget of 0 opts out
+## totals-file | default= | value=PATH | type= | choices=     file for persistent token counts (default: <config>.totals.json next to the config, and with several models <config>.totals.<model>.json, the name lowercased with spaces dropped; 'none' or 'off' disables)
+## health-loading | default=200 | value= | type= | choices=['200', '503']     GET /health while a model loads (the start-up load, a swap, a wake): 200 (the default) answers 200 with "loaded": false and the load's percent, as the web page reads; 503 answers 503 with the same fields plus "progress" (0..1), "message" and a Retry-After, for a proxy in front that takes any 200 as ready
+## totals-reset | default= | value= | type= | choices=     reset the persistent counters: move the current file to .prev.json and start fresh
+## cost-in | default=0 | value=USD | type=cost | choices=     price per million input tokens in US dollars (default 0)
+## cost-out | default=0 | value=USD | type=cost | choices=     price per million output tokens in US dollars (default 0)
+## cost-cache-write | default= | value=USD | type=cost | choices=     price per million new (cache-write) input tokens (default: same as --cost-in)
+## cost-cache-hit | default= | value=USD | type=cost | choices=     price per million reused (cache-hit) input tokens (default: same as --cost-in)

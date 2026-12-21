@@ -1,0 +1,108 @@
+{
+ "started": "2026-12-20T11:10:52",
+ "temp": 0.0,
+ "seed": 42,
+ "opts": {
+  "repeats": 5,
+  "tokens": 40000,
+  "long_tokens": 42000,
+  "long_n": 8,
+  "short_n": 6,
+  "quality": false,
+  "prefill": false,
+  "discard": 4,
+  "prime": false,
+  "context": 204800
+ },
+ "results": [
+  {
+   "label": "gsq-base",
+   "round": 0,
+   "extra": [
+    "--arg=--model=C:\\Qwen4-GSQ\\Qwen4-35B-A3B-Uncensored-Heretic-v3-GSQ-RCO-IQ3_XXS-00001-of-00002.gguf",
+    "--arg=--kv=q8_0",
+    "--arg=--vram-reserve-mib=960",
+    "--del=--basinkv",
+    "--del=--basinkv-kv-quant",
+    "--del=--dense-requant",
+    "--del=--hc-fp8",
+    "--del=--snap-dtype",
+    "--del=--expert-profile",
+    "--del=--window",
+    "--del=--prompt-batch",
+    "--del=--stage-ahead",
+    "--del=--stage-ring",
+    "--del=--stage-next",
+    "--del=--tail-skip",
+    "--del=--defer-rank",
+    "--del=--cache-bias",
+    "--del=--cache-bias-from-rank",
+    "--del=--expert-swaps",
+    "--del=--dflash2",
+    "--del=--draft-screen",
+    "--del=--leviathan",
+    "--del=--draw-temp"
+   ],
+   "started": true,
+   "start": "ready in 22s",
+   "at": "11:05:45",
+   "gdn_line": "strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 379 MiB snapshots eliminated)",
+   "pool_line": "strata-poly: VRAM pool: 3592 MiB claimed for the run (the card had 4633 MiB free; margin left outside it 960 MiB, under the OS's budget for this process; the most the model can use: 15654 MiB)",
+   "experts_line": "strata-poly: loaded in 11.3 s; 3123 of 10496 routed experts in VRAM (3.5 GiB), 6 CPU threads",
+   "short_decode": {
+    "n": 6,
+    "median": 88.6,
+    "min": 62.017438963343054,
+    "max": 91.04047806019418,
+    "spread_pct": 32.8,
+    "samples": [
+     62.017438963343054,
+     81.14880485477171,
+     86.7426010262481,
+     90.47523554436765,
+     90.94713631742869,
+     91.04047806019418
+    ],
+    "out_tokens": [
+     256,
+     256,
+     256,
+     256,
+     256,
+     256
+    ]
+   },
+   "long_decode": {
+    "n": 8,
+    "median": 89.3,
+    "min": 78.2,
+    "max": 95.4,
+    "spread_pct": 19.3,
+    "samples": [
+     78.2,
+     84.7,
+     85.9,
+     88.1,
+     90.5,
+     91.0,
+     93.6,
+     95.4
+    ],
+    "draft_accept": 0.881,
+    "out_tokens": [
+     256,
+     256,
+     145,
+     256,
+     256,
+     256,
+     256,
+     256
+    ],
+    "text_sha": "8 variants",
+    "ms_per_step": 11.2,
+    "tok_per_step": 1.0
+   }
+  }
+ ]
+}

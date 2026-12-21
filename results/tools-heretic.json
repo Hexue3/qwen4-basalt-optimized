@@ -1,0 +1,77 @@
+{
+ "label": "heretic",
+ "effort": "high",
+ "declared": [
+  "list_dir",
+  "read_file",
+  "run_command"
+ ],
+ "valid": 6,
+ "undeclared": 0,
+ "no_call": 0,
+ "error": 0,
+ "rows": [
+  {
+   "i": 0,
+   "outcome": "ok ['list_dir']",
+   "names": [
+    "list_dir"
+   ],
+   "thinking": 0,
+   "tps": 88.79433936221196,
+   "wall_s": 2.1
+  },
+  {
+   "i": 1,
+   "outcome": "ok ['list_dir']",
+   "names": [
+    "list_dir"
+   ],
+   "thinking": 44,
+   "tps": 80.96865126787144,
+   "wall_s": 2.1
+  },
+  {
+   "i": 2,
+   "outcome": "ok ['run_command']",
+   "names": [
+    "run_command"
+   ],
+   "thinking": 6,
+   "tps": 80.79723103166536,
+   "wall_s": 0.6
+  },
+  {
+   "i": 3,
+   "outcome": "ok ['list_dir', 'read_file']",
+   "names": [
+    "list_dir",
+    "read_file"
+   ],
+   "thinking": 9,
+   "tps": 87.42053209848727,
+   "wall_s": 0.9
+  },
+  {
+   "i": 4,
+   "outcome": "ok ['run_command', 'list_dir']",
+   "names": [
+    "run_command",
+    "list_dir"
+   ],
+   "thinking": 18,
+   "tps": 94.36855639729465,
+   "wall_s": 1.0
+  },
+  {
+   "i": 5,
+   "outcome": "ok ['read_file']",
+   "names": [
+    "read_file"
+   ],
+   "thinking": 0,
+   "tps": 100.05042541400836,
+   "wall_s": 0.5
+  }
+ ]
+}

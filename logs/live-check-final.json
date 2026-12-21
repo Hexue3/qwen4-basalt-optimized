@@ -1,0 +1,18 @@
+{
+ "short": {
+  "tail": [
+   "median decode tps @ final-short: 171.6  (min 123.9 / max 183.2)",
+   "median prefill tps @ final-short: 6471.4"
+  ],
+  "cpu_cores": 5.78,
+  "wall_s": 13.5
+ },
+ "long": {
+  "tail": [
+   "median decode tps @ final-long: 151.2  (min 141.0 / max 161.8)",
+   "median prefill tps @ final-long: 1385939.2"
+  ],
+  "cpu_cores": 5.18,
+  "wall_s": 37.9
+ }
+}

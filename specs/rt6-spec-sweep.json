@@ -1,0 +1,7 @@
+[
+ {"name": "rt6sw-base", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []},
+ {"name": "rt6sw-spec10", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--spec", "10"]},
+ {"name": "rt6sw-suffix6", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--suffix-draft", "6"]},
+ {"name": "rt6sw-spec10suffix6", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--spec", "10", "--suffix-draft", "6"]},
+ {"name": "rt6sw-base2", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []}
+]

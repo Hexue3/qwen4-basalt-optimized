@@ -1,0 +1,109 @@
+{
+ "started": "2026-12-20T00:35:24",
+ "repeats": 5,
+ "tokens": 40000,
+ "results": [
+  {
+   "label": "base",
+   "extra": [],
+   "started": true,
+   "start": "ready in 98s",
+   "gdn_line": "strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 126 MiB snapshots eliminated)",
+   "pool_line": "strata-poly: VRAM pool: 4464 MiB claimed for the run (the card had 4929 MiB free; margin left outside it 384 MiB, under the OS's budget for this process; the most the model can use: 18897 MiB)",
+   "experts_line": "strata-poly: loaded in 92.9 s; 2644 of 10240 routed experts in VRAM (4.4 GiB), 6 CPU threads",
+   "prefill": {
+    "median": 1515.0,
+    "min": 1491.8,
+    "max": 1534.2,
+    "stdev": 16.2,
+    "spread_pct": 2.8,
+    "samples": [
+     1534.2,
+     1515.0,
+     1501.3,
+     1517.1,
+     1491.8
+    ]
+   },
+   "quality": "score 6/6 -> C:\\Users\\hhh\\Desktop\\本地部署\\qwen4-bench\\results\\quality-ab-base.json"
+  },
+  {
+   "label": "draftboost2",
+   "extra": [
+    "--arg=--draft-cache-boost=2.0"
+   ],
+   "started": true,
+   "start": "ready in 107s",
+   "gdn_line": "strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 126 MiB snapshots eliminated)",
+   "pool_line": "strata-poly: VRAM pool: 4464 MiB claimed for the run (the card had 4929 MiB free; margin left outside it 384 MiB, under the OS's budget for this process; the most the model can use: 18897 MiB)",
+   "experts_line": "strata-poly: loaded in 100.8 s; 2644 of 10240 routed experts in VRAM (4.4 GiB), 6 CPU threads",
+   "prefill": {
+    "median": 1546.8,
+    "min": 1499.1,
+    "max": 1569.7,
+    "stdev": 29.0,
+    "spread_pct": 4.6,
+    "samples": [
+     1499.1,
+     1535.9,
+     1569.7,
+     1568.7,
+     1546.8
+    ]
+   },
+   "quality": "score 6/6 -> C:\\Users\\hhh\\Desktop\\本地部署\\qwen4-bench\\results\\quality-ab-draftboost2.json"
+  },
+  {
+   "label": "reserve256",
+   "extra": [
+    "--arg=--vram-reserve-mib=256"
+   ],
+   "started": true,
+   "start": "ready in 96s",
+   "gdn_line": "strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 126 MiB snapshots eliminated)",
+   "pool_line": "strata-poly: VRAM pool: 4592 MiB claimed for the run (the card had 4929 MiB free; margin left outside it 256 MiB, under the OS's budget for this process; the most the model can use: 18897 MiB)",
+   "experts_line": "strata-poly: loaded in 91.2 s; 2720 of 10240 routed experts in VRAM (4.5 GiB), 6 CPU threads",
+   "prefill": {
+    "median": 1515.9,
+    "min": 1501.4,
+    "max": 1518.3,
+    "stdev": 8.1,
+    "spread_pct": 1.1,
+    "samples": [
+     1501.4,
+     1518.3,
+     1516.5,
+     1515.9,
+     1502.9
+    ]
+   },
+   "quality": "score 6/6 -> C:\\Users\\hhh\\Desktop\\本地部署\\qwen4-bench\\results\\quality-ab-reserve256.json"
+  },
+  {
+   "label": "window3",
+   "extra": [
+    "--arg=--window=3"
+   ],
+   "started": true,
+   "start": "ready in 101s",
+   "gdn_line": "strata-poly: qwen4: GDN read-only verify active (30 layers, max_rows=15, 28.7 MiB stash; up to 63 MiB snapshots eliminated)",
+   "pool_line": "strata-poly: VRAM pool: 4464 MiB claimed for the run (the card had 4929 MiB free; margin left outside it 384 MiB, under the OS's budget for this process; the most the model can use: 18897 MiB)",
+   "experts_line": "strata-poly: loaded in 95.6 s; 2644 of 10240 routed experts in VRAM (4.4 GiB), 6 CPU threads",
+   "prefill": {
+    "median": 1513.2,
+    "min": 1489.9,
+    "max": 1514.8,
+    "stdev": 11.3,
+    "spread_pct": 1.6,
+    "samples": [
+     1489.9,
+     1514.8,
+     1513.6,
+     1513.2,
+     1497.8
+    ]
+   },
+   "quality": "score 6/6 -> C:\\Users\\hhh\\Desktop\\本地部署\\qwen4-bench\\results\\quality-ab-window3.json"
+  }
+ ]
+}

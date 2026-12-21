@@ -1,0 +1,109 @@
+[server] legend   pp=prompt read  tg=generation  c=cached  acc=drafts accepted  dl=tokens per window  hit=expert cache  pcie=routed experts over PCIe
+[server] ready    http://127.0.0.1:8090/v1  openai+anthropic  stats http://127.0.0.1:8090/
+[server] Qwen4-35B-A3B  kv=nvfp4 ctx=262144 ple-io=direct drafter=mtp suffix-draft=3 reserve=256MiB pool=11 checkpoint-pool=512MiB ram-reserve=1024MiB resident-experts adapt-every=2 adapt-swaps=32 adapt-decay=1.0 max-running=1 decode-timing wait-stats gap-warnings=all verify-window=8 requested-spec=6 temp=1.0 top_p=0.95 top_k=20
+[server] engine log: C:\Users\hhh\.cache\basalt\2b6e2668d86e1b56\engine.log
+[server] warning: this CPU has no AVX-512: the expert kernels run on AVX-2 (multi-token for the i-quant gate/up rows)
+[server] planning weight allocation
+[server] auto     ram-experts=15.4GB pool-affinity=auto
+[server] ram      floor 3.5 GiB (0.0 file cache) of 18.8 GiB free, 0.0 GiB experts on SSD, RAM copy target 13.6 GiB
+[server] placed   cuda0 5.8GiB 2.0s
+[server] placed   ram 14.5GiB 6.3s
+[server] loaded   20.3GiB 12.4s  cuda0=5.8GiB ram=14.5GiB
+[server] kv       0.1/2.0GiB cuda0 elastic slots=1 ceiling=262144
+[server] slots    slots 1 × up to 262144 ctx, others queue
+[server] weights  loaded, ctx=262144 images=off
+[server] s1 read  pp=24576/73727 4612t/s 5s
+[server] s1 read  pp=49152/73727 4632t/s 11s
+[server] s1 read  pp=73723/73727 4586t/s 16s
+12-21 02:25:48 basalt gap: warning: slot=0 cause=other gap_ms=95.8 bar_ms=50 site=batch_window window_ms=48.3 round_ms=2.4 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.0 cpu_offload_ms=37.9 host_ms=0.3 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10005703 suppressed=0
+12-21 02:25:48 basalt gap: warning: slot=0 cause=other gap_ms=63.5 bar_ms=50 site=batch_window window_ms=26.0 round_ms=4.2 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=6.8 cpu_offload_ms=17.8 host_ms=0.4 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10005766 suppressed=0
+[server] s1 done  pp=73727/0c 16.6s 4454t/s  tg=16 46.4t/s acc=58% dl=2.0  ttft=16.6s  end=length  hit=27.0%  pcie=0.0%  ssd=0.4%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+12-21 02:25:48 basalt gap: warning: summary slot=0 over_bar=2 gap_max_ms=95.8 window_gpu=0 cpu_offload=0 kv=0 emit=0 idle=0 command=0 other=2
+12-21 02:25:49 basalt gap: warning: slot=0 cause=other gap_ms=55.9 bar_ms=50 site=batch_window window_ms=21.2 round_ms=1.9 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.1 gpu_wait_ms=7.1 cpu_offload_ms=13.2 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10005942 suppressed=0
+12-21 02:25:49 basalt gap: warning: slot=0 cause=other gap_ms=59.3 bar_ms=50 site=batch_window window_ms=23.3 round_ms=3.3 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=7.1 cpu_offload_ms=15.2 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10006001 suppressed=0
+12-21 02:25:49 basalt gap: warning: slot=0 cause=other gap_ms=76.9 bar_ms=50 site=batch_window window_ms=39.1 round_ms=4.0 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.0 cpu_offload_ms=29.0 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10006129 suppressed=0
+12-21 02:25:49 basalt gap: warning: slot=0 cause=other gap_ms=66.0 bar_ms=50 site=batch_window window_ms=30.2 round_ms=2.8 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=7.8 cpu_offload_ms=21.5 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10006195 suppressed=0
+12-21 02:25:49 basalt gap: warning: slot=0 cause=other gap_ms=63.8 bar_ms=50 site=batch_window window_ms=28.8 round_ms=1.4 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=7.7 cpu_offload_ms=20.1 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10006315 suppressed=0
+12-21 02:25:49 basalt gap: warning: slot=0 cause=other gap_ms=53.8 bar_ms=50 site=batch_window window_ms=17.1 round_ms=2.3 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=7.1 cpu_offload_ms=8.9 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10006368 suppressed=0
+12-21 02:25:49 basalt gap: warning: slot=0 cause=other gap_ms=78.4 bar_ms=50 site=batch_window window_ms=40.2 round_ms=4.9 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=8.7 cpu_offload_ms=30.5 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10006520 suppressed=0
+12-21 02:25:49 basalt gap: warning: slot=0 cause=other gap_ms=74.9 bar_ms=50 site=batch_window window_ms=37.9 round_ms=4.2 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=8.8 cpu_offload_ms=28.0 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10006595 suppressed=0
+12-21 02:25:49 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=51.7 bar_ms=50 site=batch_window window_ms=47.5 round_ms=4.1 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.6 cpu_offload_ms=36.8 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10006647 suppressed=0
+12-21 02:25:49 basalt gap: warning: slot=0 cause=other gap_ms=60.5 bar_ms=50 site=batch_window window_ms=26.6 round_ms=1.0 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=7.9 cpu_offload_ms=17.8 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10006741 suppressed=0
+12-21 02:25:49 basalt gap: warning: slot=0 cause=other gap_ms=51.3 bar_ms=50 site=batch_window window_ms=15.9 round_ms=2.3 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=7.3 cpu_offload_ms=7.6 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10006792 suppressed=0
+[server] live | s1 tg=45/256 47.9t/s | total 48t/s
+12-21 02:25:50 basalt gap: warning: slot=0 cause=other gap_ms=59.3 bar_ms=50 site=batch_window window_ms=23.4 round_ms=4.9 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=7.8 cpu_offload_ms=14.6 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10007020 suppressed=0
+12-21 02:25:50 basalt gap: warning: slot=0 cause=other gap_ms=71.6 bar_ms=50 site=batch_window window_ms=35.8 round_ms=2.9 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=8.8 cpu_offload_ms=25.7 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10007092 suppressed=0
+12-21 02:25:50 basalt gap: warning: slot=0 cause=other gap_ms=62.7 bar_ms=50 site=batch_window window_ms=26.7 round_ms=4.9 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=7.5 cpu_offload_ms=18.2 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10007216 suppressed=0
+12-21 02:25:50 basalt gap: warning: slot=0 cause=other gap_ms=67.0 bar_ms=50 site=batch_window window_ms=34.2 round_ms=1.1 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=8.4 cpu_offload_ms=24.5 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10007283 suppressed=0
+12-21 02:25:51 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=50.5 bar_ms=50 site=batch_window window_ms=48.0 round_ms=2.3 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=10.5 cpu_offload_ms=36.4 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10007945 suppressed=0
+12-21 02:25:51 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=52.4 bar_ms=50 site=batch_window window_ms=47.2 round_ms=5.2 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.8 cpu_offload_ms=36.3 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10008176 suppressed=0
+12-21 02:25:51 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=54.6 bar_ms=50 site=batch_window window_ms=46.1 round_ms=5.0 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.6 cpu_offload_ms=35.4 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10008231 suppressed=0
+12-21 02:25:51 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=54.0 bar_ms=50 site=batch_window window_ms=36.1 round_ms=5.1 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=8.5 cpu_offload_ms=26.5 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10008570 suppressed=0
+[server] live | s1 tg=218/256 72.9t/s | total 73t/s
+12-21 02:25:52 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=69.3 bar_ms=50 site=batch_window window_ms=41.4 round_ms=5.2 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.3 cpu_offload_ms=30.7 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10008866 suppressed=0
+12-21 02:25:52 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=73.3 bar_ms=50 site=batch_window window_ms=44.9 round_ms=5.0 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.3 cpu_offload_ms=34.5 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10008940 suppressed=0
+[server] s1 done  pp=73727/73723c 0.0s  tg=255 75.7t/s acc=75% dl=3.0  ttft=0.1s  end=stop  hit=53.0%  pcie=0.0%  ssd=0.2%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+12-21 02:25:52 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=55.4 bar_ms=50 site=batch_window window_ms=34.3 round_ms=1.4 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=8.3 cpu_offload_ms=25.0 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10009077 suppressed=0
+12-21 02:25:52 basalt gap: warning: summary slot=0 over_bar=22 gap_max_ms=78.4 window_gpu=0 cpu_offload=8 kv=0 emit=0 idle=0 command=0 other=14
+12-21 02:25:53 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=51.6 bar_ms=50 site=batch_window window_ms=40.9 round_ms=5.0 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.3 cpu_offload_ms=30.5 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10010766 suppressed=0
+12-21 02:25:54 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=50.9 bar_ms=50 site=batch_window window_ms=45.6 round_ms=5.2 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.5 cpu_offload_ms=34.9 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10010974 suppressed=0
+12-21 02:25:54 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=52.4 bar_ms=50 site=batch_window window_ms=47.3 round_ms=5.0 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=8.9 cpu_offload_ms=37.2 host_ms=0.1 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10011026 suppressed=0
+[server] live | s1 tg=219/256 110.2t/s | total 110t/s
+12-21 02:25:54 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=58.6 bar_ms=50 site=batch_window window_ms=46.9 round_ms=5.0 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.2 cpu_offload_ms=36.7 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10011085 suppressed=0
+12-21 02:25:54 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=60.0 bar_ms=50 site=batch_window window_ms=47.5 round_ms=5.0 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.4 cpu_offload_ms=36.9 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10011145 suppressed=0
+12-21 02:25:54 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=53.4 bar_ms=50 site=batch_window window_ms=48.4 round_ms=5.0 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.3 cpu_offload_ms=37.7 host_ms=0.2 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10011248 suppressed=0
+12-21 02:25:54 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=58.7 bar_ms=50 site=batch_window window_ms=46.1 round_ms=5.0 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.2 cpu_offload_ms=35.9 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10011307 suppressed=0
+12-21 02:25:54 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=53.0 bar_ms=50 site=batch_window window_ms=42.0 round_ms=2.9 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=8.7 cpu_offload_ms=31.8 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10011360 suppressed=0
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 106.4t/s acc=78% dl=3.3  ttft=0.0s  end=length  hit=62.7%  pcie=0.0%  ssd=0.2%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+12-21 02:25:54 basalt gap: warning: summary slot=0 over_bar=8 gap_max_ms=60.0 window_gpu=0 cpu_offload=8 kv=0 emit=0 idle=0 command=0 other=0
+12-21 02:25:56 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=52.4 bar_ms=50 site=batch_window window_ms=43.8 round_ms=5.4 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.5 cpu_offload_ms=33.3 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10013487 suppressed=0
+12-21 02:25:56 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=53.7 bar_ms=50 site=batch_window window_ms=43.9 round_ms=5.2 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.2 cpu_offload_ms=33.7 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10013540 suppressed=0
+[server] live | s1 tg=215/256 108.8t/s | total 109t/s
+12-21 02:25:56 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=58.6 bar_ms=50 site=batch_window window_ms=45.5 round_ms=5.3 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.0 cpu_offload_ms=35.4 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10013694 suppressed=0
+12-21 02:25:56 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=53.7 bar_ms=50 site=batch_window window_ms=44.9 round_ms=5.1 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.9 cpu_offload_ms=34.0 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10013748 suppressed=0
+[server] s1 done  pp=73727/73726c 0.0s  tg=248 107.0t/s acc=75% dl=3.0  ttft=0.0s  end=stop  hit=65.1%  pcie=0.0%  ssd=0.2%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+12-21 02:25:57 basalt gap: warning: summary slot=0 over_bar=4 gap_max_ms=58.6 window_gpu=0 cpu_offload=4 kv=0 emit=0 idle=0 command=0 other=0
+[server] live | s1 tg=226/256 114.3t/s | total 114t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 117.7t/s acc=75% dl=3.2  ttft=0.0s  end=length  hit=67.5%  pcie=0.0%  ssd=0.2%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=242/256 121.2t/s | total 121t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=253 121.6t/s acc=84% dl=3.1  ttft=0.0s  end=stop  hit=66.6%  pcie=0.0%  ssd=0.2%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+12-21 02:26:03 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=51.7 bar_ms=50 site=batch_window window_ms=46.5 round_ms=5.2 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.1 cpu_offload_ms=36.3 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10020033 suppressed=0
+12-21 02:26:03 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=52.3 bar_ms=50 site=batch_window window_ms=45.2 round_ms=4.8 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=8.8 cpu_offload_ms=35.2 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10020085 suppressed=0
+12-21 02:26:03 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=53.0 bar_ms=50 site=batch_window window_ms=46.7 round_ms=5.2 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.1 gpu_wait_ms=9.9 cpu_offload_ms=35.7 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10020138 suppressed=0
+12-21 02:26:03 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=54.0 bar_ms=50 site=batch_window window_ms=48.8 round_ms=5.1 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.3 cpu_offload_ms=38.5 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10020242 suppressed=0
+12-21 02:26:03 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=57.1 bar_ms=50 site=batch_window window_ms=49.1 round_ms=5.2 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.4 cpu_offload_ms=38.6 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10020299 suppressed=0
+[server] live | s1 tg=219/256 111.2t/s | total 111t/s
+12-21 02:26:03 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=52.6 bar_ms=50 site=batch_window window_ms=46.1 round_ms=5.1 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.0 cpu_offload_ms=36.1 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10020351 suppressed=0
+12-21 02:26:03 basalt gap: warning: slot=0 cause=command gap_ms=91.0 bar_ms=50 site=batch_window window_ms=19.6 round_ms=5.1 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=66.1 gpu_wait_ms=7.1 cpu_offload_ms=11.4 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10020587 suppressed=0
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 108.5t/s acc=79% dl=3.2  ttft=0.0s  end=length  hit=65.4%  pcie=0.0%  ssd=0.2%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+12-21 02:26:04 basalt gap: warning: summary slot=0 over_bar=7 gap_max_ms=91.0 window_gpu=0 cpu_offload=6 kv=0 emit=0 idle=0 command=1 other=0
+12-21 02:26:05 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=52.3 bar_ms=50 site=batch_window window_ms=44.0 round_ms=5.0 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=8.8 cpu_offload_ms=34.1 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10022617 suppressed=0
+12-21 02:26:05 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=50.4 bar_ms=50 site=batch_window window_ms=42.5 round_ms=5.2 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=8.8 cpu_offload_ms=32.6 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10022668 suppressed=0
+12-21 02:26:06 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=53.2 bar_ms=50 site=batch_window window_ms=42.5 round_ms=5.2 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=9.2 cpu_offload_ms=32.0 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10022812 suppressed=0
+[server] live | s1 tg=226/256 113.7t/s | total 114t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 112.4t/s acc=72% dl=3.0  ttft=0.0s  end=length  hit=66.9%  pcie=0.0%  ssd=0.2%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+12-21 02:26:06 basalt gap: warning: summary slot=0 over_bar=3 gap_max_ms=53.2 window_gpu=0 cpu_offload=3 kv=0 emit=0 idle=0 command=0 other=0
+[server] live | s1 tg=215/256 109.1t/s | total 109t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 111.7t/s acc=71% dl=2.6  ttft=0.0s  end=length  hit=69.3%  pcie=0.0%  ssd=0.2%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=216/256 107.8t/s | total 108t/s
+12-21 02:26:10 basalt gap: warning: slot=0 cause=cpu_offload gap_ms=50.2 bar_ms=50 site=batch_window window_ms=41.9 round_ms=5.0 emit_ms=0.0 kv_ms=0.0 idle_ms=0.0 command_ms=0.0 gpu_wait_ms=8.6 cpu_offload_ms=32.0 host_ms=0.0 launch_ms=0.0 side_gpu_wait_ms=0.0 side_cpu_ms=0.0 t=10027628 suppressed=0
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 108.6t/s acc=69% dl=2.8  ttft=0.0s  end=length  hit=67.5%  pcie=0.0%  ssd=0.2%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+12-21 02:26:11 basalt gap: warning: summary slot=0 over_bar=1 gap_max_ms=50.2 window_gpu=0 cpu_offload=1 kv=0 emit=0 idle=0 command=0 other=0
+[server] live | s1 tg=246/256 124.6t/s | total 125t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 126.9t/s acc=85% dl=3.2  ttft=0.0s  end=stop  hit=68.7%  pcie=0.0%  ssd=0.2%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=235/256 119.4t/s | total 119t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 115.9t/s acc=74% dl=3.0  ttft=0.0s  end=length  hit=67.7%  pcie=0.0%  ssd=0.2%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=242/256 121.0t/s | total 121t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 123.1t/s acc=78% dl=3.3  ttft=0.0s  end=length  hit=67.4%  pcie=0.0%  ssd=0.2%

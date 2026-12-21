@@ -1,0 +1,6 @@
+[
+ {"name": "parity2-selfbase-1", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": []},
+ {"name": "parity2-official-1", "copy_exe": "C:\\Qwen4-Basalt\\builds\\official-v0.10.0.exe", "args": []},
+ {"name": "parity2-official-2", "copy_exe": "C:\\Qwen4-Basalt\\builds\\official-v0.10.0.exe", "args": []},
+ {"name": "parity2-selfbase-2", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-base.exe", "args": []}
+]

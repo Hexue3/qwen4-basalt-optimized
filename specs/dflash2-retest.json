@@ -1,0 +1,5 @@
+[
+ {"name": "df2-retest-mtp-base", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--spec", "6"]},
+ {"name": "df2-retest-dflash2-s8", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--drafter", "dflash2", "--spec", "8"]},
+ {"name": "df2-retest-dflash2-s6", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--drafter", "dflash2", "--spec", "6"]}
+]

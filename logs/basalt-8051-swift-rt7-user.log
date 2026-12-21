@@ -1,0 +1,69 @@
+[server] legend   pp=prompt read  tg=generation  c=cached  acc=drafts accepted  dl=tokens per window  hit=expert cache  pcie=routed experts over PCIe
+[server] ready    http://127.0.0.1:8051/v1  openai+anthropic  stats http://127.0.0.1:8051/
+[server] Qwen4-35B-A3B  kv=nvfp4 ctx=262144 ple-io=direct drafter=dflash2 suffix-draft=6 reserve=256MiB pool=0 checkpoint-pool=512MiB ram-reserve=1024MiB resident-experts adapt-every=2 adapt-swaps=32 adapt-decay=0.98 pool-affinity=p-cores route-tail-skip=7 max-running=1 verify-window=8 requested-spec=6 temp=1.0 top_p=0.95 top_k=20
+[server] engine log: C:\Users\hhh\.cache\basalt\781caaad19928428\engine.log
+[server] warning: lossy flags enabled, these flags will affect the accuracy of the served model
+[server] warning: --route-tail-skip 7 drops low-ranked missed experts
+[server] warning: this CPU has no AVX-512: the expert kernels run on AVX-2 (multi-token for the i-quant gate/up rows)
+[server] planning weight allocation
+[server] auto     ram-experts=16.6GB pool=5
+[server] ram      floor 3.5 GiB (0.0 file cache) of 20.0 GiB free, 0.0 GiB experts on SSD, RAM copy target 13.6 GiB
+[server] placed   cuda0 5.5GiB 1.9s
+[server] placed   ram 14.5GiB 6.2s
+[server] loaded   20.0GiB 11.1s  cuda0=5.5GiB ram=14.5GiB
+[server] kv       0.1/1.8GiB cuda0 elastic slots=1 ceiling=262144
+[server] slots    slots 1 × up to 262144 ctx, others queue
+[server] weights  loaded, ctx=262144 images=off
+[server] thinking budget 98288 tokens, output cap 131072 (answer-room auto)
+[server] s1 read  pp=16905/20127 3193t/s 5s
+[server] live | s1 tg=1/131072 | total --
+[server] live | s1 tg=120/131072 59.1t/s | total 59t/s
+[server] s1 done  pp=20127/0c 7.6s 2647t/s  tg=137 59.9t/s acc=56% dl=2.5  ttft=7.7s  end=stop  hit=52.4%  pcie=0.0%
+[server] thinking budget 98288 tokens, output cap 131072 (answer-room auto)
+[server] s1 read  pp=198/203 259t/s 11s
+[server] s1 done  pp=203/0c 0.8s  tg=9 50.9t/s acc=36% dl=1.8  ttft=10.9s  end=stop  hit=50.9%  pcie=0.0%
+[server] live | s1 tg=1/131072 | total --
+[server] live | s1 tg=146/131072 71.6t/s | total 72t/s
+[server] s1 done  pp=20792/20263c 1.3s 418t/s  tg=209 73.5t/s acc=49% dl=2.4  ttft=1.7s  end=stop  hit=60.8%  pcie=0.0%
+[server] thinking budget 98288 tokens, output cap 131072 (answer-room auto)
+[server] live | s1 tg=29/131072 | total --
+[server] live | s1 tg=253/131072 106.6t/s | total 107t/s
+[server] live | s1 tg=452/131072 103.1t/s | total 103t/s
+[server] live | s1 tg=676/131072 105.3t/s | total 105t/s
+[server] live | s1 tg=930/131072 109.9t/s | total 110t/s
+[server] live | s1 tg=1213/131072 115.9t/s | total 116t/s
+[server] live | s1 tg=1472/131072 117.8t/s | total 118t/s
+[server] live | s1 tg=1735/131072 119.6t/s | total 120t/s
+[server] live | s1 tg=1990/131072 120.5t/s | total 120t/s
+[server] live | s1 tg=2229/131072 120.2t/s | total 120t/s
+[server] live | s1 tg=2473/131072 120.3t/s | total 120t/s
+[server] live | s1 tg=2791/131072 123.7t/s | total 124t/s
+[server] live | s1 tg=3097/131072 126.0t/s | total 126t/s
+[server] live | s1 tg=3373/131072 126.8t/s | total 127t/s
+[server] live | s1 tg=3704/131072 129.4t/s | total 129t/s
+[server] live | s1 tg=4029/131072 131.5t/s | total 131t/s
+[server] live | s1 tg=4408/131072 135.0t/s | total 135t/s
+[server] live | s1 tg=4640/131072 133.8t/s | total 134t/s
+[server] live | s1 tg=4830/131072 131.5t/s | total 132t/s
+[server] live | s1 tg=5102/131072 131.6t/s | total 132t/s
+[server] live | s1 tg=5408/131072 132.4t/s | total 132t/s
+[server] live | s1 tg=5805/131072 135.4t/s | total 135t/s
+[server] live | s1 tg=6146/131072 136.9t/s | total 137t/s
+[server] live | s1 tg=6513/131072 138.8t/s | total 139t/s
+[server] live | s1 tg=6847/131072 139.9t/s | total 140t/s
+[server] live | s1 tg=7231/131072 141.8t/s | total 142t/s
+[server] live | s1 tg=7607/131072 143.5t/s | total 144t/s
+[server] live | s1 tg=7970/131072 144.8t/s | total 145t/s
+[server] live | s1 tg=8372/131072 146.7t/s | total 147t/s
+[server] live | s1 tg=8822/131072 149.3t/s | total 149t/s
+[server] live | s1 tg=9245/131072 151.3t/s | total 151t/s
+[server] live | s1 tg=9639/131072 152.7t/s | total 153t/s
+[server] live | s1 tg=9982/131072 153.2t/s | total 153t/s
+[server] live | s1 tg=10394/131072 154.8t/s | total 155t/s
+[server] s1 done  pp=21131/21000c 0.6s  tg=10600 154.0t/s acc=68% dl=3.2  ttft=0.7s  end=stop  hit=78.0%  pcie=0.0%
+[server] thinking budget 98288 tokens, output cap 131072 (answer-room auto)
+[server] live | s1 tg=35/131072 | total --
+[server] live | s1 tg=211/131072 83.7t/s | total 84t/s
+[server] s1 done  pp=31788/31730c 0.4s  tg=225 81.8t/s acc=57% dl=2.5  ttft=0.5s  end=stop  hit=49.9%  pcie=0.0%
+[server] thinking budget 98288 tokens, output cap 131072 (answer-room auto)
+[server] s1 done  pp=32049/32012c 0.2s  tg=58 62.4t/s acc=41% dl=1.9  ttft=0.3s  end=stop  hit=47.0%  pcie=0.0%

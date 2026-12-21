@@ -1,0 +1,33 @@
+{
+  "version": 2,
+  "models": [
+    {
+      "model": "C:\\Qwen4-Basalt\\Qwen4-35B-A3B-NVFP4.basalt",
+      "alias": "Qwen4-35B-A3B",
+      "max-running": 1,
+      "fit-max-tokens": true,
+      "reasoning-effort": "low",
+      "vision": "off"
+    }
+  ],
+  "engine": {
+    "kv": "nvfp4",
+    "max-context": 262144,
+    "ple-io": "direct",
+    "drafter": "mtp",
+    "spec": 6,
+    "suffix-draft": 3,
+    "vram-reserve-mib": 256,
+    "pool-workers": 6,
+    "checkpoint-pool-mib": 512,
+    "ram-reserve-mib": 1024,
+    "resident-experts": true,
+    "adapt-every": 2,
+    "adapt-swaps": 32,
+    "adapt-decay": 1.0
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8051
+  }
+}

@@ -1,0 +1,17 @@
+listening ('127.0.0.1', 8051)
+strata-poly: unknown option  (run with --help to list supported options)
+Traceback (most recent call last):
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\serve.py", line 896, in warmup
+    worker.warm()
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\qwen_local\session.py", line 512, in warm
+    self.proc, self.load_seconds = self.runtime.enter_context(
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\python\python312.zip\contextlib.py", line 526, in enter_context
+    result = _enter(cm)
+             ^^^^^^^^^^
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\python\python312.zip\contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "D:\Qwen4\Qwen4-35B-A3B-Heretic-v3-Q4_K_Pure-Win64\qwen_local\lowbit_engine.py", line 750, in poly_session
+    raise RuntimeError(f"PolyStrata failed to load ({proc.wait()})")
+RuntimeError: PolyStrata failed to load (2)

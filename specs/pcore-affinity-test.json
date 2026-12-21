@@ -1,0 +1,7 @@
+[
+ {"name": "pc-base11", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []},
+ {"name": "pc-pcores-auto", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--pool-workers", "0", "--pool-affinity", "p-cores"]},
+ {"name": "pc-pw6-unbound", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--pool-workers", "6"]},
+ {"name": "pc-pw6-pinned", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--pool-workers", "6"], "affinity_mask": 4095},
+ {"name": "pc-pw11-pinned", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": ["--pool-workers", "11"], "affinity_mask": 4095}
+]

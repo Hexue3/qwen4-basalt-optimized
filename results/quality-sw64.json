@@ -1,0 +1,66 @@
+{
+ "label": "sw64",
+ "score": "6/6",
+ "rows": [
+  {
+   "id": "math",
+   "ok": true,
+   "detail": "ok",
+   "text": "12147",
+   "tps": 72.4,
+   "tokens": 66,
+   "ref_prefix": 5,
+   "ref_len": 5
+  },
+  {
+   "id": "pydict",
+   "ok": true,
+   "detail": "ok",
+   "text": "`dict[key]` 在键不存在时会抛出 `KeyError`，而 `dict.get(key)` 会返回 `None`（或你指定的第二个参数作为默认值），因此不确定键是否存在时用 `.get()` 更安全。",
+   "tps": 46.6,
+   "tokens": 106,
+   "ref_prefix": 51,
+   "ref_len": 100
+  },
+  {
+   "id": "palindrome",
+   "ok": true,
+   "detail": "ok",
+   "text": "```python\ndef is_palindrome(s: str) -> bool:\n    \"\"\"判断字符串是否为回文，忽略大小写和空格。\"\"\"\n    cleaned = ''.join(ch for ch in s.lower() if not ch.isspace())\n    return cleaned == cleaned[::-1]\n\n\nif __name__ == \"__main__\":\n    print(is_palindrome(\"A man a plan a canal Panama\"))",
+   "tps": 58.7,
+   "tokens": 220,
+   "ref_prefix": 49,
+   "ref_len": 150
+  },
+  {
+   "id": "tcp",
+   "ok": true,
+   "detail": "ok",
+   "text": "TCP 三次握手的目的是在不可靠的信道上让客户端和服务器双方都确认\"自己能发、能收,对方也在\",并同步彼此的初始序列号(ISN),从而建立起一个可靠的字节流连接。",
+   "tps": 38.4,
+   "tokens": 133,
+   "ref_prefix": 17,
+   "ref_len": 81
+  },
+  {
+   "id": "chicken",
+   "ok": true,
+   "detail": "ok",
+   "text": "鸡 23 只，兔 12 只。",
+   "tps": 47.5,
+   "tokens": 77,
+   "ref_prefix": 14,
+   "ref_len": 14
+  },
+  {
+   "id": "json",
+   "ok": true,
+   "detail": "json_list_of_3",
+   "text": "[\"Bubble Sort\", \"Quick Sort\", \"Merge Sort\"]",
+   "tps": 45.8,
+   "tokens": 58,
+   "ref_prefix": 17,
+   "ref_len": 43
+  }
+ ]
+}

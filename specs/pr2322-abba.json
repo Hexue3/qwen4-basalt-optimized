@@ -1,0 +1,6 @@
+[
+ {"name": "pr2322-test-cur1", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []},
+ {"name": "pr2322-test-new1", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8-pr2322.exe", "args": []},
+ {"name": "pr2322-test-new2", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8-pr2322.exe", "args": []},
+ {"name": "pr2322-test-cur2", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": []}
+]

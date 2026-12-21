@@ -1,0 +1,3045 @@
+dsh: reasoning:
+This round: environment and lighting only.
+
+1. 3–4 cherry blossom trees: brown voxel trunks + pink flower clusters. Use InstancedMesh. Trunk: brown voxels, tapered, with a few branches (voxel branches visible). Flower clusters: pink voxels of varying shades, roughly spherical clusters at the tips of branches and around the crown.
+
+2. A few small floating islands: 2–3 small floating islands with grass tops, dirt underneath, maybe a rock or two. "几块悬浮的小岛" — a few small floating islands. Keep it simple: 3 small islands at various positions/heights around the main island, grass top (instanced voxels), 2 layers of dirt underneath, maybe tapering.
+
+3. Strengthen fog but keep distant view visible: current fog is 30–120. "加强雾效但保证远景仍可见" — increase fog density but keep far view visible. Use FogExp2 with low density, or linear fog with a farther far value. E.g., scene.fog = new THREE.FogExp2(0xcfe0e8, 0.006)? With density 0.006, at distance 100: exp(-(0.006*100)^2)=exp(-0.36)=0.7 — fairly visible. Let's go with FogExp2 density 0.0055, and adjust background color to match. Actually, the requirement from the original prompt: "场景中的雾气效果很弱，即使镜头拉远后，场景依然可见" — weak fog, scene still visible when zoomed out. This round says "加强雾效但保证远景仍可见". So moderate: FogExp2 density ~0.006.
+
+4. Adjust camera initial position and lighting (ambient + directional + shadows). Currently there's hemi + directional sun with shadows. "环境光 + 平行光 + 阴影" — add AmbientLight (keep hemi? replace hemi with ambient, or keep both). Add AmbientLight, keep directional sun with shadow map, maybe tune shadow camera. Camera initial position: currently (12,8,16) looking at (0,1,0). For a nicer view of the island (radius 26) and the dragon (y~10-15), set camera to e.g. (26, 18, 30), target (0, 6, 0)? The island radius is 26, so from distance ~40 the whole island is visible. Set camera.position.set(30, 20, 34), controls.target.set(0, 5, 0). Also camera.far is already 500.
+
+Also trees: place 3–4 cherry trees on the main island, spaced out, not too close to the pond (pond is at (0,10) r6.5). Ground level: grass top y=0.35 (voxel center y=0, top 0.35). So objects sit on top of y=0.35. Tree trunk from y=0.35 upward.
+
+Tree design (voxel size 0.35 for trunk? "使用体积很小的小体素" — use small voxels 0.3): trunk voxel size 0.3, height ~4-6, tapered radius 0.6→0.3, with 3–5 branches: branches extend outward and upward from the trunk at various heights, each branch is a line of voxels that tapers, ending in a flower cluster. Flower cluster: pink voxels (various shades of pink, high saturation) in a roughly spherical blob of radius ~1.2-1.8, voxel size 0.3, placed at branch tips and on top of the trunk.
+
+Also roots at the base: a few voxel roots spreading at the bottom ("可见由许多体素组成的精致的树枝和根茎"). Add 4–6 root voxels flaring outward at the base.
+
+Implementation: build one InstancedMesh for all trunk/root/branch voxels (brown, slight color variation), and one for flower voxels (pink shades). Or per-tree meshes; a single global one is simpler.
+
+Trunk path: slightly wavy vertical line. Branches: for each tree, pick 4–6 branch heights (2.5–5), direction angle, branch length 1.5–2.5, branch rises upward: voxels along a curve from the trunk outward. Flower cluster at the tip: sphere of pink voxels radius 1.0–1.6, plus a smaller cluster at the middle of the branch. Also a crown cluster on top of the trunk.
+
+Color: trunk brown hsl(0.07, 0.45, 0.3±0.06). Flowers: pink hsl(0.93-0.97, 0.75-0.95, 0.6-0.78) with jitter, some whitish-pink too.
+
+Tree positions: main island radius 26, pond at (0,10) r6.5. Place trees at: (-12, -8), (10, -12), (-8, 14)? Pond is at z=10... let's pick spots away from the pond and paths: (-13, -6), (12, -9), (-6, -14), (14, 6)? Main path comes later. Just space them out: T1 (-13, -5), T2 (11, -10), T3 (-5, -15), T4 (15, 4). All within radius ~16, away from the pond (0,10 r6.5): T4 (15,4) distance from pond center (0,10): sqrt(225+36)=16.2 > 6.5+tree crown radius ~2.5 OK. T2 (11,-10): distance to pond sqrt(121+400)=22.7 OK.
+
+Floating islands: 3 small islands: positions e.g. (-30, 14, -6) r 4; (28, 18, 10) r 3; (18, 22, -20) r 3.5? Must be visible from the main camera. Each: grass top disk (instanced voxels size 0.7 like the main island, or smaller 0.5), 2 layers of dirt underneath tapering (inverted pyramid-ish), maybe 1–2 small rocks or a tiny tree? Keep it simple: grass top + dirt underside + a few grass tufts? Just grass + dirt, maybe one small pink flower cluster on one island for charm. Keep it modest.
+
+Island generation function: makeIsland(cx, cy, cz, r): grass voxels in a disk at y=cy (top), dirt layer below at y=cy-0.7, cy-1.4 with shrinking radius (r-0.7, r-1.4) to give a tapered underside. Add to the existing grass/soil InstancedMesh? Those are already created with a fixed count. Easier: create separate InstancedMeshes for the islands. Or rebuild: collect island voxels into new arrays and create islandGrass and islandSoil InstancedMeshes. Let's do that.
+
+Fog: scene.fog = new THREE.FogExp2(0xcfe0e8, 0.006); background same color. Density 0.006: visibility at 50: exp(-(0.3)^2)=0.91; at 150: exp(-0.81)=0.44; still visible. Good.
+
+Lighting: replace hemi with ambient? Keep hemi and add ambient? Requirement: "调整相机初始位置与光照（环境光 + 平行光 + 阴影）". Let's do: AmbientLight(0xbfd4e0, 0.55) + DirectionalLight sun (keep existing, strengthen intensity to 1.35, shadow map 2048, shadow camera range ±45 to cover the island + trees, bias -0.0005). Remove hemi? Hemi adds nice sky bounce; but the requirement says ambient + directional. Replace hemi with ambient to match the spec.
+
+Camera: position (30, 22, 36)? Distance from origin ~52. controls.target (0, 6, 0). Also set camera.far = 600? Already 500, fine. Maybe also set controls.minDistance/maxDistance? Not required.
+
+Trees: build a function addCherryTree(x, z, scale, seed-ish). Use deterministic pseudo-random with a simple LCG seeded per tree for variety. Trunk: voxel size 0.32. Trunk height ~ 5.5*scale. Trunk radius tapers 0.55→0.28. Fill a disk of voxels at each height level? For a voxel trunk: at each y step (0.32), fill a disk of radius r(y) with brown voxels (slight color jitter). That gives a solid tapered trunk.
+
+Branches: 5 branches: at heights 0.45h–0.85h, angle θ, length L=2.2–3.2*scale. Branch curve: from trunk surface outward, rising: for i steps: pos = trunkAxis + dir*(horizontal) + up*(rise). Voxel size 0.24, tapering 0.26→0.14. At the tip: flower cluster.
+
+Flower cluster: blob of pink voxels size 0.28, radius 1.1–1.6, jittered sphere (include voxel if dist < r*(0.75+rand*0.35)), color pink jitter, some darker pink inside. About 60–120 voxels per cluster. 5 branches + top crown cluster (bigger, r 1.8) per tree. 4 trees → ~4*(6 clusters*90) ≈ 2200 flower voxels. Trunk: h/0.32 ≈ 17 levels * disk area π*0.55²/0.32²≈9 → ~160/trunk + branches 5*8*... fine.
+
+Roots: at base, 5 roots: short voxel lines flaring outward and downward from the trunk base, size 0.26.
+
+Also ground contact: trees sit on grass top y=0.35. Trunk base at y=0.35.
+
+Islands: 3 floating islands. makeFloatingIsland(cx, cy, cz, r):
+- Grass: disk voxels size 0.7 at y = cy (top layer center cy, top surface cy+0.35).
+- Dirt layer 1: radius r-0.7 at y=cy-0.7; dirt layer 2: radius r-1.4 at y=cy-1.4; maybe a third smaller layer r-2.1 at cy-2.1 for tapering.
+- Add a few pink flower voxels on top of one island (small cluster) — optional charm. And maybe 1–2 gray rock voxels on another. Keep it light.
+
+Positions: island A (-34, 12, -10) r 5; island B (30, 16, 14) r 4; island C (8, 24, -30) r 3.5. Hmm, camera at (30,22,36) looking at origin — island B at (30,16,14) is close to the camera, might block the view? Distance from camera ~ sqrt(0+36+484)=22.8. It would appear large in the foreground — actually nice for depth. But might occlude. Move B to (36, 14, -6)? Let's place: A (-32, 11, -12) r5, B (30, 17, -18) r4, C (-14, 21, 26) r3.5. Camera at (30,22,36): C at (-14,21,26) is to the left, fine.
+
+Wait — "浮空岛屿，主岛屿周围还有悬浮的小岛屿" — small floating islands around the main island. These are fine.
+
+Fog: current scene.fog = THREE.Fog(0xcfe0e8, 30, 120). Replace with FogExp2(0xcfe0e8, 0.0062). Background: keep same color, maybe slightly deeper. Keep 0xcfe0e8.
+
+Camera initial: replace camera.position.set(12, 8, 16) → (30, 20, 34); controls.target.set(0,1,0) → (0, 5, 0).
+
+Lighting block: currently:
+```js
+const hemi = new THREE.HemisphereLight(0xbfd8e0, 0x3a4a3a, 0.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.2);
+sun.position.set(20, 30, 15);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -40; ... 
+scene.add(sun);
+```
+Replace with ambient + sun (intensity 1.35, shadow camera ±48, bias).
+
+Trees need to be added after the ground (anywhere is fine). Insert the tree + island code after the terrain section (before the dragon body). Also need a deterministic RNG.
+
+Cherry tree code:
+
+```js
+// ---- cherry trees & floating islets ----
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+const trunkVox = [];   // {p, s, c}
+const blossomVox = [];
+const rockVox = [];
+
+const BROWN = (l) => new THREE.Color().setHSL(0.065 + Math.random() * 0.02, 0.45, l);
+const PINK = () => new THREE.Color().setHSL(0.92 + Math.random() * 0.06, 0.7 + Math.random() * 0.28, 0.58 + Math.random() * 0.2);
+
+function addTree(x, z, h, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.32; // 树干体素
+  // 树干：逐层圆盘，向下略粗，底部带根 flare
+  const levels = Math.round(h / vs);
+  for (let i = 0; i <= levels; i++) {
+    const t = i / levels;
+    const y = 0.35 + t * h;
+    let r = 0.62 - 0.34 * t;           // 上细下粗
+    if (t < 0.12) r += (0.12 - t) * 2.2; // 根部外扩
+    for (let a = -Math.ceil(r / vs); a <= Math.ceil(r / vs); a++)
+      for (let b = -Math.ceil(r / vs); b <= Math.ceil(r / vs); b++) {
+        if (a * a + b * b > (r / vs) * (r / vs) * vs * vs) continue;
+        ...
+```
+
+Hmm, careful with the units. Let's do it in world units: offset ox = a*vs, oy = b*vs; include if ox²+oy² <= r².
+
+Trunk color: brown jitter by height.
+
+Roots: 6 roots: angle θ, from base (y=0.5) outward and downward: voxels along direction (cosθ, -0.3, sinθ)*len, len 0.8–1.4, size tapering 0.3→0.18. Place at y = 0.35 - small dip... roots flare above the ground: y from 0.55 down to 0.4. Fine.
+
+Branches: nb = 5 + floor(rnd*2). For each: height fraction hf = 0.4 + 0.5*(k+1)/nb + rnd*0.06; angle θ = rnd*2π + k*2.4 (golden-ish spread); length L = (1.8 + rnd*1.2) * (h/5); branch voxels: steps n = round(L/0.26); at each step: horizontal distance d = (i/n)*L, rise = d*0.55 (branch arcs upward); position: trunk center at that height (x=0,z=0 local) + dir*(0.35 + d) laterally... trunk axis is at (0, y, 0) in local; branch starts at trunk surface radius r(y)≈0.35. pos = (cosθ*(r0+d), y_h + rise, sinθ*(r0+d)). Voxel size 0.26→0.14 taper. At the tip: flower cluster.
+
+Also a few side twigs on branches: at i ≈ 60%, a small fork — optional, skip for brevity? "精致的树枝" — add one small twig per branch: from the branch point at i=60%, a short 4-voxel twig upward. Cheap.
+
+Flower cluster function:
+
+```js
+function addBlossom(x, y, z, r, rnd) {
+  const vs = 0.28;
+  const n = Math.ceil(r / vs);
+  for (let a = -n; a <= n; a++)
+    for (let b = -n; b <= n; b++)
+      for (let c = -n; c <= n; c++) {
+        const d = Math.sqrt(a*a*vs*vs + b*b*vs*vs + c*c*vs*vs);
+        if (d > r * (0.72 + rnd() * 0.4)) continue;
+        blossomVox.push({ x: x + a * vs + (rnd()-0.5)*0.1, y: y + b*vs, z: z + c*vs, s: vs * (0.8 + rnd()*0.5), c: PINK() });
+      }
+}
+```
+
+Color: mostly pink, occasionally deeper pink or pale. PINK(): hue 0.92-0.98, sat 0.7-0.95, light 0.58-0.78. Good, high saturation.
+
+Tree crown: top cluster r = 1.6*(h/5)+0.6 at trunk top; each branch tip cluster r = 1.0-1.5. Also 2–3 smaller filler clusters between branches? Keep: top + per branch.
+
+Trunk voxel color: brown hsl(0.07, 0.4-0.5, 0.26-0.34).
+
+Instanced mesh:
+
+```js
+const trunkMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1), new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), trunkVox.length);
+```
+
+Positions: store {x,y,z,s,c}. Compose matrix with scale s.
+
+Floating islets:
+
+```js
+function floatingIslet(cx, cy, cz, r, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.7;
+  // 草皮
+  for (let x = -r; x <= r; x += vs)
+    for (let z = -r; z <= r; z += vs) {
+      const d = Math.hypot(x, z);
+      if (d > r - vs * 0.5) continue;
+      isletGrass.push({ x: cx + x, y: cy, z: cz + z, s: vs, c: greenHSL() });
+      // 泥土两层，半径渐缩
+      isletSoil.push({ x: cx + x, y: cy - vs, z: cz + z, s: vs, c: soilColor() });
+      if (d < r - vs) isletSoil.push({ x: cx + x, y: cy - 2 * vs, z: cz + z, s: vs, c: soilColor() });
+      if (d < r - 2 * vs) isletSoil.push({ x: cx + x, y: cy - 3 * vs, z: cz + z, s: vs, c: darkerSoil() });
+    }
+}
+```
+
+Hmm, soil layers: layer 1 full radius, layer 2 radius r-vs, layer 3 r-2vs → tapered underside. Good.
+
+Add 2–3 islets: (-32, 11, -12) r 5; (30, 17, -16) r 4; (-12, 22, 26) r 3.5. Also add a small blossom cluster on one islet and a few gray rocks on another? Add a small pink cluster on islet A, and 3 gray rock voxels on islet B. Keep code small: after islet creation, push a few voxels manually. Actually simpler: give floatingIslet an option. Just add manually:
+
+```js
+addBlossom(-32, 11 + 0.35 + 0.9, -12, 1.1, makeRng(77)); // 小岛上的一丛樱花
+```
+
+Wait, blossom y: islet grass top at cy + 0.35. Cluster center above that: cy + 1.2. Fine.
+
+Rocks: a few gray boxes on islet B:
+
+```js
+for (let i = 0; i < 4; i++) rockVox.push({ x: 30 + (i-1.5)*0.9, y: 17 + 0.35 + 0.3, z: -16 + (i%2)*0.7 - 0.3, s: 0.5 + i*0.12, c: new THREE.Color().setHSL(0.08, 0.05, 0.4 + i*0.05) });
+```
+
+Hmm, keep it simple.
+
+Fog: change to FogExp2. In the scene setup:
+
+```js
+scene.fog = new THREE.Fog(0xcfe0e8, 30, 120);
+scene.background = new THREE.Color(0xcfe0e8);
+```
+
+Replace with:
+
+```js
+scene.fog = new THREE.FogExp2(0xcfe0e8, 0.006);
+scene.background = new THREE.Color(0xcfe0e8);
+```
+
+Camera: `camera.position.set(12, 8, 16);` → `(30, 20, 34)`. Target `(0,1,0)` → `(0,5,0)`.
+
+Lighting replacement:
+
+```js
+// ---- lights ----
+scene.add(new THREE.AmbientLight(0xbfd8e0, 0.55));
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.35);
+sun.position.set(24, 32, 16);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -48;
+sun.shadow.camera.right = 48;
+sun.shadow.camera.top = 48;
+sun.shadow.camera.bottom = -48;
+sun.shadow.camera.far = 120;
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+```
+
+Trees: write the code. Trunk with roots:
+
+```js
+function addCherryTree(cx, cz, h, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.32;
+  const levels = Math.max(6, Math.round(h / vs));
+  for (let i = 0; i <= levels; i++) {
+    const t = i / levels;
+    const y = 0.35 + t * h;
+    let r = 0.6 - 0.32 * t;
+    if (t < 0.15) r += (0.15 - t) * 2.4; // 板根外扩
+    const n = Math.ceil(r / vs);
+    for (let a = -n; a <= n; a++) {
+      for (let b = -n; b <= n; b++) {
+        const ox = a * vs, oy = b * vs;
+        if (ox * ox + oy * oy > r * r) continue;
+        trunkVox.push({ x: cx + ox, y, z: cz + oy, s: vs, c: brownAt(t) });
+      }
+    }
+  }
+  // 根
+  for (let k = 0; k < 6; k++) {
+    const th = rnd() * Math.PI * 2;
+    const len = 0.9 + rnd() * 0.7;
+    const dx = Math.cos(th), dz = Math.sin(th);
+    const steps = 5;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      trunkVox.push({
+        x: cx + dx * (0.45 + t * len),
+        y: 0.42 + 0.25 * (1 - t) - t * 0.1,
+        z: cz + dz * (0.45 + t * len),
+        s: 0.3 - 0.14 * t,
+        c: brownAt(0.1)
+      });
+    }
+  }
+  // 枝
+  const nb = 5 + Math.floor(rnd() * 2);
+  for (let k = 0; k < nb; k++) {
+    const hf = 0.42 + 0.5 * ((k + 1) / (nb + 1)) + rnd() * 0.05;
+    const th = k * 2.39996 + rnd() * 0.5;
+    const L = (1.9 + rnd() * 1.3) * (h / 5.2);
+    const y0 = 0.35 + hf * h;
+    const r0 = 0.6 - 0.32 * hf + 0.1;
+    const steps = Math.max(5, Math.round(L / 0.26));
+    let tip = null;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const d = r0 + t * L;
+      const rise = t * t * L * 0.75;
+      const x = cx + Math.cos(th) * d;
+      const z = cz + Math.sin(th) * d;
+      const y = y0 + rise;
+      const s = 0.26 - 0.13 * t;
+      trunkVox.push({ x, y, z, s, c: brownAt(hf + t * 0.3) });
+      tip = { x, y: y + 0.15, z };
+      // 小权枝
+      if (i === Math.round(steps * 0.55)) {
+        for (let j = 1; j <= 4; j++) {
+          const tt = j / 4;
+          trunkVox.push({
+            x: x + Math.cos(th + 0.9) * tt * 0.7,
+            y: y + tt * 0.55,
+            z: z + Math.sin(th + 0.9) * tt * 0.7,
+            s: 0.16 - 0.08 * tt,
+            c: brownAt(0.6)
+          });
+        }
+      }
+    }
+    addBlossom(tip.x, tip.y + 0.5, tip.z, 1.0 + rnd() * 0.5, rnd);
+  }
+  // 顶冠
+  addBlossom(cx, 0.35 + h + 0.7, cz, 1.5 + h * 0.15, rnd);
+}
+```
+
+brownAt(t): hue 0.06-0.09, sat 0.42-0.55, light 0.24-0.34 (darker at base).
+
+addBlossom:
+
+```js
+function addBlossom(x, y, z, r, rnd) {
+  const vs = 0.28;
+  const n = Math.ceil(r / vs) + 1;
+  for (let a = -n; a <= n; a++)
+    for (let b = -n; b <= n; b++)
+      for (let c = -n; c <= n; c++) {
+        const d = Math.sqrt((a * vs) ** 2 + (b * vs) ** 2 + (c * vs) ** 2);
+        const lim = r * (0.68 + rnd() * 0.45);
+        if (d > lim) continue;
+        const pink = new THREE.Color().setHSL(
+          0.92 + rnd() * 0.06,
+          0.7 + rnd() * 0.28,
+          0.56 + rnd() * 0.22
+        );
+        blossomVox.push({
+          x: x + a * vs + (rnd() - 0.5) * 0.12,
+          y: y + b * vs + (rnd() - 0.5) * 0.12,
+          z: z + c * vs + (rnd() - 0.5) * 0.12,
+          s: vs * (0.75 + rnd() * 0.5),
+          c: pink
+        });
+      }
+}
+```
+
+Note: rnd() inside the loop consumes the sequence — fine.
+
+Islet builder:
+
+```js
+function floatingIslet(cx, cy, cz, r, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.7;
+  for (let x = -r; x <= r; x += vs) {
+    for (let z = -r; z <= r; z += vs) {
+      const d = Math.hypot(x, z);
+      if (d > r - vs * 0.5) continue;
+      isletGrass.push({ x: cx + x, y: cy, z: cz + z, s: vs, c: grassColor() });
+      isletSoil.push({ x: cx + x, y: cy - vs, z: cz + z, s: vs, c: soilColor() });
+      if (d < r - vs) isletSoil.push({ x: cx + x, y: cy - vs * 2, z: cz + z, s: vs, c: soilColor() });
+      if (d < r - vs * 2) isletSoil.push({ x: cx + x, y: cy - vs * 3, z: cz + z, s: vs, c: soilColor(0.05) });
+    }
+  }
+}
+```
+
+grassColor/soilColor helpers similar to main.
+
+Then:
+
+```js
+floatingIslet(-32, 11, -12, 5, 11);
+floatingIslet(30, 17, -16, 4, 22);
+floatingIslet(-12, 22, 26, 3.5, 33);
+addBlossom(-32, 12.4, -12, 1.2, makeRng(44)); // 浮岛上的小樱花丛
+```
+
+Islet A grass top at y=11, top surface 11.35. Blossom cluster center 12.4 → sits above. OK.
+
+Trees:
+
+```js
+addCherryTree(-13, -5, 5.4, 101);
+addCherryTree(11, -10, 6.2, 202);
+addCherryTree(-5, -15, 4.8, 303);
+addCherryTree(15, 4, 5.8, 404);
+```
+
+Check spacing vs pond (0,10,r6.5): tree crowns radius ~2-2.5. (15,4): distance to pond center 16.2 fine. (-13,-5): fine. (-5,-15): fine. (11,-10): fine. Spacing between trees: (-13,-5) and (-5,-15): distance sqrt(64+100)=12.8 fine. (11,-10) and (15,4): sqrt(16+196)=14.6 fine. All within island r26: (15,4) r=15.5 fine.
+
+Also main path/steles later — fine.
+
+InstancedMesh build helper:
+
+```js
+function buildVoxMesh(list, material) {
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), material, list.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  list.forEach((v, i) => {
+    m.compose(new THREE.Vector3(v.x, v.y, v.z), q.identity(), s.set(v.s, v.s, v.s));
+    mesh.setMatrixAt(i, m);
+    mesh.setColorAt(i, v.c);
+  });
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+```
+
+Note: the existing code uses `new THREE.Color()` etc. Colors: trunk brown variation; blossom pink.
+
+Also trees should probably not cast shadows on themselves weirdly — fine.
+
+Where to insert: after the terrain/pond section, before "// ---- dragon body". Anchor: the line `scene.add(water);` followed by a blank line and `// ---- dragon body: 盘绕悬浮的金色体素龙 ----`. Insert between them.
+
+Also lighting replacement and camera and fog.
+
+Fog edit:
+Old:
+```js
+scene.fog = new THREE.Fog(0xcfe0e8, 30, 120);
+scene.background = new THREE.Color(0xcfe0e8);
+```
+New:
+```js
+scene.fog = new THREE.FogExp2(0xcfe0e8, 0.006);
+scene.background = new THREE.Color(0xcfe0e8);
+```
+
+Wait — with FogExp2 density 0.006, fog at distance 120: exp(-(0.72)²)=0.60 — 40% fog. "加强雾效但保证远景仍可见" OK.
+
+Camera edit:
+Old: `camera.position.set(12, 8, 16);` New: `camera.position.set(30, 20, 34);`
+Old: `controls.target.set(0, 1, 0);` New: `controls.target.set(0, 5, 0);`
+
+Lighting edit: replace hemi + sun block:
+
+Old:
+```js
+// ---- lights ----
+const hemi = new THREE.HemisphereLight(0xbfd8e0, 0x3a4a3a, 0.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.2);
+sun.position.set(20, 30, 15);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -40;
+sun.shadow.camera.right = 40;
+sun.shadow.camera.top = 40;
+sun.shadow.camera.bottom = -40;
+scene.add(sun);
+```
+
+New:
+```js
+// ---- lights ----
+scene.add(new THREE.AmbientLight(0xbfd8e0, 0.5));
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.4);
+sun.position.set(26, 34, 18);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -50;
+sun.shadow.camera.right = 50;
+sun.shadow.camera.top = 50;
+sun.shadow.camera.bottom = -50;
+sun.shadow.camera.far = 130;
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+```
+
+Tree code — write carefully. Deterministic RNG:
+
+```js
+function makeRng(seed) {
+  let s = (seed * 9301 + 49297) >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+```
+
+Trunk voxels: size 0.34. Build list:
+
+```js
+const trunkVox = [];
+const blossomVox = [];
+const isletVox = []; // grass + soil for floating islets? separate lists
+```
+
+Actually, reuse the same material style: trunk MeshStandardMaterial roughness .9 flatShading; blossom similar with slight emissive? Keep it standard.
+
+Trunk build per tree:
+
+```js
+function addTree(cx, cz, h, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.34;
+  const levels = Math.round(h / vs);
+  for (let i = 0; i <= levels; i++) {
+    const t = i / levels;
+    const y = 0.35 + t * h;
+    let r = 0.62 - 0.34 * t;
+    if (t < 0.12) r += (0.12 - t) * 2.6; // 根部 flare
+    const n = Math.ceil(r / vs);
+    for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) {
+      const ox = a * vs, oy = b * vs;
+      if (ox * ox + oy * oy > r * r) continue;
+      trunkVox.push({ x: cx + ox, y, z: cz + oy, s: vs * (0.9 + rnd() * 0.25), c: new THREE.Color().setHSL(0.07 + (rnd() - 0.5) * 0.02, 0.42 + rnd() * 0.15, 0.24 + t * 0.1 + rnd() * 0.08) });
+    }
+  }
+  ...
+```
+
+Roots: 5–7 roots: from base outward: for k: angle θ, length len=0.9+rnd*0.8; steps: position along direction at y descending from 0.55 to 0.38: voxel size 0.3→0.16.
+
+Branches: nb = 5 + floor(rnd*2). For each branch k: hf = 0.45 + 0.5*(k/(nb-1)) + rnd*0.05 (height fraction); θ = rnd*2π + k*2.4; length L = 1.8 + rnd*1.4, scaled by h/5. Branch voxels: n steps of 0.26: horizontal distance d = t*L from trunk surface (start at r=0.45), rise: y = trunkY + t*L*0.55 (arc upward) plus a slight droop at the end? Keep it rising. Voxel size 0.26 → 0.12. At the tip: flower cluster radius 1.1+rnd*0.6. Also a small side twig at t=0.5: a short 3-voxel spur.
+
+Trunk top flower cluster: radius 1.7 at y = top + 0.5.
+
+Flower cluster:
+
+```js
+function addBlossom(x, y, z, r, rnd) {
+  const vs = 0.3;
+  const n = Math.ceil(r / vs);
+  for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) for (let c = -n; c <= n; c++) {
+    const dx = a * vs, dy = b * vs, dz = c * vs;
+    const d = Math.sqrt(dx*dx + dy*dy + dz*dz);
+    if (d > r * (0.7 + rnd() * 0.45)) continue;
+    const shade = rnd();
+    const col = new THREE.Color().setHSL(
+      0.93 + rnd() * 0.05,
+      0.65 + rnd() * 0.3,
+      0.55 + rnd() * 0.25 - d / r * 0.12
+    );
+    blossomVox.push({ x: x + dx, y: y + dy + (rnd() - 0.5) * 0.1, z: z + dz, s: vs * (0.8 + rnd() * 0.5), c: col });
+  }
+}
+```
+
+Hmm, color: pink hue ~0.93-0.98 (pink/magenta). High saturation. Some clusters more whitish-pink: lightness up to 0.8. OK.
+
+Trunk voxel count: levels ~ h/0.34 ≈ 16; disk radius ~0.5 → area π*0.25/0.1156 ≈ 6.8 → ~7/level → ~110/trunk. Branches: 6 branches * ~7 voxels = 42. Fine. Flowers: cluster r~1.3: voxels ≈ (4/3)π r³/0.3³*fill... grid n=ceil(1.3/0.3)=5 → 11³=1331 candidates, ~45% inside ≈ 600 per cluster?! Too many: 6 clusters * 4 trees * 600 = 14400. Hmm, heavy but InstancedMesh can handle 15k easily. Still, reduce: use vs 0.34 and r ~1.2: n=4 → 9³=729, inside ~ (4/3 π 1.2³)/(0.34³ * ...) sphere volume 7.24 / 0.039 = 185... wait, voxel count = sphere volume / voxel volume = 7.24/0.039 ≈ 185. Fill factor of grid ~ π/6 ≈ 0.52 → candidates 729*0.52≈380, kept ~185. Per tree: 6 branch clusters (~150 each) + top (~300) ≈ 1200. 4 trees ≈ 4800. Fine.
+
+Trees: 4 trees, positions: (-13, -6), (12, -10), (-6, -14), (15, 5)? Check island radius 26 and pond (0,10,6.5):
+- T1 (-13,-6): r=14.3 ✓
+- T2 (12,-10): r=15.6 ✓, distance to pond: sqrt(144+400)=23.3 ✓
+- T3 (-6,-14): r=15.2 ✓
+- T4 (15,5): r=15.8 ✓, distance to pond sqrt(225+25)=15.8 ✓
+Spacing between trees ≥ 8. T2-T4: sqrt(9+225)=15.3 ✓. Good. Heights vary 4.6–6.4.
+
+Floating islets: function makeIslet(cx, cy, cz, r, seed): grass disk voxels size 0.7 at y=cy, dirt layer below at y=cy-0.7, cy-1.4 with shrinking radius (r*0.8, r*0.6), plus a tapered tip layer r*0.4 at cy-2.1? "补两层泥土色" was for the main island; islets: grass top + 2 dirt layers + maybe a third small one. Add grass + dirt 2 layers + a small taper layer. Also add a few pink flower voxels on one islet and a small rock on another? Keep: islet 1 gets a small cherry cluster (a few pink voxels on top), islet 2 gets 2–3 gray rock voxels. Simple.
+
+Islet positions: (-33, 12, -8) r 5; (29, 16, 12) r 4; (16, 21, -22) r 3.5. Wait, camera is at (30,20,34) — islet (29,16,12) is right in front, fine.
+
+Hmm, but the dragon coils at radius ~8.4-10.4 around the center, y 10-15 — islet at (16,21,-22) is fine, no collision.
+
+Fog: replace the line `scene.fog = new THREE.Fog(0xcfe0e8, 30, 120);` with FogExp2. Background stays.
+
+Also renderer shadow config is already there (PCFSoft). Sun shadow camera range: island radius 26 + trees; set ±50, far 150.
+
+Camera: position (30, 20, 34), target (0, 5, 0). Maybe also set camera.far = 600? Already 500. Fine.
+
+Also controls: maybe set controls.minDistance = 8, maxDistance = 150? Not required but harmless. Skip — "不要重写整个文件", minimal edits.
+
+Tree code placement: insert after the pond section (`scene.add(water);`), before `// ---- dragon body`. Anchor: the line `scene.add(water);` followed by blank line and `// ---- dragon body: 盘绕悬浮的金色体素龙 ----`. Insert between.
+
+Let me write the tree builder:
+
+```js
+// ---- cherry trees & floating islets ----
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+const trunkVox = [];
+const blossomVox = [];
+
+function addCherryTree(cx, cz, h, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.34;
+  const levels = Math.max(8, Math.round(h / vs));
+  const brown = () => new THREE.Color().setHSL(0.065 + (rnd() - 0.5) * 0.025, 0.4 + rnd() * 0.2, 0.22 + rnd() * 0.14);
+
+  // 树干：逐层圆盘，下粗上细，底部带板根
+  for (let i = 0; i <= levels; i++) {
+    const t = i / levels;
+    const y = 0.35 + t * h;
+    let r = 0.62 - 0.36 * t;
+    if (t < 0.14) r += (0.14 - t) * 2.4;
+    const n = Math.ceil(r / vs);
+    for (let a = -n; a <= n; a++) {
+      for (let b = -n; b <= n; b++) {
+        const ox = a * vs, oy = b * vs;
+        if (ox * ox + oy * oy > r * r) continue;
+        trunkVox.push({ x: cx + ox, y, z: cz + oy, s: vs * (0.85 + rnd() * 0.3), c: brown() });
+      }
+    }
+  }
+
+  // 根部隆起
+  for (let k = 0; k < 6; k++) {
+    const th = rnd() * Math.PI * 2;
+    const len = 0.8 + rnd() * 0.8;
+    const steps = 5;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      trunkVox.push({
+        x: cx + Math.cos(th) * (0.4 + t * len),
+        y: 0.4 + 0.3 * (1 - t),
+        z: cz + Math.sin(th) * (0.4 + t * len),
+        s: 0.3 - 0.16 * t,
+        c: brown()
+      });
+    }
+  }
+
+  // 枝 + 花簇
+  const pink = () => new THREE.Color().setHSL(0.92 + rnd() * 0.06, 0.68 + rnd() * 0.3, 0.56 + rnd() * 0.24);
+  const nb = 5 + Math.floor(rnd() * 2);
+  for (let k = 0; k < nb; k++) {
+    const hf = 0.4 + 0.55 * ((k + 1) / (nb + 1)) + rnd() * 0.05;
+    const th = k * 2.39996 + rnd() * 0.6;
+    const L = (1.7 + rnd() * 1.5) * (h / 5.5);
+    const y0 = 0.35 + hf * h;
+    const r0 = 0.55 - 0.3 * hf;
+    const steps = Math.max(6, Math.round(L / 0.24));
+    let tip = null;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const d = r0 + t * L;
+      const rise = t * t * L * 0.8;
+      const x = cx + Math.cos(th) * d;
+      const z = cz + Math.sin(th) * d;
+      const y = y0 + rise;
+      trunkVox.push({ x, y, z, s: 0.26 - 0.14 * t, c: brown() });
+      tip = { x, y, z };
+      if (i === Math.round(steps * 0.5)) {
+        for (let j = 1; j <= 4; j++) {
+          const tt = j / 4;
+          trunkVox.push({
+            x: x + Math.cos(th + 1.1) * tt * 0.8,
+            y: y + tt * 0.6,
+            z: z + Math.sin(th + 1.1) * tt * 0.8,
+            s: 0.16 - 0.08 * tt,
+            c: brown()
+          });
+        }
+      }
+    }
+    addBlossom(tip.x, tip.y + 0.45, tip.z, 1.05 + rnd() * 0.55, rnd, pink);
+  }
+  addBlossom(cx, 0.35 + h + 0.55, cz, 1.6 + h * 0.18, rnd, pink);
+}
+
+function addBlossom(x, y, z, r, rnd, pink) {
+  const vs = 0.3;
+  const n = Math.ceil(r / vs);
+  for (let a = -n; a <= n; a++) {
+    for (let b = -n; b <= n; b++) {
+      for (let c = -n; c <= n; c++) {
+        const dx = a * vs, dy = b * vs, dz = c * vs;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d > r * (0.68 + rnd() * 0.45)) continue;
+        blossomVox.push({
+          x: x + dx + (rnd() - 0.5) * 0.12,
+          y: y + dy + (rnd() - 0.5) * 0.12,
+          z: z + dz + (rnd() - 0.5) * 0.12,
+          s: vs * (0.75 + rnd() * 0.55),
+          c: pink()
+        });
+      }
+    }
+  }
+}
+```
+
+Wait — blossom voxels are cubes of size s, scaled via matrix. Fine.
+
+Floating islets:
+
+```js
+function floatingIslet(cx, cy, cz, r, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.7;
+  for (let x = -r; x <= r; x += vs) {
+    for (let z = -r; z <= r; z += vs) {
+      const d = Math.hypot(x, z);
+      if (d > r - vs * 0.5) continue;
+      isletGrass.push({ x: cx + x, y: cy, z: cz + z, s: vs, c: greenVary() });
+      isletSoil.push({ x: cx + x, y: cy - vs, z: cz + z, s: vs, c: soilVary(0) });
+      if (d < r - vs) isletSoil.push({ x: cx + x, y: cy - vs * 2, z: cz + z, s: vs, c: soilVary(1) });
+      if (d < r - vs * 2) isletSoil.push({ x: cx + x, y: cy - vs * 3, z: cz + z, s: vs, c: soilVary(2) });
+    }
+  }
+}
+```
+
+Need green/soil color helpers — the main terrain code used inline setHSL. Write small helpers:
+
+```js
+const greenC = () => new THREE.Color().setHSL(0.27 + (Math.random() - 0.5) * 0.05, 0.6 + Math.random() * 0.25, 0.3 + Math.random() * 0.14);
+const soilC = (k) => new THREE.Color().setHSL(0.07 - k * 0.012, 0.45 + Math.random() * 0.15, 0.24 - k * 0.05 + Math.random() * 0.05);
+```
+
+Then create instanced meshes:
+
+```js
+function buildVoxMesh(list, rough) {
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: rough, flatShading: true }), list.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  list.forEach((v, i) => {
+    m.compose(new THREE.Vector3(v.x, v.y, v.z), q.identity(), s.set(v.s, v.s, v.s));
+    mesh.setMatrixAt(i, m);
+    mesh.setColorAt(i, v.c);
+  });
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+```
+
+Note: BoxGeometry(1,1,1) scaled by s.
+
+Trees:
+
+```js
+const treeDefs = [
+  [-13, -6, 5.6, 11],
+  [12, -10, 6.4, 22],
+  [-6, -14, 5.0, 33],
+  [15, 5, 6.0, 44],
+];
+treeDefs.forEach(([x, z, h, seed]) => addCherryTree(x, z, h, seed));
+scene.add(buildVoxMesh(trunkVox, 0.95));
+scene.add(buildVoxMesh(blossomVox, 0.8));
+```
+
+Islets:
+
+```js
+floatingIslet(-32, 11, -10, 5, 55);
+floatingIslet(29, 16, 13, 4, 66);
+floatingIslet(15, 22, -22, 3.5, 77);
+scene.add(buildVoxMesh(isletGrass, 0.95));
+scene.add(buildVoxMesh(isletSoil, 1));
+```
+
+Also add a small blossom cluster + rock on islet 1? Add manually: a few pink voxels on top of islet (-32,11,-10):
+
+```js
+addBlossom(-32, 12.2, -10, 1.3, makeRng(99), () => new THREE.Color().setHSL(0.93 + Math.random() * 0.05, 0.8, 0.62));
+```
+
+But addBlossom pushes to blossomVox before buildVoxMesh runs — order matters: call addCherryTree etc., then islets, then build. Fine, buildVoxMesh is called at the end.
+
+Wait: addBlossom's signature uses a pink function; fine.
+
+Rocks on islets: a few gray voxels:
+
+```js
+for (let i = 0; i < 5; i++) {
+  isletSoil.push({ x: 29 + (i - 2) * 1.1, y: 16.35 + 0.3, z: 13 + ((i * 37) % 5 - 2) * 0.9, s: 0.55 + (i % 3) * 0.2, c: new THREE.Color().setHSL(0.08, 0.06, 0.38 + i * 0.04) });
+}
+```
+
+Deterministic pseudo-random is fine.
+
+Blossom clusters: also hanging clusters below branches? Keep as is.
+
+Also cherry trees need to be placed away from the pond and paths. Positions above are fine. Main path comes later (this round is environment only).
+
+Fog: replace `scene.fog = new THREE.Fog(0xcfe0e8, 30, 120);` with FogExp2. Also maybe deepen background slightly. Keep color.
+
+Camera: replace `camera.position.set(12, 8, 16);` with `(30, 20, 34)`. Target `(0,1,0)` → `(0,5,0)`.
+
+Lighting: replace hemi+sun block with ambient+sun.
+
+Where to insert trees: after `scene.add(water);`, before `// ---- dragon body`.
+
+Let me do the edits. Multiple apply_patch hunks in one patch:
+
+1. Fog line.
+2. Camera line + target line (two separate lines, include context).
+3. Lighting block.
+4. Insert tree code after water.
+
+Current file's relevant snippets (from what I wrote):
+
+```js
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xcfe0e8, 30, 120);
+scene.background = new THREE.Color(0xcfe0e8);
+```
+
+```js
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
+camera.position.set(12, 8, 16);
+```
+
+```js
+controls.target.set(0, 1, 0);
+```
+
+Lighting block:
+
+```js
+// ---- lights ----
+const hemi = new THREE.HemisphereLight(0xbfd8e0, 0x3a4a3a, 0.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.2);
+sun.position.set(20, 30, 15);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -40;
+sun.shadow.camera.right = 40;
+sun.shadow.camera.top = 40;
+sun.shadow.camera.bottom = -40;
+scene.add(sun);
+```
+
+Water end: `scene.add(water);` followed by blank line + `// ---- dragon body: 盘绕悬浮的金色体素龙 ----`.
+
+Tree code:
+
+```js
+// ---- cherry trees & floating islets ----
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+const trunkVox = [], blossomVox = [], isletGrass = [], isletSoil = [];
+const woodC = (l = 0) => new THREE.Color().setHSL(0.065 + (Math.random() - 0.5) * 0.02, 0.42 + Math.random() * 0.18, 0.22 + l + Math.random() * 0.1);
+const pinkC = () => new THREE.Color().setHSL(0.92 + Math.random() * 0.06, 0.68 + Math.random() * 0.3, 0.55 + Math.random() * 0.25);
+const grassC = () => new THREE.Color().setHSL(0.27 + (Math.random() - 0.5) * 0.05, 0.6 + Math.random() * 0.25, 0.3 + Math.random() * 0.14);
+const soilC = (k = 0) => new THREE.Color().setHSL(0.07 - k * 0.012, 0.45 + Math.random() * 0.15, 0.24 - k * 0.05 + Math.random() * 0.05);
+
+function addCherryTree(cx, cz, h, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.34;
+  const levels = Math.max(8, Math.round(h / vs));
+  for (let i = 0; i <= levels; i++) {
+    const t = i / levels;
+    const y = 0.35 + t * h;
+    let r = 0.62 - 0.36 * t;
+    if (t < 0.14) r += (0.14 - t) * 2.4; // 板根外扩
+    const n = Math.ceil(r / vs);
+    for (let a = -n; a <= n; a++) {
+      for (let b = -n; b <= n; b++) {
+        const ox = a * vs, oy = b * vs;
+        if (ox * ox + oy * oy > r * r) continue;
+        trunkVox.push({ x: cx + ox, y, z: cz + oy, s: vs * (0.85 + rnd() * 0.3), c: woodC(t * 0.08) });
+      }
+    }
+  }
+  // 根部隆起
+  for (let k = 0; k < 6; k++) {
+    const th = rnd() * Math.PI * 2;
+    const len = 0.8 + rnd() * 0.8;
+    for (let i = 1; i <= 5; i++) {
+      const t = i / 5;
+      trunkVox.push({
+        x: cx + Math.cos(th) * (0.4 + t * len),
+        y: 0.42 + 0.28 * (1 - t),
+        z: cz + Math.sin(th) * (0.4 + t * len),
+        s: 0.3 - 0.16 * t,
+        c: woodC(0.05)
+      });
+    }
+  }
+  // 枝 + 花簇
+  const nb = 5 + Math.floor(rnd() * 2);
+  for (let k = 0; k < nb; k++) {
+    const hf = 0.4 + 0.55 * ((k + 1) / (nb + 1)) + rnd() * 0.05;
+    const th = k * 2.39996 + rnd() * 0.6;
+    const L = (1.7 + rnd() * 1.5) * (h / 5.5);
+    const y0 = 0.35 + hf * h;
+    const r0 = 0.55 - 0.3 * hf;
+    const steps = Math.max(6, Math.round(L / 0.24));
+    let tip = null;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const d = r0 + t * L;
+      const rise = t * t * L * 0.8;
+      const x = cx + Math.cos(th) * d;
+      const z = cz + Math.sin(th) * d;
+      const y = y0 + rise;
+      trunkVox.push({ x, y, z, s: 0.26 - 0.14 * t, c: woodC(0.15) });
+      tip = { x, y, z };
+      if (i === Math.round(steps * 0.5)) {
+        for (let j = 1; j <= 4; j++) {
+          const tt = j / 4;
+          trunkVox.push({
+            x: x + Math.cos(th + 1.1) * tt * 0.8,
+            y: y + tt * 0.6,
+            z: z + Math.sin(th + 1.1) * tt * 0.8,
+            s: 0.16 - 0.08 * tt,
+            c: woodC(0.2)
+          });
+        }
+      }
+    }
+    addBlossom(tip.x, tip.y + 0.45, tip.z, 1.05 + rnd() * 0.55, rnd);
+  }
+  addBlossom(cx, 0.35 + h + 0.55, cz, 1.6 + h * 0.18, rnd);
+}
+
+function addBlossom(x, y, z, r, rnd) {
+  const vs = 0.3;
+  const n = Math.ceil(r / vs);
+  for (let a = -n; a <= n; a++) {
+    for (let b = -n; b <= n; b++) {
+      for (let c = -n; c <= n; c++) {
+        const dx = a * vs, dy = b * vs, dz = c * vs;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d > r * (0.68 + rnd() * 0.45)) continue;
+        blossomVox.push({
+          x: x + dx + (rnd() - 0.5) * 0.12,
+          y: y + dy + (rnd() - 0.5) * 0.12,
+          z: z + dz + (rnd() - 0.5) * 0.12,
+          s: vs * (0.75 + rnd() * 0.55),
+          c: pinkC()
+        });
+      }
+    }
+  }
+}
+
+function floatingIslet(cx, cy, cz, r, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.7;
+  for (let x = -r; x <= r; x += vs) {
+    for (let z = -r; z <= r; z += vs) {
+      const d = Math.hypot(x, z);
+      if (d > r - vs * 0.5) continue;
+      isletGrass.push({ x: cx + x, y: cy, z: cz + z, s: vs, c: grassC() });
+      isletSoil.push({ x: cx + x, y: cy - vs, z: cz + z, s: vs, c: soilC(0) });
+      if (d < r - vs) isletSoil.push({ x: cx + x, y: cy - vs * 2, z: cz + z, s: vs, c: soilC(1) });
+      if (d < r - vs * 2) isletSoil.push({ x: cx + x, y: cy - vs * 3, z: cz + z, s: vs, c: soilC(2) });
+    }
+  }
+}
+
+const treeDefs = [
+  [-13, -6, 5.6, 11],
+  [12, -10, 6.4, 27],
+  [-6, -14, 5.0, 43],
+  [15, 5, 6.0, 59],
+];
+treeDefs.forEach(([x, z, h, seed]) => addCherryTree(x, z, h, seed));
+
+floatingIslet(-32, 11, -10, 5, 71);
+floatingIslet(29, 16, 13, 4, 83);
+floatingIslet(15, 22, -22, 3.5, 97);
+addBlossom(-32, 12.3, -10, 1.35, makeRng(109)); // 浮岛上的小樱花丛
+
+scene.add(buildVoxMesh(trunkVox, 0.95));
+scene.add(buildVoxMesh(blossomVox, 0.75));
+scene.add(buildVoxMesh(isletGrass, 0.95));
+scene.add(buildVoxMesh(isletSoil, 1));
+```
+
+buildVoxMesh defined before use (function declaration is hoisted anyway; const arrow? use function declaration).
+
+pinkC helper: `const pinkC = () => new THREE.Color().setHSL(0.92 + Math.random() * 0.06, 0.68 + Math.random() * 0.3, 0.55 + Math.random() * 0.25);`
+
+buildVoxMesh:
+
+```js
+function buildVoxMesh(list, rough) {
+  const mesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ roughness: rough, flatShading: true }),
+    list.length
+  );
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  list.forEach((v, i) => {
+    m.compose(new THREE.Vector3(v.x, v.y, v.z), q.identity(), s.set(v.s, v.s, v.s));
+    mesh.setMatrixAt(i, m);
+    mesh.setColorAt(i, v.c);
+  });
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+```
+
+Note: the existing main code uses `new THREE.Color()` etc. Colors: trunk brown variation; blossom pink.
+
+Also trees should probably not cast shadows on themselves weirdly — fine.
+
+Where to insert: after the terrain/pond section, before "// ---- dragon body". Anchor: the line `scene.add(water);` followed by a blank line and `// ---- dragon body: 盘绕悬浮的金色体素龙 ----`. Insert between.
+
+Also lighting replacement and camera and fog.
+
+Fog edit:
+Old:
+```js
+scene.fog = new THREE.Fog(0xcfe0e8, 30, 120);
+scene.background = new THREE.Color(0xcfe0e8);
+```
+New:
+```js
+scene.fog = new THREE.FogExp2(0xcfe0e8, 0.006);
+scene.background = new THREE.Color(0xcfe0e8);
+```
+
+Wait — with FogExp2 density 0.006, fog at distance 120: exp(-(0.72)²)=0.60 — 40% fog. "加强雾效但保证远景仍可见" OK.
+
+Camera edit:
+Old: `camera.position.set(12, 8, 16);` New: `camera.position.set(30, 20, 34);`
+Old: `controls.target.set(0, 1, 0);` New: `controls.target.set(0, 5, 0);`
+
+Lighting replacement:
+
+Old:
+```js
+// ---- lights ----
+const hemi = new THREE.HemisphereLight(0xbfd8e0, 0x3a4a3a, 0.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.2);
+sun.position.set(20, 30, 15);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -40;
+sun.shadow.camera.right = 40;
+sun.shadow.camera.top = 40;
+sun.shadow.camera.bottom = -40;
+scene.add(sun);
+```
+
+New:
+```js
+// ---- lights ----
+scene.add(new THREE.AmbientLight(0xbfd8e0, 0.5));
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.4);
+sun.position.set(26, 34, 18);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -50;
+sun.shadow.camera.right = 50;
+sun.shadow.camera.top = 50;
+sun.shadow.camera.bottom = -50;
+sun.shadow.camera.far = 130;
+sun.shadow.bias = -0.0004;
+scene.add(sun);
+```
+
+Tree code — write carefully. Deterministic RNG:
+
+```js
+function makeRng(seed) {
+  let s = (seed * 9301 + 49297) >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+```
+
+Trunk voxels: size 0.34. Build list:
+
+```js
+const trunkVox = [];
+const blossomVox = [];
+const isletVox = []; // grass + soil for floating islets? separate lists
+```
+
+Actually, reuse the same material style: trunk MeshStandardMaterial roughness .9 flatShading; blossom similar with slight emissive? Keep it standard.
+
+Trunk build per tree:
+
+```js
+function addCherryTree(cx, cz, h, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.34;
+  const levels = Math.round(h / vs);
+  for (let i = 0; i <= levels; i++) {
+    const t = i / levels;
+    const y = 0.35 + t * h;
+    let r = 0.62 - 0.34 * t;
+    if (t < 0.12) r += (0.12 - t) * 2.6; // 根部 flare
+    const n = Math.ceil(r / vs);
+    for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) {
+      const ox = a * vs, oy = b * vs;
+      if (ox * ox + oy * oy > r * r) continue;
+      trunkVox.push({ x: cx + ox, y, z: cz + oy, s: vs * (0.85 + rnd() * 0.25), c: new THREE.Color().setHSL(0.07 + (rnd() - 0.5) * 0.02, 0.42 + rnd() * 0.15, 0.24 + t * 0.1 + rnd() * 0.08) });
+    }
+  }
+  ...
+```
+
+Roots: 5–7 roots: from base outward: for k: angle θ, length len=0.9+rnd*0.8; steps: position along direction at y descending from 0.55 to 0.38: voxel size 0.3→0.16.
+
+Branches: nb = 5 + floor(rnd*2). For each: hf = 0.42 + 0.5*(k+1)/nb + rnd*0.05; θ = rnd*2π + k*2.4; length L = (1.9 + rnd*1.4) * (h/5.2); branch voxels: n steps of 0.26: horizontal distance d = t*L from trunk surface (start at r=0.45), rise: y = trunkY + t*L*0.55 (arc upward) plus a slight droop at the end? Keep it rising. Voxel size 0.26 → 0.12. At the tip: flower cluster radius 1.1+rnd*0.6. Also a small side twig at t=0.5: a short 3-voxel spur.
+
+Trunk top flower cluster: radius 1.7 at y = top + 0.5.
+
+Flower cluster:
+
+```js
+function addBlossom(x, y, z, r, rnd) {
+  const vs = 0.3;
+  const n = Math.ceil(r / vs);
+  for (let a = -n; a <= n; a++) for (let b = -n; b <= n; b++) for (let c = -n; c <= n; c++) {
+    const dx = a * vs, dy = b * vs, dz = c * vs;
+    const d = Math.sqrt(dx*dx + dy*dy + dz*dz);
+    if (d > r * (0.7 + rnd() * 0.45)) continue;
+    const shade = rnd();
+    const col = new THREE.Color().setHSL(
+      0.93 + rnd() * 0.05,
+      0.65 + rnd() * 0.3,
+      0.55 + rnd() * 0.25 - d / r * 0.12
+    );
+    blossomVox.push({ x: x + dx, y: y + dy + (rnd() - 0.5) * 0.1, z: z + dz, s: vs * (0.8 + rnd() * 0.5), c: col });
+  }
+}
+```
+
+Wait — blossom voxels are cubes of size s, scaled via matrix. Fine.
+
+Floating islets:
+
+```js
+function floatingIslet(cx, cy, cz, r, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.7;
+  for (let x = -r; x <= r; x += vs) {
+    for (let z = -r; z <= r; z += vs) {
+      const d = Math.hypot(x, z);
+      if (d > r - vs * 0.5) continue;
+      isletGrass.push({ x: cx + x, y: cy, z: cz + z, s: vs, c: greenVary() });
+      isletSoil.push({ x: cx + x, y: cy - vs, z: cz + z, s: vs, c: soilColor() });
+      if (d < r - vs) isletSoil.push({ x: cx + x, y: cy - vs * 2, z: cz + z, s: vs, c: soilColor() });
+      if (d < r - vs * 2) isletSoil.push({ x: cx + x, y: cy - vs * 3, z: cz + z, s: vs, c: soilColor(0.05) });
+    }
+  }
+}
+```
+
+Need green/soil color helpers — the main terrain code used inline setHSL. Write small helpers:
+
+```js
+const greenC = () => new THREE.Color().setHSL(0.27 + (Math.random() - 0.5) * 0.05, 0.6 + Math.random() * 0.25, 0.3 + Math.random() * 0.14);
+const soilC = (k) => new THREE.Color().setHSL(0.07 - k * 0.012, 0.45 + Math.random() * 0.15, 0.24 - k * 0.05 + Math.random() * 0.05);
+```
+
+Then create instanced meshes:
+
+```js
+function buildVoxMesh(list, rough) {
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: rough, flatShading: true }), list.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  list.forEach((v, i) => {
+    m.compose(new THREE.Vector3(v.x, v.y, v.z), q.identity(), s.set(v.s, v.s, v.s));
+    mesh.setMatrixAt(i, m);
+    mesh.setColorAt(i, v.c);
+  });
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+```
+
+Note: the existing code uses `new THREE.Color()` etc. Colors: trunk brown variation; blossom pink.
+
+Also trees should probably not cast shadows on themselves weirdly — fine.
+
+Where to insert: after the terrain/pond section, before "// ---- dragon body". Anchor: the line `scene.add(water);` followed by a blank line and `// ---- dragon body: 盘绕悬浮的金色体素龙 ----`. Insert between.
+
+Let me write the edits. Multiple apply_patch hunks in one patch:
+
+1. Fog line.
+2. Camera line + target line (two separate lines, include context).
+3. Lighting block.
+4. Insert tree code after water.
+
+Current file's relevant snippets (from what I wrote):
+
+```js
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xcfe0e8, 30, 120);
+scene.background = new THREE.Color(0xcfe0e8);
+```
+
+```js
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
+camera.position.set(12, 8, 16);
+```
+
+```js
+controls.target.set(0, 1, 0);
+```
+
+Lighting block:
+
+```js
+// ---- lights ----
+const hemi = new THREE.HemisphereLight(0xbfd8e0, 0x3a4a3a, 0.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.2);
+sun.position.set(20, 30, 15);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -40;
+sun.shadow.camera.right = 40;
+sun.shadow.camera.top = 40;
+sun.shadow.camera.bottom = -40;
+scene.add(sun);
+```
+
+Water end: `scene.add(water);` followed by blank line + `// ---- dragon body: 盘绕悬浮的金色体素龙 ----`.
+
+Tree code:
+
+```js
+// ---- cherry trees & floating islets ----
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+const trunkVox = [], blossomVox = [], isletGrass = [], isletSoil = [];
+const woodC = (l = 0) => new THREE.Color().setHSL(0.065 + (Math.random() - 0.5) * 0.02, 0.42 + Math.random() * 0.18, 0.22 + l + Math.random() * 0.1);
+const pinkC = () => new THREE.Color().setHSL(0.92 + Math.random() * 0.06, 0.68 + Math.random() * 0.3, 0.55 + Math.random() * 0.25);
+const grassC = () => new THREE.Color().setHSL(0.27 + (Math.random() - 0.5) * 0.05, 0.6 + Math.random() * 0.25, 0.3 + Math.random() * 0.14);
+const soilC = (k = 0) => new THREE.Color().setHSL(0.07 - k * 0.012, 0.45 + Math.random() * 0.15, 0.24 - k * 0.05 + Math.random() * 0.05);
+
+function buildVoxMesh(list, rough) {
+  const mesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ roughness: rough, flatShading: true }),
+    list.length
+  );
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  list.forEach((v, i) => {
+    m.compose(new THREE.Vector3(v.x, v.y, v.z), q.identity(), s.set(v.s, v.s, v.s));
+    mesh.setMatrixAt(i, m);
+    mesh.setColorAt(i, v.c);
+  });
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function addCherryTree(cx, cz, h, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.34;
+  const levels = Math.max(8, Math.round(h / vs));
+  for (let i = 0; i <= levels; i++) {
+    const t = i / levels;
+    const y = 0.35 + t * h;
+    let r = 0.62 - 0.36 * t;
+    if (t < 0.14) r += (0.14 - t) * 2.4;
+    const n = Math.ceil(r / vs);
+    for (let a = -n; a <= n; a++) {
+      for (let b = -n; b <= n; b++) {
+        const ox = a * vs, oy = b * vs;
+        if (ox * ox + oy * oy > r * r) continue;
+        trunkVox.push({ x: cx + ox, y, z: cz + oy, s: vs * (0.85 + rnd() * 0.3), c: woodC(t * 0.08) });
+      }
+    }
+  }
+  for (let k = 0; k < 6; k++) {
+    const th = rnd() * Math.PI * 2;
+    const len = 0.8 + rnd() * 0.8;
+    for (let i = 1; i <= 5; i++) {
+      const t = i / 5;
+      trunkVox.push({
+        x: cx + Math.cos(th) * (0.4 + t * len),
+        y: 0.42 + 0.28 * (1 - t),
+        z: cz + Math.sin(th) * (0.4 + t * len),
+        s: 0.3 - 0.16 * t,
+        c: woodC(0.05)
+      });
+    }
+  }
+  const nb = 5 + Math.floor(rnd() * 2);
+  for (let k = 0; k < nb; k++) {
+    const hf = 0.4 + 0.55 * ((k + 1) / (nb + 1)) + rnd() * 0.05;
+    const th = k * 2.39996 + rnd() * 0.6;
+    const L = (1.7 + rnd() * 1.5) * (h / 5.5);
+    const y0 = 0.35 + hf * h;
+    const r0 = 0.55 - 0.3 * hf;
+    const steps = Math.max(6, Math.round(L / 0.24));
+    let tip = null;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const d = r0 + t * L;
+      const rise = t * t * L * 0.8;
+      const x = cx + Math.cos(th) * d;
+      const z = cz + Math.sin(th) * d;
+      const y = y0 + rise;
+      trunkVox.push({ x, y, z, s: 0.26 - 0.14 * t, c: woodC(0.15) });
+      tip = { x, y, z };
+      if (i === Math.round(steps * 0.5)) {
+        for (let j = 1; j <= 4; j++) {
+          const tt = j / 4;
+          trunkVox.push({
+            x: x + Math.cos(th + 1.1) * tt * 0.8,
+            y: y + tt * 0.6,
+            z: z + Math.sin(th + 1.1) * tt * 0.8,
+            s: 0.16 - 0.08 * tt,
+            c: woodC(0.2)
+          });
+        }
+      }
+    }
+    addBlossom(tip.x, tip.y + 0.45, tip.z, 1.05 + rnd() * 0.55, rnd);
+  }
+  addBlossom(cx, 0.35 + h + 0.55, cz, 1.6 + h * 0.18, rnd);
+}
+
+function addBlossom(x, y, z, r, rnd) {
+  const vs = 0.3;
+  const n = Math.ceil(r / vs);
+  for (let a = -n; a <= n; a++) {
+    for (let b = -n; b <= n; b++) {
+      for (let c = -n; c <= n; c++) {
+        const dx = a * vs, dy = b * vs, dz = c * vs;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d > r * (0.68 + rnd() * 0.45)) continue;
+        blossomVox.push({
+          x: x + dx + (rnd() - 0.5) * 0.12,
+          y: y + dy + (rnd() - 0.5) * 0.12,
+          z: z + dz + (rnd() - 0.5) * 0.12,
+          s: vs * (0.75 + rnd() * 0.55),
+          c: pinkC()
+        });
+      }
+    }
+  }
+}
+
+function floatingIslet(cx, cy, cz, r, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.7;
+  for (let x = -r; x <= r; x += vs) {
+    for (let z = -r; z <= r; z += vs) {
+      const d = Math.hypot(x, z);
+      if (d > r - vs * 0.5) continue;
+      isletGrass.push({ x: cx + x, y: cy, z: cz + z, s: vs, c: grassC() });
+      isletSoil.push({ x: cx + x, y: cy - vs, z: cz + z, s: vs, c: soilC(0) });
+      if (d < r - vs) isletSoil.push({ x: cx + x, y: cy - vs * 2, z: cz + z, s: vs, c: soilC(1) });
+      if (d < r - vs * 2) isletSoil.push({ x: cx + x, y: cy - vs * 3, z: cz + z, s: vs, c: soilC(2) });
+    }
+  }
+}
+
+const treeDefs = [
+  [-13, -6, 5.6, 11],
+  [12, -10, 6.4, 27],
+  [-6, -14, 5.0, 43],
+  [15, 5, 6.0, 59],
+];
+treeDefs.forEach(([x, z, h, seed]) => addCherryTree(x, z, h, seed));
+
+floatingIslet(-32, 11, -10, 5, 71);
+floatingIslet(29, 16, 13, 4, 83);
+floatingIslet(15, 22, -22, 3.5, 97);
+addBlossom(-32, 12.3, -10, 1.35, makeRng(109)); // 浮岛上的小樱花丛
+
+scene.add(buildVoxMesh(trunkVox, 0.95));
+scene.add(buildVoxMesh(blossomVox, 0.75));
+scene.add(buildVoxMesh(isletGrass, 0.95));
+scene.add(buildVoxMesh(isletSoil, 1));
+```
+
+buildVoxMesh defined before use (function declaration is hoisted anyway; const arrow? use function declaration).
+
+pinkC helper: `const pinkC = () => new THREE.Color().setHSL(0.92 + Math.random() * 0.06, 0.68 + Math.random() * 0.3, 0.55 + Math.random() * 0.25);`
+
+buildVoxMesh:
+
+```js
+function buildVoxMesh(list, rough) {
+  const mesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshStandardMaterial({ roughness: rough, flatShading: true }),
+    list.length
+  );
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  list.forEach((v, i) => {
+    m.compose(new THREE.Vector3(v.x, v.y, v.z), q.identity(), s.set(v.s, v.s, v.s));
+    mesh.setMatrixAt(i, m);
+    mesh.setColorAt(i, v.c);
+  });
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+```
+
+Now the edits. Current file content — I need the exact strings. From my writes/edits:
+
+Scene block:
+```js
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xcfe0e8, 30, 120);
+scene.background = new THREE.Color(0xcfe0e8);
+```
+
+Camera:
+```js
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
+camera.position.set(12, 8, 16);
+```
+
+Controls:
+```js
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1, 0);
+```
+
+Lights:
+```js
+// ---- lights ----
+const hemi = new THREE.HemisphereLight(0xbfd8e0, 0x3a4a3a, 0.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.2);
+sun.position.set(20, 30, 15);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -40;
+sun.shadow.camera.right = 40;
+sun.shadow.camera.top = 40;
+sun.shadow.camera.bottom = -40;
+scene.add(sun);
+```
+
+End of water section:
+```js
+water.receiveShadow = true;
+scene.add(water);
+```
+followed by blank line and `// ---- dragon body: 盘绕悬浮的金色体素龙 ----`.
+
+Wait — did I write `water.receiveShadow = true;`? Let me recall the terrain edit... I wrote:
+
+```js
+const water = new THREE.Mesh(...);
+water.position.set(POND_CX, -0.25, POND_CZ);
+scene.add(water);
+```
+
+Hmm, in the edit I made, the water section was:
+
+```js
+// 水面：淡蓝透明，略低于草地顶面
+const water = new THREE.Mesh(
+  new THREE.CylinderGeometry(POND_R - 0.35, POND_R - 0.35, 0.45, 64),
+  new THREE.MeshStandardMaterial({ color: 0x9fd4e8, transparent: true, opacity: 0.55, roughness: 0.15 })
+);
+water.position.set(POND_CX, -0.25, POND_CZ);
+scene.add(water);
+```
+
+Yes. So the anchor `scene.add(water);` is unique.
+
+Now build the patch with hunks. Hunks need enough context. Let me write them.
+
+Hunk 1 (fog):
+```
+ const scene = new THREE.Scene();
+-scene.fog = new THREE.Fog(0xcfe0e8, 30, 120);
++scene.fog = new THREE.FogExp2(0xcfe0e8, 0.006);
+ scene.background = new THREE.Color(0xcfe0e8);
+```
+
+Hunk 2 (camera):
+```
+ const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
+-camera.position.set(12, 8, 16);
++camera.position.set(30, 20, 34);
+```
+
+Hunk 3 (target):
+```
+ const controls = new OrbitControls(camera, renderer.domElement);
+-controls.target.set(0, 1, 0);
++controls.target.set(0, 5, 0);
+```
+
+Hunk 4 (lights): replace the block.
+
+Hunk 5 (insert trees after water): context `scene.add(water);` + insertion.
+
+Also the renderer setup exists (from the skeleton): `const renderer = new THREE.WebGLRenderer({ antialias: true });` etc. Fine.
+
+One more thing: the original skeleton had a cube placeholder `const cube = ...` at y=1. It stays; fine (maybe remove later).
+
+Tree code — let me write it carefully.
+
+```js
+// ---- environment: cherry trees & floating islets ----
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+const trunkVox = [], blossomVox = [], isletGrass = [], isletSoil = [];
+const woodC = (l = 0) => new THREE.Color().setHSL(0.065 + (Math.random() - 0.5) * 0.02, 0.42 + Math.random() * 0.18, 0.22 + l + Math.random() * 0.1);
+const pinkC = () => new THREE.Color().setHSL(0.92 + Math.random() * 0.06, 0.68 + Math.random() * 0.3, 0.55 + Math.random() * 0.25);
+const grassC = () => new THREE.Color().setHSL(0.27 + (Math.random() - 0.5) * 0.05, 0.6 + Math.random() * 0.25, 0.3 + Math.random() * 0.14);
+const soilC = (k = 0) => new THREE.Color().setHSL(0.07 - k * 0.012, 0.45 + Math.random() * 0.15, 0.24 - k * 0.05 + Math.random() * 0.05);
+```
+
+Wait — the main grass/soil code earlier used inline colors; helpers are fine.
+
+Cherry tree function:
+
+```js
+function addCherryTree(cx, cz, h, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.34;
+  const levels = Math.max(8, Math.round(h / vs));
+  // trunk
+  for (let i = 0; i <= levels; i++) {
+    const t = i / levels;
+    const y = 0.35 + t * h;
+    let r = 0.6 - 0.34 * t;
+    if (t < 0.15) r += (0.15 - t) * 2.2; // root flare
+    const n = Math.ceil(r / vs);
+    for (let a = -n; a <= n; a++) {
+      for (let b = -n; b <= n; b++) {
+        const ox = a * vs, oy = b * vs;
+        if (ox * ox + oy * oy > r * r) continue;
+        trunkVox.push({ x: cx + ox, y, z: cz + oy, s: vs * (0.85 + rnd() * 0.3), c: woodC(t * 0.12) });
+      }
+    }
+  }
+  // roots
+  for (let k = 0; k < 6; k++) {
+    const th = rnd() * Math.PI * 2;
+    const len = 0.9 + rnd() * 0.7;
+    const dx = Math.cos(th), dz = Math.sin(th);
+    for (let i = 1; i <= 5; i++) {
+      const t = i / 5;
+      trunkVox.push({
+        x: cx + dx * (0.45 + t * len),
+        y: 0.42 + 0.25 * (1 - t) - t * 0.12,
+        z: cz + dz * (0.45 + t * len),
+        s: 0.3 - 0.15 * t,
+        c: woodC(0.08)
+      });
+    }
+  }
+  // branches + blossoms
+  const nb = 5 + Math.floor(rnd() * 2);
+  for (let k = 0; k < nb; k++) {
+    const hf = 0.42 + 0.5 * ((k + 1) / (nb + 1)) + rnd() * 0.05;
+    const th = k * 2.39996 + rnd() * 0.5;
+    const L = (1.8 + rnd() * 1.4) * (h / 5.2);
+    const y0 = 0.35 + hf * h;
+    const r0 = 0.6 - 0.34 * hf + 0.12;
+    const steps = Math.max(6, Math.round(L / 0.24));
+    let tip = null;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const d = r0 + t * L;
+      const rise = t * t * L * 0.7;
+      const x = cx + Math.cos(th) * d;
+      const z = cz + Math.sin(th) * d;
+      const y = y0 + rise;
+      const s = 0.26 - 0.14 * t;
+      trunkVox.push({ x, y, z, s, c: woodC(hf * 0.5 + 0.2) });
+      tip = { x, y: y + 0.2, z };
+      if (i === Math.round(steps * 0.55)) {
+        for (let j = 1; j <= 4; j++) {
+          const tt = j / 4;
+          trunkVox.push({
+            x: x + Math.cos(th + 0.9) * tt * 0.7,
+            y: y + tt * 0.55,
+            z: z + Math.sin(th + 0.9) * tt * 0.7,
+            s: 0.16 - 0.09 * tt,
+            c: woodC(0.5)
+          });
+        }
+      }
+    }
+    addBlossom(tip.x, tip.y + 0.55, tip.z, 1.05 + rnd() * 0.6, rnd);
+  }
+  addBlossom(cx, 0.35 + h + 0.75, cz, 1.7 + h * 0.16, rnd);
+}
+```
+
+Blossom cluster:
+
+```js
+function addBlossom(x, y, z, r, rnd) {
+  const vs = 0.3;
+  const n = Math.ceil(r / vs);
+  for (let a = -n; a <= n; a++) {
+    for (let b = -n; b <= n; b++) {
+      for (let c = -n; c <= n; c++) {
+        const dx = a * vs, dy = b * vs, dz = c * vs;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d > r * (0.68 + rnd() * 0.45)) continue;
+        const col = new THREE.Color().setHSL(
+          0.93 + rnd() * 0.05,
+          0.7 + rnd() * 0.28,
+          0.56 + rnd() * 0.22 - (d / r) * 0.1
+        );
+        blossomVox.push({
+          x: x + dx + (rnd() - 0.5) * 0.12,
+          y: y + dy + (rnd() - 0.5) * 0.12,
+          z: z + dz + (rnd() - 0.5) * 0.12,
+          s: vs * (0.75 + rnd() * 0.5),
+          c: col
+        });
+      }
+    }
+  }
+}
+```
+
+Floating islets:
+
+```js
+function floatingIslet(cx, cy, cz, r, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.7;
+  for (let x = -r; x <= r; x += vs) {
+    for (let z = -r; z <= r; z += vs) {
+      const d = Math.hypot(x, z);
+      if (d > r - vs * 0.5) continue;
+      isletGrass.push({ x: cx + x, y: cy, z: cz + z, s: vs, c: woodC... 
+```
+
+Need a grass color helper: reuse a green variant. Define:
+
+```js
+const greenC = (j = 0) => new THREE.Color().setHSL(0.27 + (Math.random() - 0.5) * 0.05, 0.6 + Math.random() * 0.25, 0.3 + j + Math.random() * 0.12);
+const soilC = (k = 0) => new THREE.Color().setHSL(0.07 - k * 0.012, 0.45 + Math.random() * 0.15, 0.24 - k * 0.045 + Math.random() * 0.05);
+```
+
+Islets:
+
+```js
+function floatingIslet(cx, cy, cz, r, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.7;
+  for (let x = -r; x <= r; x += vs) {
+    for (let z = -r; z <= r; z += vs) {
+      const d = Math.hypot(x, z);
+      if (d > r - vs * 0.5) continue;
+      isletGrass.push({ x: cx + x, y: cy, z: cz + z, s: vs, c: greenC() });
+      isletSoil.push({ x: cx + x, y: cy - vs, z: cz + z, s: vs, c: soilC(0) });
+      if (d < r - vs) isletSoil.push({ x: cx + x, y: cy - vs * 2, z: cz + z, s: vs, c: soilC(1) });
+      if (d < r - vs * 2) isletSoil.push({ x: cx + x, y: cy - vs * 3, z: cz + z, s: vs, c: soilC(2) });
+    }
+  }
+}
+
+floatingIslet(-31, 11, -9, 5, 101);
+floatingIslet(28, 16, 12, 4, 202);
+floatingIslet(14, 22, -21, 3.5, 303);
+// 小岛上点缀：一丛樱花 + 两块石头
+addBlossom(-31, 12.4, -9, 1.2, makeRng(55));
+for (let i = 0; i < 4; i++) {
+  isletSoil.push({ x: 28 + (i - 1.5) * 1.2, y: 16.35 + 0.35, z: 12 + ((i * 37) % 5 - 2) * 0.8, s: 0.5 + (i % 3) * 0.18, c: new THREE.Color().setHSL(0.08, 0.05, 0.4 + i * 0.05) });
+}
+```
+
+Hmm, rocks in isletSoil (brownish-gray) — fine, or a separate gray. OK.
+
+Tree placement:
+
+```js
+const treeDefs = [
+  [-13, -6, 5.6, 11],
+  [12, -10, 6.4, 27],
+  [-6, -14, 5.0, 43],
+  [15, 5, 6.0, 59],
+];
+treeDefs.forEach(([x, z, h, seed]) => addCherryTree(x, z, h, seed));
+```
+
+Check tree positions against pond (0,10,r6.5): (-13,-6) fine; (12,-10) fine; (-6,-14) fine; (15,5): distance to pond center (0,10) = sqrt(225+25)=15.8 fine. Spacing between trees: (-13,-6) & (-6,-14): sqrt(49+64)=10.6 OK. (12,-10) & (15,5): sqrt(9+225)=15.3 OK. All within island r26: (15,5) r=15.8 fine; (-6,-14) r=15.2 fine.
+
+Also check tree canopies don't overlap the dragon coil region — dragon is at y 10-15, trees at ground; fine.
+
+Trunk voxel size: use 0.3. Trunk height h ~ 5-6.5 → levels = h/0.3 ≈ 17-22. Disk radius at base 0.62, tapering to 0.3. Voxels per level ≈ π r²/0.09 ≈ for r=0.6: 12.5; for r=0.3: 3.1. Trunk total ≈ 20 levels * avg 7 ≈ 140. Branches: 5-6 per tree, each ~8 voxels (size 0.24) + twigs 4. Fine.
+
+Blossom cluster size: voxel 0.28, cluster r ~ 1.2-1.7. Voxels ≈ (4/3)π r³ / 0.28³ * fill... grid approach: n = ceil(r/0.28) ≈ 5-6 → 11³=1331 candidates, inside ~45% ≈ 600 per cluster. 6 clusters per tree * 4 trees = 24 clusters * 600 = 14400 blossom voxels. Hmm heavy but InstancedMesh handles it. Maybe reduce cluster r to ~1.0-1.4 → n=4-5, 9³=729, inside ~ 300. Total ~7200. OK.
+
+Actually let's compute more carefully: sphere of radius R=1.2, voxel 0.28: count ≈ (4/3 π 1.2³)/0.28³ = 7.24/0.02195 ≈ 330. Good.
+
+Trunk color: brown variation. Blossom: pink hues 0.93-0.99 (pink/magenta), sat 0.7-0.95, light 0.55-0.8, occasional whitish. Some clusters deeper pink. Add slight per-voxel jitter.
+
+Tree placement: island radius 26; trees at radius ~13-16 from center, away from pond (0,10). Also leave room for the main path later. Fine.
+
+Floating islets: 3 islets:
+- A: center (-30, 12, -6), r 5
+- B: center (27, 17, 10), r 4
+- C: center (10, 23, -24), r 3.5
+
+Hmm, island A at x=-30 is outside main island (r26) — fine, floating. Islet construction: grass top disk (voxel 0.7, color green variation), dirt layer below (2 layers, brown), tapering: layer 2 radius r-0.7, layer 3 radius r-1.4, plus maybe a few dangling voxels. Also add a small blossom cluster on top of islet A, and 2–3 gray rocks on islet B. Keep code small.
+
+Also islets should maybe have a tiny tree? Not required. Keep: grass + dirt + a rock or flower cluster.
+
+Now lighting: current lights: hemi + directional. Requirement: ambient + directional + shadows. Replace hemi with AmbientLight(0xbfd8e0, 0.55), keep sun directional intensity ~1.3, shadow map 2048, shadow camera range ±50 (island radius 26 + trees), bias -0.0005. Also renderer.shadowMap is already enabled in the skeleton (yes: renderer.shadowMap.enabled = true).
+
+Camera initial: currently (12,8,16), target (0,1,0). New: position (30, 22, 38)? Distance from origin ~53 — sees the whole island (r26) with fog. Target (0, 6, 0) to frame the island + dragon. Let's set camera.position.set(34, 24, 40); controls.target.set(0, 6, 0). Hmm, keep it moderate: (30, 20, 34), target (0, 5, 0). Fine.
+
+Fog: replace `scene.fog = new THREE.Fog(0xcfe0e8, 30, 120);` with `scene.fog = new THREE.FogExp2(0xcfe0e8, 0.0062);`. Background stays 0xcfe0e8. Maybe slightly adjust background to match. Keep.
+
+Wait — FogExp2 density 0.0062: at distance 100 → factor exp(-(0.62)²)=exp(-0.384)=0.68 visible. At 200: exp(-1.537)=0.216 — quite fogged but the scene is within ~150. OK "加强雾效但保证远景仍可见".
+
+Trees: write addCherryTree(x, z, h, seed):
+
+```js
+function addCherryTree(x, z, h, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.3; // 树干体素
+  const levels = Math.ceil(h / vs);
+  for (let i = 0; i <= levels; i++) {
+    const t = i / levels;
+    const y = 0.35 + t * h;
+    let r = 0.55 * (1 - t * 0.55); // 树干半径递减
+    if (t < 0.18) r += (0.18 - t) * 1.8; // 根部 flare
+    const n = Math.ceil(r / vs);
+    for (let a = -n; a <= n; a++) {
+      for (let b = -n; b <= n; b++) {
+        const ox = a * vs, oy = b * vs;
+        if (ox * ox + oy * oy > r * r) continue;
+        trunkVox.push({ x: x + ox, y, z: z + oy, s: vs * (0.9 + rnd() * 0.2), c: brownColor(t) });
+      }
+    }
+  }
+  // 分支
+  const nb = 4 + Math.floor(rnd() * 3);
+  for (let k = 0; k < nb; k++) {
+    const frac = 0.35 + 0.55 * (k / nb) + rnd() * 0.08;
+    const y0 = 0.35 + frac * h;
+    const ang = rnd() * Math.PI * 2;
+    const len = 1.6 + rnd() * 1.6;
+    const steps = Math.ceil(len / 0.28);
+    const dx = Math.cos(ang), dz = Math.sin(ang);
+    let px = dx * 0.3, pz = dz * 0.3, py = y0;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      px = dx * (0.3 + t * len);
+      pz = dz * (0.3 + t * len);
+      py = y0 + t * t * len * 0.9 + t * len * 0.25;
+      const s = 0.26 - 0.12 * t;
+      trunkVox.push({ x: px, y: py, z: pz, s, c: brownColor(0.4 + t * 0.4) });
+      // 枝端花簇
+      if (i === steps) addBlossomCluster(px, py + 0.35, pz, 1.1 + rnd() * 0.7, rnd);
+      // 小权枝
+      if (i === Math.floor(steps * 0.5)) {
+        for (let j = 1; j <= 3; j++) {
+          trunkVox.push({ x: px + dx * j * 0.35 - dz * j * 0.2, y: py + j * 0.3, z: pz + dz * j * 0.35 + dx * j * 0.2, s: 0.14, c: brownColor(0.7) });
+        }
+      }
+    }
+    addBlossomCluster(px, py + 0.4, pz, 1.2 + rnd() * 0.6, rnd);
+  }
+  // 顶冠花簇
+  addBlossomCluster(x, 0.35 + h + 0.5, z, 1.6 + h * 0.15, rnd);
+}
+```
+
+Hmm, branch tips: after the loop px,py,pz hold the last values; add a cluster there. Also a crown cluster on top of the trunk.
+
+blossom cluster:
+
+```js
+function addBlossomCluster(cx, cy, cz, r, rnd) {
+  const vs = 0.28;
+  const n = Math.ceil(r / vs);
+  for (let a = -n; a <= n; a++) {
+    for (let b = -n; b <= n; b++) {
+      for (let c = -n; c <= n; c++) {
+        const dx = a * vs, dy = b * vs, dz = c * vs;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d > r * (0.65 + rnd() * 0.5)) continue;
+        const col = new THREE.Color().setHSL(
+          0.93 + rnd() * 0.06,
+          0.7 + rnd() * 0.28,
+          0.55 + rnd() * 0.25 - d / r * 0.12
+        );
+        blossomVox.push({ x: cx + dx + (rnd() - 0.5) * 0.1, y: cy + dy + (rnd() - 0.5) * 0.1, z: cz + dz + (rnd() - 0.5) * 0.1, s: vs * (0.75 + rnd() * 0.5), c: col });
+      }
+    }
+  }
+}
+```
+
+Trunk brown: hue 0.07, sat 0.4-0.55, light 0.22-0.32 (darker at base).
+
+Floating islands:
+
+```js
+function floatingIsland(cx, cy, cz, r, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.7;
+  // 草皮
+  for (let ix = -Math.ceil(r / vs); ix <= Math.ceil(r / isleVox); ix++) ...
+```
+
+Simpler: loop x,z in [-r, r] step vs, include if hypot <= r - vs*0.5; grass at y=cy; soil layer 1 at y=cy-vs (full radius), soil layer 2 at y=cy-2*vs radius r-vs, soil layer 3 at y=cy-3*vs radius r-2*vs ( tapered tip). Colors: grass green variation, soil brown variation, lower layer darker.
+
+Also add a small pink flower cluster on top of one islet and a couple of gray rocks on another? Keep: islet 1 gets a small cherry cluster (a few pink voxels on top), islet 2 gets 2–3 gray rock voxels. Simple.
+
+Islet positions: (-33, 12, -8) r 5; (29, 16, 13) r 4; (15, 22, -22) r 3.5. Wait, camera at (30,20,34) — islet (29,16,13) is right in front, fine.
+
+Hmm, but the dragon coils at radius ~8.4-10.4 around the center, y 10-15 — islet at (15,22,-22) is fine, no collision.
+
+Fog: replace `scene.fog = new THREE.Fog(0xcfe0e8, 30, 120);` with FogExp2. Also maybe deepen background slightly. Keep color.
+
+Camera: replace `camera.position.set(12, 8, 16);` with `(30, 20, 34)`. Target `(0,1,0)` → `(0,5,0)`.
+
+Lighting: replace hemi+sun block with ambient+sun.
+
+Where to insert trees: after `scene.add(water);`, before `// ---- dragon body`.
+
+Let me do the edits. Multiple apply_patch hunks in one patch:
+
+1. Fog line.
+2. Camera line + target line (two separate lines, include context).
+3. Lighting block.
+4. Insert tree code after water.
+
+Current file's relevant snippets (from what I wrote):
+
+```js
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xcfe0e8, 30, 120);
+scene.background = new THREE.Color(0xcfe0e8);
+```
+
+```js
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
+camera.position.set(12, 8, 16);
+```
+
+```js
+controls.target.set(0, 1, 0);
+```
+
+Lighting block:
+
+```js
+// ---- lights ----
+const hemi = new THREE.HemisphereLight(0xbfd8e0, 0x3a4a3a, 0.6);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff2d8, 1.2);
+sun.position.set(20, 30, 15);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.left = -40;
+sun.shadow.camera.right = 40;
+sun.shadow.camera.top = 40;
+sun.shadow.camera.bottom = -40;
+scene.add(sun);
+```
+
+End of water section:
+```js
+water.receiveShadow = true;
+scene.add(water);
+```
+followed by blank line and `// ---- dragon body: 盘绕悬浮的金色体素龙 ----`.
+
+Wait — did I write `water.receiveShadow = true;`? Let me recall the terrain edit... I wrote:
+
+```js
+const water = new THREE.Mesh(...);
+water.position.set(POND_CX, -0.25, POND_CZ);
+scene.add(water);
+```
+
+Hmm, in the edit I made, the water section was:
+
+```js
+// 水面：淡蓝透明，略低于草地顶面
+const water = new THREE.Mesh(
+  new THREE.CylinderGeometry(POND_R - 0.35, POND_R - 0.35, 0.45, 64),
+  new THREE.MeshStandardMaterial({ color: 0x9fd4e8, transparent: true, opacity: 0.55, roughness: 0.15 })
+);
+water.position.set(POND_CX, -0.25, POND_CZ);
+scene.add(water);
+```
+
+Yes. So the anchor `scene.add(water);` is unique.
+
+Now build the patch with hunks. Hunks need enough context. Let me write them.
+
+Hunk 1 (fog):
+```
+ const scene = new THREE.Scene();
+-scene.fog = new THREE.Fog(0xcfe0e8, 30, 120);
++scene.fog = new THREE.FogExp2(0xcfe0e8, 0.006);
+ scene.background = new THREE.Color(0xcfe0e8);
+```
+
+Hunk 2 (camera):
+```
+ const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
+-camera.position.set(12, 8, 16);
++camera.position.set(30, 20, 34);
+```
+
+Hunk 3 (target):
+```
+ const controls = new OrbitControls(camera, renderer.domElement);
+-controls.target.set(0, 1, 0);
++controls.target.set(0, 5, 0);
+```
+
+Hunk 4 (lights): replace the block.
+
+Hunk 5 (insert trees after water): context `scene.add(water);` + insertion.
+
+Also the renderer setup exists (from the skeleton): `const renderer = new THREE.WebGLRenderer({ antialias: true });` etc. Fine.
+
+One more thing: the original skeleton had a cube placeholder `const cube = ...` at y=1. It stays; fine (maybe remove later).
+
+Tree code — let me write it carefully.
+
+```js
+// ---- environment: cherry trees & floating islets ----
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+const trunkVox = [], blossomVox = [], isletGrass = [], isletSoil = [];
+const woodC = (l = 0) => new THREE.Color().setHSL(0.065 + (Math.random() - 0.5) * 0.02, 0.42 + Math.random() * 0.18, 0.22 + l + Math.random() * 0.1);
+const pinkC = () => new THREE.Color().setHSL(0.92 + Math.random() * 0.06, 0.68 + Math.random() * 0.3, 0.55 + Math.random() * 0.25);
+const grassC = () => new THREE.Color().setHSL(0.27 + (Math.random() - 0.5) * 0.05, 0.6 + Math.random() * 0.25, 0.3 + j + Math.random() * 0.12);
+const soilC = (k = 0) => new THREE.Color().setHSL(0.07 - k * 0.012, 0.45 + Math.random() * 0.15, 0.24 - k * 0.045 + Math.random() * 0.05);
+```
+
+Wait — the main grass/soil code earlier used inline colors; helpers are fine.
+
+Cherry tree function:
+
+```js
+function addCherryTree(cx, cz, h, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.34;
+  const levels = Math.max(8, Math.round(h / vs));
+  // trunk
+  for (let i = 0; i <= levels; i++) {
+    const t = i / levels;
+    const y = 0.35 + t * h;
+    let r = 0.6 - 0.34 * t;
+    if (t < 0.15) r += (0.15 - t) * 2.2; // root flare
+    const n = Math.ceil(r / vs);
+    for (let a = -n; a <= n; a++) {
+      for (let b = -n; b <= n; b++) {
+        const ox = a * vs, oy = b * vs;
+        if (ox * ox + oy * oy > r * r) continue;
+        trunkVox.push({ x: cx + ox, y, z: cz + oy, s: vs * (0.85 + rnd() * 0.3), c: woodC(t * 0.12) });
+      }
+    }
+  }
+  // roots
+  for (let k = 0; k < 6; k++) {
+    const th = rnd() * Math.PI * 2;
+    const len = 0.9 + rnd() * 0.7;
+    const dx = Math.cos(th), dz = Math.sin(th);
+    for (let i = 1; i <= 5; i++) {
+      const t = i / 5;
+      trunkVox.push({
+        x: cx + dx * (0.45 + t * len),
+        y: 0.42 + 0.25 * (1 - t) - t * 0.12,
+        z: cz + dz * (0.45 + t * len),
+        s: 0.3 - 0.15 * t,
+        c: woodC(0.08)
+      });
+    }
+  }
+  // branches + blossoms
+  const nb = 5 + Math.floor(rnd() * 2);
+  for (let k = 0; k < nb; k++) {
+    const hf = 0.42 + 0.5 * ((k + 1) / (nb + 1)) + rnd() * 0.05;
+    const th = k * 2.39996 + rnd() * 0.5;
+    const L = (1.8 + rnd() * 1.4) * (h / 5.2);
+    const y0 = 0.35 + hf * h;
+    const r0 = 0.6 - 0.34 * hf + 0.12;
+    const steps = Math.max(6, Math.round(L / 0.24));
+    let tip = null;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const d = r0 + t * L;
+      const rise = t * t * L * 0.7;
+      const x = cx + Math.cos(th) * d;
+      const z = cz + Math.sin(th) * d;
+      const y = y0 + rise;
+      const s = 0.26 - 0.14 * t;
+      trunkVox.push({ x, y, z, s, c: woodC(hf * 0.5 + 0.2) });
+      tip = { x, y: y + 0.2, z };
+      if (i === Math.round(steps * 0.55)) {
+        for (let j = 1; j <= 4; j++) {
+          const tt = j / 4;
+          trunkVox.push({
+            x: x + Math.cos(th + 0.9) * tt * 0.7,
+            y: y + tt * 0.55,
+            z: z + Math.sin(th + 0.9) * tt * 0.7,
+            s: 0.16 - 0.09 * tt,
+            c: woodC(0.5)
+          });
+        }
+      }
+    }
+    addBlossom(tip.x, tip.y + 0.55, tip.z, 1.05 + rnd() * 0.6, rnd);
+  }
+  addBlossom(cx, 0.35 + h + 0.75, cz, 1.7 + h * 0.16, rnd);
+}
+```
+
+Blossom cluster:
+
+```js
+function addBlossom(x, y, z, r, rnd) {
+  const vs = 0.3;
+  const n = Math.ceil(r / vs);
+  for (let a = -n; a <= n; a++) {
+    for (let b = -n; b <= n; b++) {
+      for (let c = -n; c <= n; c++) {
+        const dx = a * vs, dy = b * vs, dz = c * vs;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d > r * (0.68 + rnd() * 0.45)) continue;
+        const col = new THREE.Color().setHSL(
+          0.93 + rnd() * 0.05,
+          0.7 + rnd() * 0.28,
+          0.56 + rnd() * 0.22 - (d / r) * 0.1
+        );
+        blossomVox.push({
+          x: x + dx + (rnd() - 0.5) * 0.12,
+          y: y + dy + (rnd() - 0.5) * 0.12,
+          z: z + dz + (rnd() - 0.5) * 0.12,
+          s: vs * (0.75 + rnd() * 0.5),
+          c: col
+        });
+      }
+    }
+  }
+}
+```
+
+Floating islets:
+
+```js
+function floatingIslet(cx, cy, cz, r, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.7;
+  for (let x = -r; x <= r; x += vs) {
+    for (let z = -r; z <= r; z += vs) {
+      const d = Math.hypot(x, z);
+      if (d > r - vs * 0.5) continue;
+      isletGrass.push({ x: cx + x, y: cy, z: cz + z, s: vs, c: greenC() });
+      isletSoil.push({ x: cx + x, y: cy - vs, z: cz + z, s: vs, c: soilC(0) });
+      if (d < r - vs) isletSoil.push({ x: cx + x, y: cy - vs * 2, z: cz + z, s: vs, c: soilC(1) });
+      if (d < r - vs * 2) isletSoil.push({ x: cx + x, y: cy - vs * 3, z: cz + z, s: vs, c: soilC(2) });
+    }
+  }
+}
+
+floatingIslet(-31, 11, -9, 5, 101);
+floatingIslet(28, 16, 12, 4, 202);
+floatingIslet(14, 22, -21, 3.5, 303);
+// 小岛上点缀：一丛樱花 + 两块石头
+addBlossom(-31, 12.4, -9, 1.2, makeRng(55));
+for (let i = 0; i < 4; i++) {
+  isletSoil.push({ x: 28 + (i - 1.5) * 1.2, y: 16.35 + 0.35, z: 12 + ((i * 37) % 5 - 2) * 0.8, s: 0.5 + (i % 3) * 0.18, c: new THREE.Color().setHSL(0.08, 0.05, 0.4 + i * 0.05) });
+}
+```
+
+Hmm, rocks in isletSoil (brownish-gray) — fine, or a separate gray. OK.
+
+Tree placement:
+
+```js
+const treeDefs = [
+  [-13, -6, 5.6, 11],
+  [12, -10, 6.4, 27],
+  [-6, -14, 5.0, 43],
+  [15, 5, 6.0, 59],
+];
+treeDefs.forEach(([x, z, h, seed]) => addCherryTree(x, z, h, seed));
+```
+
+Check tree positions against pond (0,10,r6.5): (-13,-6) fine; (12,-10) fine; (-6,-14) fine; (15,5): distance to pond center (0,10) = sqrt(225+25)=15.8 fine. Spacing between trees: (-13,-6) & (-6,-14): sqrt(49+64)=10.6 OK. (12,-10) & (15,5): sqrt(9+225)=15.3 OK. All within island r26: (15,5) r=15.8 fine; (-6,-14) r=15.2 fine.
+
+Also check tree canopies don't overlap the dragon coil region — dragon is at y 10-15, trees at ground; fine.
+
+Trunk voxel size: use 0.3. Trunk height h ~ 5-6.5 → levels = h/0.3 ≈ 17-22. Disk radius at base 0.62, tapering to 0.3. Voxels per level ≈ π r²/0.09 ≈ for r=0.6: 12.5; for r=0.3: 3.1. Trunk total ≈ 20 levels * avg 7 ≈ 140. Branches: 5-6 per tree, each ~8 voxels (size 0.24) + twigs 4. Fine.
+
+Blossom cluster size: voxel 0.28, cluster r ~ 1.2-1.7. Voxels ≈ (4/3)π r³ / 0.28³ * fill... grid approach: n = ceil(r/0.28) ≈ 5-6 → 11³=1331 candidates, inside ~45% ≈ 600 per cluster. 6 clusters per tree * 4 trees = 24 clusters * 600 = 14400 blossom voxels. Hmm heavy but InstancedMesh handles it. Maybe reduce cluster r to ~1.0-1.4 → n=4-5, 9³=729, inside ~ 300. Total ~7200. OK.
+
+Actually let's compute more carefully: sphere of radius R=1.2, voxel 0.28: count ≈ (4/3 π 1.2³)/0.28³ = 7.24/0.02195 ≈ 330. Good.
+
+Trunk color: brown variation. Blossom: pink hues 0.93-0.99 (pink/magenta), sat 0.7-0.95, light 0.55-0.8, occasional whitish. Some clusters deeper pink. Add slight per-voxel jitter.
+
+Tree placement: island radius 26; trees at radius ~13-16 from center, away from pond (0,10). Also leave room for the main path later. Fine.
+
+Floating islets: 3 islets:
+- A: center (-30, 12, -6), r 5
+- B: center (27, 17, 10), r 4
+- C: center (10, 23, -24), r 3.5
+
+Hmm, island A at x=-30 is outside main island (r26) — fine, floating. Islet construction: grass top disk (voxel 0.7, color green variation), dirt layer below (2 layers, brown), tapering: layer 2 radius r-0.7, layer 3 radius r-1.4, plus maybe a few dangling voxels. Also add a small blossom cluster on top of islet A, and 2–3 gray rocks on islet B. Keep code small.
+
+Also islets should maybe have a tiny tree? Not required. Keep: grass + dirt + a rock or flower cluster.
+
+Now lighting: current lights: hemi + directional. Requirement: ambient + directional + shadows. Replace hemi with AmbientLight(0xbfd8e0, 0.55), keep sun directional intensity ~1.3, shadow map 2048, shadow camera range ±50 (island radius 26 + trees), bias -0.0005. Also renderer.shadowMap is already enabled in the skeleton (yes: renderer.shadowMap.enabled = true).
+
+Camera initial: currently (12,8,16), target (0,1,0). New: position (30, 22, 38)? Distance from origin ~53 — sees the whole island (r26) with fog. Target (0, 6, 0) to frame the island + dragon. Let's set camera.position.set(34, 24, 40); controls.target.set(0, 6, 0). Hmm, keep it moderate: (30, 20, 34), target (0, 5, 0). Fine.
+
+Fog: replace `scene.fog = new THREE.Fog(0xcfe0e8, 30, 120);` with `scene.fog = new THREE.FogExp2(0xcfe0e8, 0.0062);`. Background stays 0xcfe0e8. Maybe slightly adjust background to match. Keep.
+
+Wait — FogExp2 density 0.0062: at distance 100 → factor exp(-(0.62)²)=exp(-0.384)=0.68 visible. At 200: exp(-1.537)=0.216 — quite fogged but the scene is within ~150. OK "加强雾效但保证远景仍可见".
+
+Trees: write addCherryTree(x, z, h, seed):
+
+```js
+function addCherryTree(x, z, h, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.3; // 树干体素
+  const levels = Math.ceil(h / vs);
+  for (let i = 0; i <= levels; i++) {
+    const t = i / levels;
+    const y = 0.35 + t * h;
+    let r = 0.55 * (1 - t * 0.55); // 树干半径递减
+    if (t < 0.18) r += (0.18 - t) * 1.8; // 根部 flare
+    const n = Math.ceil(r / vs);
+    for (let a = -n; a <= n; a++) {
+      for (let b = -n; b <= n; b++) {
+        const ox = a * vs, oy = b * vs;
+        if (ox * ox + oy * oy > r * r) continue;
+        trunkVox.push({ x: x + ox, y, z: z + oy, s: vs * (0.9 + rnd() * 0.2), c: brownColor(t) });
+      }
+    }
+  }
+  // 分支
+  const nb = 4 + Math.floor(rnd() * 3);
+  for (let k = 0; k < nb; k++) {
+    const frac = 0.35 + 0.55 * (k / nb) + rnd() * 0.08;
+    const y0 = 0.35 + frac * h;
+    const ang = rnd() * Math.PI * 2;
+    const len = 1.6 + rnd() * 1.6;
+    const steps = Math.ceil(len / 0.28);
+    const dx = Math.cos(ang), dz = Math.sin(ang);
+    let px = dx * 0.3, pz = dz * 0.3, py = y0;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      px = dx * (0.3 + t * len);
+      pz = dz * (0.3 + t * len);
+      py = y0 + t * t * len * 0.9 + t * len * 0.25;
+      const s = 0.26 - 0.12 * t;
+      trunkVox.push({ x: px, y: py, z: pz, s, c: brownColor(0.4 + t * 0.4) });
+      // 枝端花簇
+      if (i === steps) addBlossomCluster(px, py + 0.35, pz, 1.1 + rnd() * 0.7, rnd);
+      // 小权枝
+      if (i === Math.floor(steps * 0.5)) {
+        for (let j = 1; j <= 3; j++) {
+          trunkVox.push({ x: px + dx * j * 0.35 - dz * j * 0.2, y: py + j * 0.3, z: pz + dz * j * 0.35 + dx * j * 0.2, s: 0.14, c: brownColor(0.7) });
+        }
+      }
+    }
+    addBlossomCluster(px, py + 0.4, pz, 1.2 + rnd() * 0.6, rnd);
+  }
+  // 顶冠花簇
+  addBlossomCluster(x, 0.35 + h + 0.5, z, 1.6 + h * 0.15, rnd);
+}
+```
+
+Hmm, branch tips: after the loop px,py,pz hold the last values; add a cluster there. Also a crown cluster on top of the trunk.
+
+blossom cluster:
+
+```js
+function addBlossomCluster(cx, cy, cz, r, rnd) {
+  const vs = 0.28;
+  const n = Math.ceil(r / vs);
+  for (let a = -n; a <= n; a++) {
+    for (let b = -n; b <= n; b++) {
+      for (let c = -n; c <= n; c++) {
+        const dx = a * vs, dy = b * vs, dz = c * vs;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d > r * (0.65 + rnd() * 0.5)) continue;
+        const col = new THREE.Color().setHSL(
+          0.93 + rnd() * 0.06,
+          0.7 + rnd() * 0.28,
+          0.55 + rnd() * 0.25 - d / r * 0.12
+        );
+        blossomVox.push({ x: cx + dx + (rnd() - 0.5) * 0.1, y: cy + dy + (rnd() - 0.5) * 0.1, z: cz + dz + (rnd() - 0.5) * 0.1, s: vs * (0.75 + rnd() * 0.5), c: col });
+      }
+    }
+  }
+}
+```
+
+Trunk brown: hue 0.07, sat 0.4-0.55, light 0.22-0.32 (darker at base).
+
+Floating islands:
+
+```js
+function floatingIsland(cx, cy, cz, r, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.7;
+  for (let x = -r; x <= r; x += vs) {
+    for (let z = -r; z <= r; z += vs) {
+      const d = Math.hypot(x, z);
+      if (d > r - vs * 0.5) continue;
+      isletGrass.push({ x: cx + x, y: cy, z: cz + z, s: vs, c: greenC(rnd) });
+      isletSoil.push({ x: cx + x, y: cy - vs, z: cz + z, s: vs, c: soilC(rnd, 0) });
+      if (d < r - vs) isletSoil.push({ x: cx + x, y: cy - vs * 2, z: cz + z, s: vs, c: soilC(rnd, 1) });
+      if (d < r - vs * 2) isletSoil.push({ x: cx + x, y: cy - vs * 3, z: cz + z, s: vs, c: soilC(rnd, 2) });
+    }
+  }
+}
+```
+
+Wait, grass at y=cy means the top surface is cy+0.35. Fine.
+
+Also add small decorations: on islet A a small pink flower cluster (reuse addBlossom with a small r), on islet B a couple of gray rocks (push to isletSoil with gray color). Let's add:
+
+```js
+addBlossom(-31, 12.6, -9, 1.1, makeRng(77)); // 浮岛上的小樱花丛
+for (let i = 0; i < 3; i++) {
+  isletSoil.push({ x: 27.5 + i * 1.2, y: 16.7, z: 12.5 - i * 0.9, s: 0.45 + i * 0.15, c: new THREE.Color().setHSL(0.08, 0.04, 0.42 + i * 0.05) });
+}
+```
+
+Hmm, rocks on islet B at (27,16,10) r4: grass top y=16, top surface 16.35. Rocks at y 16.7 sit on top. OK.
+
+Trees:
+
+```js
+function addCherryTree(cx, cz, h, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.32;
+  const levels = Math.round(h / vs);
+  for (let i = 0; i <= levels; i++) {
+    const t = i / levels;
+    const y = 0.35 + t * h;
+    let r = 0.6 - 0.34 * t;
+    if (t < 0.15) r += (0.15 - t) * 2.0;
+    const n = Math.ceil(r / vs);
+    for (let a = -n; a <= n; a++)
+      for (let b = -n; b <= n; b++) {
+        const ox = a * vs, oy = b * vs;
+        if (ox * ox + oy * oy > r * r) continue;
+        trunkVox.push({ x: cx + ox, y, z: cz + oy, s: vs * (0.85 + rnd() * 0.3), c: woodC(t * 0.1) });
+      }
+  }
+  // 根系
+  for (let k = 0; k < 6; k++) {
+    const th = rnd() * Math.PI * 2;
+    const len = 0.8 + rnd() * 0.8;
+    const dx = Math.cos(th), dz = Math.sin(th);
+    for (let i = 1; i <= 5; i++) {
+      const t = i / 5;
+      trunkVox.push({
+        x: cx + dx * (0.4 + t * len),
+        y: 0.4 + 0.3 * (1 - t),
+        z: cz + dz * (0.4 + t * len),
+        s: 0.3 - 0.16 * t,
+        c: woodC(0.1)
+      });
+    }
+  }
+  // 枝
+  const nb = 5 + Math.floor(rnd() * 2);
+  for (let k = 0; k < nb; k++) {
+    const hf = 0.4 + 0.5 * ((k + 1) / (nb + 1)) + rnd() * 0.06;
+    const th = k * 2.39996 + rnd() * 0.6;
+    const L = (1.8 + rnd() * 1.4) * (h / 5.5);
+    const y0 = 0.35 + hf * h;
+    const r0 = 0.62 - 0.34 * hf;
+    const steps = Math.max(6, Math.round(L / 0.26));
+    let tip = null;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const d = r0 + t * L;
+      const rise = t * t * L * 0.75;
+      const x = cx + Math.cos(th) * d;
+      const z = cz + Math.sin(th) * d;
+      const y = y0 + rise;
+      trunkVox.push({ x, y, z, s: 0.26 - 0.14 * t, c: woodC(hf * 0.4 + 0.25) });
+      tip = { x, y: y + 0.25, z };
+      if (i === Math.round(steps * 0.55)) {
+        for (let j = 1; j <= 4; j++) {
+          const tt = j / 4;
+          trunkVox.push({
+            x: x + Math.cos(th + 1.2) * tt * 0.75,
+            y: y + tt * 0.6,
+            z: z + Math.sin(th + 1.2) * tt * 0.75,
+            s: 0.15 - 0.08 * tt,
+            c: woodC(0.55)
+          });
+        }
+      }
+    }
+    addBlossom(tip.x, tip.y + 0.5, tip.z, 1.05 + rnd() * 0.6, rnd);
+  }
+  addBlossom(cx, 0.35 + h + 0.7, cz, 1.7 + h * 0.18, rnd);
+}
+```
+
+woodC(t): brown variation:
+
+```js
+function woodC(t) {
+  return new THREE.Color().setHSL(0.065 + (Math.random() - 0.5) * 0.02, 0.42 + Math.random() * 0.18, 0.2 + t * 0.12 + Math.random() * 0.1);
+}
+```
+
+Blossom:
+
+```js
+function addBlossom(x, y, z, r, rnd) {
+  const vs = 0.3;
+  const n = Math.ceil(r / vs);
+  for (let a = -n; a <= n; a++) {
+    for (let b = -n; b <= n; b++) {
+      for (let c = -n; c <= n; c++) {
+        const dx = a * vs, dy = b * vs, dz = c * vs;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d > r * (0.66 + rnd() * 0.48)) continue;
+        const pink = rnd();
+        const col = new THREE.Color().setHSL(
+          0.93 + rnd() * 0.05,
+          0.68 + rnd() * 0.3,
+          0.56 + rnd() * 0.24 - (d / r) * 0.1
+        );
+        blossomVox.push({
+          x: x + dx + (rnd() - 0.5) * 0.12,
+          y: y + dy + (rnd() - 0.5) * 0.12,
+          z: z + dz + (rnd() - 0.5) * 0.12,
+          s: vs * (0.78 + rnd() * 0.5),
+          c: col
+        });
+      }
+    }
+  }
+}
+```
+
+Floating islets:
+
+```js
+function floatingIslet(cx, cy, cz, r, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.7;
+  for (let x = -r; x <= r; x += vs) {
+    for (let z = -r; z <= r; z += vs) {
+      const d = Math.hypot(x, z);
+      if (d > r - vs * 0.5) continue;
+      isletGrass.push({ x: cx + x, y: cy, z: cz + z, s: vs, c: greenHSL(rnd) });
+      isletSoil.push({ x: cx + x, y: cy - vs, z: cz + z, s: vs, c: soilHSL(rnd, 0) });
+      if (d < r - vs) isletSoil.push({ x: cx + x, y: cy - vs * 2, z: cz + z, s: vs, c: soilHSL(rnd, 1) });
+      if (d < r - vs * 2) isletSoil.push({ x: cx + x, y: cy - vs * 3, z: cz + z, s: vs, c: soilHSL(rnd, 2) });
+    }
+  }
+}
+```
+
+Helper color functions:
+
+```js
+function greenHSL(rnd) {
+  return new THREE.Color().setHSL(0.27 + (rnd() - 0.5) * 0.06, 0.6 + rnd() * 0.28, 0.3 + rnd() * 0.16);
+}
+function soilHSL(rnd, k) {
+  return new THREE.Color().setHSL(0.07 - k * 0.012, 0.42 + rnd() * 0.18, 0.24 - k * 0.05 + rnd() * 0.06);
+}
+```
+
+Then build meshes:
+
+```js
+function buildVoxMesh(list, material) {
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), material, list.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  list.forEach((v, i) => {
+    m.compose(new THREE.Vector3(v.x, v.y, v.z), q.identity(), s.set(v.s, v.s, v.s));
+    mesh.setMatrixAt(i, m);
+    mesh.setColorAt(i, v.c);
+  });
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+```
+
+Trunk material: MeshStandardMaterial roughness 0.9, flatShading. Blossom: roughness 0.7, slight emissive? Keep standard, maybe flatShading true.
+
+Add trees:
+
+```js
+addCherryTree(-13, -6, 5.6, 11);
+addCherryTree(12, -10, 6.4, 27);
+addCherryTree(-6, -14, 5.0, 43);
+addCherryTree(15, 5, 6.0, 59);
+```
+
+Check positions against the pond (0,10) r6.5: (-13,-6): distance to pond center sqrt(169+256)=20.6 fine. (12,-10): sqrt(144+400)=23.3 fine. (-6,-14): sqrt(36+576)=24.7 fine. (15,5): sqrt(225+25)=15.8 fine (>6.5+canopy 2.5). Spacing between trees: (-13,-6) & (-6,-14): sqrt(49+64)=10.6 fine. (12,-10) & (15,5): sqrt(9+225)=15.3 fine. All within island r26: (15,5) r=15.8 fine; (-6,-14) r=15.2 fine.
+
+Floating islets:
+
+```js
+floatingIslet(-31, 11, -9, 5, 71);
+floatingIslet(28, 16, 12, 4, 83);
+floatingIslet(14, 22, -21, 3.5, 97);
+```
+
+Wait, islet at (14,22,-21): distance from center ~26.7 — outside the island, fine. And the dragon coil radius ~8-10, y 10-15 — islet C at y22 is above, fine.
+
+Also add small decorations: on islet A a small blossom cluster + on islet B a couple of rocks:
+
+```js
+addBlossom(-31, 12.3, -9, 1.2, makeRng(101)); // 浮岛上的小樱花
+for (let i = 0; i < 3; i++) {
+  isletSoil.push({ x: 28.5 - i * 1.1, y: 16.5, z: 11.5 + i * 0.8, s: 0.5 + i * 0.15, c: new THREE.Color().setHSL(0.08, 0.05, 0.4 + i * 0.06) });
+}
+```
+
+Rocks as grayish boxes in isletSoil — fine (soil material is standard roughness 1). Actually let's make rocks gray: setHSL(0.6, 0.04, 0.45). Fine.
+
+Tree voxel structure:
+
+```js
+function addCherryTree(cx, cz, h, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.32;
+  const levels = Math.round(h / vs);
+  // 树干
+  for (let i = 0; i <= levels; i++) {
+    const t = i / levels;
+    const y = 0.35 + t * h;
+    let r = 0.58 - 0.3 * t;
+    if (t < 0.16) r += (0.16 - t) * 2.2; // 板根
+    const n = Math.ceil(r / vs);
+    for (let a = -n; a <= n; a++) {
+      for (let b = -n; b <= n; b++) {
+        const ox = a * vs, oy = b * vs;
+        if (ox * ox + oy * oy > r * r) continue;
+        trunkVox.push({ x: cx + ox, y, z: cz + oy, s: vs * (0.85 + rnd() * 0.3), c: woodC(rnd) });
+      }
+    }
+  }
+  // 主枝
+  const branches = 5 + Math.floor(rnd() * 2);
+  for (let k = 0; k < branches; k++) {
+    const frac = 0.42 + 0.5 * (k / branches) + rnd() * 0.06;
+    const y0 = 0.35 + frac * h;
+    const ang = k * 2.39996 + rnd() * 0.7;
+    const len = 1.6 + rnd() * 1.6;
+    const steps = Math.ceil(len / 0.26);
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const d = 0.4 + t * len;
+      const rise = t * t * len * 0.85 + t * len * 0.3;
+      const x = cx + Math.cos(ang) * d;
+      const z = cz + Math.sin(ang) * d;
+      const y = y0 + rise;
+      trunkVox.push({ x, y, z, s: 0.24 - 0.12 * t, c: woodC(rnd) });
+      // 枝端小权 + 花簇
+      if (i === steps) {
+        addBlossom(x, y + 0.3, z, 1.0 + rnd() * 0.6, rnd);
+        for (let j = 1; j <= 3; j++) {
+          trunkVox.push({ x: x + Math.cos(ang + 0.8) * j * 0.3, y: y + j * 0.22, z: z + Math.sin(ang + 0.8) * j * 0.3, s: 0.13, c: woodC(rnd) });
+        }
+      }
+    }
+    // 枝中大花簇
+    const midI = Math.round(steps * 0.55);
+    ...
+  }
+  // 树冠顶
+  addBlossom(cx, 0.35 + h + 0.6, cz, 1.6 + h * 0.12, rnd);
+}
+```
+
+Hmm, mid-branch cluster: compute mid point: at i=midI, position = cos(ang)*(0.4+midT*len)... simpler: after the loop, add a cluster at the tip; also add one cluster at the branch midpoint by recomputing. Let me restructure: inside the loop, when i === midI, record mid = {x,y,z} and push a small twig; after the loop, push a blossom at the tip, and a smaller blossom at the mid.
+
+Blossom cluster function:
+
+```js
+function addBlossom(x, y, z, r, rnd) {
+  const vs = 0.3;
+  const n = Math.ceil(r / vs);
+  for (let a = -n; a <= n; a++) {
+    for (let b = -n; b <= n; b++) {
+      for (let c = -n; c <= n; c++) {
+        const dx = a * vs, dy = b * vs, dz = c * vs;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        const lim = r * (0.62 + rnd() * 0.5);
+        if (d > lim) continue;
+        const col = new THREE.Color().setHSL(
+          0.93 + rnd() * 0.055,
+          0.7 + rnd() * 0.28,
+          0.55 + rnd() * 0.25 - (d / r) * 0.12
+        );
+        blossomVox.push({ x: x + dx + (rnd() - 0.5) * 0.1, y: y + dy + (rnd() - 0.5) * 0.1, z: z + dz + (rnd() - 0.5) * 0.1, s: vs * (0.75 + rnd() * 0.55), c: col });
+      }
+    }
+  }
+}
+```
+
+woodC:
+
+```js
+function woodC(rnd) {
+  return new THREE.Color().setHSL(0.065 + (rnd() - 0.5) * 0.03, 0.4 + rnd() * 0.2, 0.2 + rnd() * 0.14);
+}
+```
+
+Floating islands:
+
+```js
+function floatingIslet(cx, cy, cz, r, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.7;
+  const n = Math.ceil(r / vs);
+  for (let ix = -n; ix <= n; ix++) {
+    for (let iz = -n; iz <= n; iz++) {
+      const x = ix * vs, z = iz * vs;
+      const d = Math.hypot(x, z);
+      if (d > r - vs * 0.5) continue;
+      isletGrass.push({ x: cx + x, y: cy, z: cz + z, s: vs, c: greenC(rnd) });
+      isletSoil.push({ x: cx + x, y: cy - vs, z: cz + z, s: vs, c: soilC(rnd, 0) });
+      if (d < r - vs) isletSoil.push({ x: cx + x, y: cy - vs * 2, z: cz + z, s: vs, c: soilC(rnd, 1) });
+      if (d < r - vs * 2) isletSoil.push({ x: cx + x, y: cy - vs * 3, z: cz + z, s: vs, c: soilC(rnd, 2) });
+    }
+  }
+}
+```
+
+Wait, the grass top at y=cy means the top surface is cy+0.35. Fine.
+
+Also add small decorations: on islet A a small blossom cluster, on islet B a couple of gray rocks:
+
+```js
+addBlossom(-31, 12.4, -9, 1.1, makeRng(77)); // 浮岛上的小樱花丛
+for (let i = 0; i < 3; i++) {
+  isletSoil.push({ x: 27.5 + i * 1.2, y: 16.7, z: 12.5 - i * 0.9, s: 0.45 + i * 0.15, c: new THREE.Color().setHSL(0.08, 0.04, 0.42 + i * 0.05) });
+}
+```
+
+Hmm, rocks on islet B at (27,16,10) r4: grass top y=16, top surface 16.35. Rocks at y 16.7 sit on top. OK.
+
+Trees:
+
+```js
+const treeDefs = [
+  [-13, -6, 5.6, 11],
+  [12, -10, 6.4, 27],
+  [-6, -14, 5.0, 43],
+  [15, 5, 6.0, 59],
+];
+treeDefs.forEach(([x, z, h, seed]) => addCherryTree(x, z, h, seed));
+```
+
+Floating islets:
+
+```js
+floatingIslet(-31, 11, -9, 5, 71);
+floatingIslet(28, 16, 12, 4, 83);
+floatingIslet(14, 22, -21, 3.5, 97);
+```
+
+Decorations:
+
+```js
+addBlossom(-31, 12.4, -9, 1.1, makeRng(77)); // 浮岛上的小樱花丛
+for (let i = 0; i < 3; i++) {
+  isletSoil.push({ x: 27.5 + i * 1.2, y: 16.7, z: 12.5 - i * 0.9, s: 0.45 + i * 0.15, c: new THREE.Color().setHSL(0.08, 0.04, 0.42 + i * 0.05) });
+}
+```
+
+Then build:
+
+```js
+const trunkMat = new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true });
+const blossomMat = new THREE.MeshStandardMaterial({ roughness: 0.7, flatShading: true });
+const isletMat = new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true });
+
+scene.add(buildVoxMesh(trunkVox, trunkMat));
+scene.add(buildVoxMesh(blossomVox, blossomMat));
+scene.add(buildVoxMesh(isletGrass, isletMat));
+scene.add(buildVoxMesh(isletSoil, isletMat));
+```
+
+Hmm, buildVoxMesh takes a list and material. Let me define:
+
+```js
+function buildVoxMesh(list, material) {
+  const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), material, list.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  list.forEach((v, i) => {
+    m.compose(new THREE.Vector3(v.x, v.y, v.z), q.identity(), s.set(v.s, v.s, v.s));
+    mesh.setMatrixAt(i, m);
+    mesh.setColorAt(i, v.c);
+  });
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+```
+
+Trunk voxels: brown color variation:
+
+```js
+function trunkVoxAdd(x, y, z, s) {
+  trunkVox.push({ x, y, z, s, c: new THREE.Color().setHSL(0.07 + (Math.random() - 0.5) * 0.02, 0.4 + Math.random() * 0.2, 0.22 + Math.random() * 0.12) });
+}
+```
+
+Blossom color:
+
+```js
+function blossomColor() {
+  const h = 0.92 + Math.random() * 0.07; // 粉
+  return new THREE.Color().setHSL(h, 0.7 + Math.random() * 0.28, 0.58 + Math.random() * 0.22);
+}
+```
+
+Some clusters deeper pink: vary lightness 0.5-0.8. OK.
+
+Tree trunk build:
+
+```js
+function addCherryTree(cx, cz, h, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.32;
+  const levels = Math.max(8, Math.round(h / vs));
+  // 树干：逐层圆盘
+  for (let i = 0; i <= levels; i++) {
+    const t = i / levels;
+    const y = 0.35 + t * h;
+    let r = 0.6 - 0.34 * t;
+    if (t < 0.15) r += (0.15 - t) * 2.0; // 板根
+    const n = Math.ceil(r / vs);
+    for (let a = -n; a <= n; a++) {
+      for (let b = -n; b <= n; b++) {
+        const ox = a * vs, oy = b * vs;
+        if (ox * ox + oy * oy > r * r) continue;
+        trunkVox.push({ x: cx + ox, y, z: cz + oy, s: vs * (0.85 + rnd() * 0.3), c: trunkColor(t) });
+      }
+    }
+  }
+  // 根系：底部向外抓地的体素根
+  for (let k = 0; k < 6; k++) {
+    const th = rnd() * Math.PI * 2;
+    const len = 0.9 + rnd() * 0.7;
+    const dx = Math.cos(th), dz = Math.sin(th);
+    for (let i = 1; i <= 5; i++) {
+      const t = i / 5;
+      trunkVox.push({
+        x: cx + dx * (0.4 + t * len),
+        y: 0.42 + 0.3 * (1 - t) - t * 0.15,
+        z: cz + dz * (0.4 + t * len),
+        s: 0.3 - 0.16 * t,
+        c: trunkColor(0.1)
+      });
+    }
+  }
+  // 枝
+  const nb = 5 + Math.floor(rnd() * 2);
+  for (let k = 0; k < nb; k++) {
+    const hf = 0.4 + 0.52 * ((k + 1) / (nb + 1)) + rnd() * 0.05;
+    const th = k * 2.39996 + rnd() * 0.6;
+    const L = (1.7 + rnd() * 1.5) * (h / 5.5);
+    const y0 = 0.35 + hf * h;
+    const r0 = 0.62 - 0.34 * hf;
+    const steps = Math.max(6, Math.round(L / 0.24));
+    let tip = null;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const d = r0 + t * L;
+      const rise = t * t * L * 0.8;
+      const x = cx + Math.cos(th) * d;
+      const z = cz + Math.sin(th) * d;
+      const y = y0 + rise;
+      trunkVox.push({ x, y, z, s: 0.26 - 0.14 * t, c: trunkColor(0.3 + t * 0.4) });
+      tip = { x, y: y + 0.2, z };
+      if (i === Math.round(steps * 0.5)) {
+        // 分权
+        for (let j = 1; j <= 4; j++) {
+          const tt = j / 4;
+          trunkVox.push({
+            x: x + Math.cos(th + 1.0) * tt * 0.8,
+            y: y + tt * 0.6,
+            z: z + Math.sin(th + 1.0) * tt * 0.8,
+            s: 0.16 - 0.09 * tt,
+            c: trunkColor(0.6)
+          });
+        }
+      }
+    }
+    addBlossom(tip.x, tip.y + 0.5, tip.z, 1.0 + rnd() * 0.6, rnd);
+  }
+  // 顶冠
+  addBlossom(cx, 0.35 + h + 0.6, cz, 1.6 + h * 0.15, rnd);
+}
+```
+
+trunkColor(t): hue ~0.07 brown, sat 0.45, light 0.2+t*0.15.
+
+```js
+function trunkColor(t) {
+  return new THREE.Color().setHSL(0.065 + (Math.random() - 0.5) * 0.02, 0.42 + Math.random() * 0.18, 0.2 + t * 0.12 + Math.random() * 0.1);
+}
+```
+
+Blossom:
+
+```js
+function addBlossom(x, y, z, r, rnd) {
+  const vs = 0.3;
+  const n = Math.ceil(r / vs);
+  for (let a = -n; a <= n; a++) {
+    for (let b = -n; b <= n; b++) {
+      for (let c = -n; c <= n; c++) {
+        const dx = a * vs, dy = b * vs, dz = c * vs;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d > r * (0.62 + rnd() * 0.5)) continue;
+        const pink = rnd();
+        const col = new THREE.Color().setHSL(
+          0.93 + rnd() * 0.06,
+          0.68 + rnd() * 0.3,
+          0.56 + rnd() * 0.24 - (d / r) * 0.1
+        );
+        blossomVox.push({
+          x: x + dx + (rnd() - 0.5) * 0.12,
+          y: y + dy + (rnd() - 0.5) * 0.12,
+          z: z + dz + (rnd() - 0.5) * 0.12,
+          s: vs * (0.78 + rnd() * 0.5),
+          c: col
+        });
+      }
+    }
+  }
+}
+```
+
+Floating islets:
+
+```js
+function floatingIslet(cx, cy, cz, r, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.7;
+  for (let x = -r; x <= r; x += vs) {
+    for (let z = -r; z <= r; z += vs) {
+      const d = Math.hypot(x, z);
+      if (d > r - vs * 0.5) continue;
+      isletGrass.push({ x: cx + x, y: cy, z: cz + z, s: vs, c: isletGrassColor() });
+      isletSoil.push({ x: cx + x, y: cy - vs, z: cz + z, s: vs, c: isletSoilColor(0) });
+      if (d < r - vs) isletSoil.push({ x: cx + x, y: cy - vs * 2, z: cz + z, s: vs, c: isletSoilColor(1) });
+      if (d < r - vs * 2) isletSoil.push({ x: cx + x, y: cy - vs * 3, z: cz + z, s: vs, c: isletSoilColor(2) });
+    }
+  }
+}
+```
+
+Colors: grass green setHSL(0.27±0.03, 0.55-0.8, 0.32-0.45); soil brown setHSL(0.06-0.02*k, 0.4-0.55, 0.2-0.05*k ±).
+
+Then place 3 islets:
+
+```js
+floatingIslet(-31, 11, -9, 5, 101);
+floatingIslet(28, 16, 12, 4, 202);
+floatingIslet(14, 22, -21, 3.5, 303);
+```
+
+Also add a small flower cluster on islet 1 and a couple of rocks on islet 2? Keep it simple: add a small pink cluster on top of islet (-31,11,-9):
+
+```js
+addBlossom(-31, 12.2, -9, 1.2, makeRng(55));
+```
+
+And rocks on islet 28,16,12: a few gray boxes:
+
+```js
+for (let i = 0; i < 4; i++) {
+  isletSoil.push({ x: 28 + (i - 1.5) * 1.1, y: 16.35 + 0.3, z: 12 + ((i * 37) % 5 - 2) * 0.9, s: 0.5 + (i % 3) * 0.2, c: new THREE.Color().setHSL(0.08, 0.05, 0.4 + i * 0.05) });
+}
+```
+
+Deterministic pseudo-random is fine.
+
+Main trees:
+
+```js
+addCherryTree(-13, -6, 5.6, 11);
+addCherryTree(12, -10, 6.4, 27);
+addCherryTree(-6, -14, 5.0, 43);
+addCherryTree(15, 5, 6.0, 59);
+```
+
+Check tree positions against pond (0,10,r6.5): (-13,-6): fine; (12,-10): fine; (-6,-14): fine; (15,5): distance to pond center (0,10) = sqrt(225+25)=15.8 fine. Spacing between trees: (-13,-6) & (-6,-14): sqrt(49+64)=10.6 OK. (12,-10) & (15,5): sqrt(9+225)=15.3 OK. All within island r26: (15,5) r=15.8 fine; (-6,-14) r=15.2 fine.
+
+Also check tree canopies don't overlap the dragon coil region — dragon is at y 10-15, trees at ground; fine.
+
+Trunk voxel size: use 0.3. Trunk height h ~ 5-6.5 → levels = h/0.3 ≈ 17-22. Disk radius at base 0.62, tapering to 0.3. Voxels per level ≈ π r²/0.09 ≈ for r=0.6: 12.5; for r=0.3: 3.1. Trunk total ≈ 20 levels * avg 7 ≈ 140. Branches: 5-6 per tree, each ~8 voxels (size 0.24) + twigs 4. Fine.
+
+Blossom cluster size: voxel 0.28, cluster r ~ 1.2-1.7. Voxels ≈ (4/3)π r³ / 0.28³ * fill... grid approach: n = ceil(r/0.28) ≈ 5-6 → 11³=1331 candidates, inside ~45% ≈ 600 per cluster. 6 clusters per tree * 4 trees = 24 clusters * 600 = 14400 blossom voxels. Hmm heavy but InstancedMesh handles it. Maybe reduce cluster r to ~1.0-1.4 → n=4-5, 9³=729, inside ~ 300. Total ~7200. OK.
+
+Actually let's compute more carefully: sphere of radius R=1.2, voxel 0.28: count ≈ (4/3 π 1.2³)/0.28³ = 7.24/0.02195 ≈ 330. Good.
+
+Trunk color: brown variation. Blossom: pink hues 0.93-0.99 (pink/magenta), sat 0.7-0.95, light 0.55-0.8, occasional whitish. Some clusters deeper pink. Add slight per-voxel jitter.
+
+Tree placement: island radius 26; trees at radius ~13-16 from center, away from pond (0,10). Also leave room for the main path later. Fine.
+
+Floating islets: 3 islets:
+- A: center (-30, 12, -6), r 5
+- B: center (27, 17, 10), r 4
+- C: center (10, 23, -24), r 3.5
+
+Hmm, island A at x=-30 is outside main island (r26) — fine, floating. Islet construction: grass top disk (voxel 0.7, color green variation), dirt layer below (2 layers, brown), tapering: layer 2 radius r-0.7, layer 3 radius r-1.4, plus maybe a few dangling voxels. Also add a small blossom cluster on top of islet A, and 2–3 gray rocks on islet B. Keep code small.
+
+Also islets should maybe have a tiny tree? Not required. Keep: grass + dirt + a rock or flower cluster.
+
+Now lighting: current lights: hemi + directional. Requirement: ambient + directional + shadows. Replace hemi with AmbientLight(0xbfd8e0, 0.55), keep sun directional intensity ~1.3, shadow map 2048, shadow camera range ±50 (island radius 26 + trees), bias -0.0005. Also renderer.shadowMap is already enabled in the skeleton (yes: renderer.shadowMap.enabled = true).
+
+Camera initial: currently (12,8,16), target (0,1,0). New: position (30, 22, 38)? Distance from origin ~53 — sees the whole island (r26) with fog. Target (0, 6, 0) to frame the island + dragon. Let's set camera.position.set(34, 24, 40); controls.target.set(0, 6, 0). Hmm, keep it moderate: (30, 20, 34), target (0, 5, 0). Fine.
+
+Fog: replace `scene.fog = new THREE.Fog(0xcfe0e8, 30, 120);` with `scene.fog = new THREE.FogExp2(0xcfe0e8, 0.0062);`. Background stays 0xcfe0e8. Maybe slightly adjust background to match. Keep.
+
+Wait — FogExp2 density 0.0062: at distance 100 → factor exp(-(0.62)²)=exp(-0.384)=0.68 visible. At 200: exp(-1.537)=0.216 — quite fogged but the scene is within ~150. OK "加强雾效但保证远景仍可见".
+
+Trees: write addCherryTree(x, z, h, seed):
+
+```js
+function addCherryTree(x, z, h, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.32;
+  const levels = Math.round(h / vs);
+  for (let i = 0; i <= levels; i++) {
+    const t = i / levels;
+    const y = 0.35 + t * h;
+    let r = 0.55 * (1 - t * 0.55); // 树干半径递减
+    if (t < 0.18) r += (0.18 - t) * 1.8; // 根部 flare
+    const n = Math.ceil(r / vs);
+    for (let a = -n; a <= n; a++) {
+      for (let b = -n; b <= n; b++) {
+        const ox = a * vs, oy = b * vs;
+        if (ox * ox + oy * oy > r * r) continue;
+        trunkVox.push({ x: x + ox, y, z: z + oy, s: vs * (0.9 + rnd() * 0.2), c: brownColor(t) });
+      }
+    }
+  }
+  // 分支
+  const nb = 4 + Math.floor(rnd() * 3);
+  for (let k = 0; k < nb; k++) {
+    const frac = 0.35 + 0.55 * (k / nb) + rnd() * 0.08;
+    const y0 = 0.35 + frac * h;
+    const ang = rnd() * Math.PI * 2;
+    const len = 1.6 + rnd() * 1.6;
+    const steps = Math.ceil(len / 0.28);
+    const dx = Math.cos(ang), dz = Math.sin(ang);
+    let px = dx * 0.3, pz = dz * 0.3, py = y0;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      px = dx * (0.3 + t * len);
+      pz = dz * (0.3 + t * len);
+      py = y0 + t * t * len * 0.9 + t * len * 0.25;
+      const s = 0.26 - 0.12 * t;
+      trunkVox.push({ x: px, y: py, z: pz, s, c: brownColor(0.4 + t * 0.4) });
+      // 枝端花簇
+      if (i === steps) addBlossomCluster(px, py + 0.35, pz, 1.1 + rnd() * 0.7, rnd);
+      // 小权枝
+      if (i === Math.floor(steps * 0.5)) {
+        for (let j = 1; j <= 3; j++) {
+          trunkVox.push({ x: px + dx * j * 0.35 - dz * j * 0.2, y: py + j * 0.3, z: pz + dz * j * 0.35 + dx * j * 0.2, s: 0.14, c: brownColor(0.7) });
+        }
+      }
+    }
+    addBlossomCluster(px, py + 0.4, pz, 1.2 + rnd() * 0.6, rnd);
+  }
+  // 树冠顶
+  addBlossomCluster(x, 0.35 + h + 0.5, z, 1.6 + h * 0.15, rnd);
+}
+```
+
+Hmm, branch tips: after the loop px,py,pz hold the last values; add a cluster there. Also a crown cluster on top of the trunk.
+
+blossom cluster:
+
+```js
+function addBlossomCluster(cx, cy, cz, r, rnd) {
+  const vs = 0.28;
+  const n = Math.ceil(r / vs);
+  for (let a = -n; a <= n; a++) {
+    for (let b = -n; b <= n; b++) {
+      for (let c = -n; c <= n; c++) {
+        const dx = a * vs, dy = b * vs, dz = c * vs;
+        const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (d > r * (0.65 + rnd() * 0.5)) continue;
+        const col = new THREE.Color().setHSL(
+          0.93 + rnd() * 0.06,
+          0.7 + rnd() * 0.28,
+          0.55 + rnd() * 0.25 - d / r * 0.12
+        );
+        blossomVox.push({ x: cx + dx + (rnd() - 0.5) * 0.1, y: cy + dy + (rnd() - 0.5) * 0.1, z: cz + dz + (rnd() - 0.5) * 0.1, s: vs * (0.75 + rnd() * 0.5), c: col });
+      }
+    }
+  }
+}
+```
+
+Floating islets:
+
+```js
+function floatingIslet(cx, cy, cz, r, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.7;
+  // 草皮
+  for (let ix = -Math.ceil(r / vs); ix <= Math.ceil(r / isleVox); ix++) ...
+```
+
+Simpler: loop x,z in [-r, r] step vs, include if hypot <= r - vs*0.5; grass at y=cy; soil layer 1 at y=cy-vs (full radius), soil layer 2 at y=cy-2*vs radius r-vs, soil layer 3 at y=cy-3*vs radius r-2*vs ( tapered tip). Colors: grass green variation, soil brown variation, lower layer darker.
+
+Also add small decorations: on islet A a small blossom cluster (reuse addBlossom with a small r), on islet B a couple of gray rocks (push to isletSoil with gray color). Let's add:
+
+```js
+addBlossom(-31, 12.6, -9, 1.1, makeRng(77)); // 浮岛上的小樱花丛
+for (let i = 0; i < 3; i++) {
+  isletSoil.push({ x: 27.5 + i * 1.2, y: 16.7, z: 12.5 - i * 0.9, s: 0.45 + i * 0.15, c: new THREE.Color().setHSL(0.08, 0.04, 0.42 + i * 0.05) });
+}
+```
+
+Hmm, rocks on islet B at (27,16,10) r4: grass top y=16, top surface 16.35. Rocks at y 16.7 sit on top. OK.
+
+Now the tree function with branches:
+
+```js
+function addCherryTree(cx, cz, h, seed) {
+  const rnd = makeRng(seed);
+  const vs = 0.32; // 树干/枝条体素
+  const trunkTop = h;
+  const levels = Math.max(8, Math.round(trunkTop / vs));
+  // 树干
+  for (let i = 0; i <= levels; i++) {
+    const t = i / levels;
+    const y = 0.35 + t * trunkTop;
+    let r = 0.62 - 0.36 * t;
+    if (t < 0.14) r += (0.14 - t) * 2.2; // 板根外扩
+    const n = Math.ceil(r / vs);
+    for (let a = -n; a <= n; a++) {
+      for (let b = -n; b <= n; b++) {
+        const ox = a * vs, oy = b * vs;
+        if (ox * ox + oy * oy > r * r) continue;
+        trunkVox.push({ x: cx + ox, y, z: cz + oy, s: vs * (0.85 + rnd() * 0.3), c: woodC(t) });
+      }
+    }
+  }
+  // 根部
+  for (let k = 0; k < 6; k++) {
+    const th = rnd() * Math.PI * 2;
+    const len = 0.8 + rnd() * 0.9;
+    const dx = Math.cos(th), dz = Math.sin(th);
+    for (let i = 1; i <= 5; i++) {
+      const t = i / 5;
+      trunkVox.push({
+        x: cx + dx * (0.4 + t * len),
+        y: 0.4 + 0.3 * (1 - t),
+        z: cz + dz * (0.4 + t * len),
+        s: 0.3 - 0.16 * t,
+        c: woodC(0.2)
+      });
+    }
+  }
+  // 主枝
+  const nb = 5 + Math.floor(rnd() * 2);
+  for (let k = 0; k < nb; k++) {
+    const frac = 0.4 + 0.55 * ((k + 1) / (nb + 1)) + rnd() * 0.05;
+    const y0 = 0.35 + frac * trunkTop;
+    const ang = k * 2.39996 + rnd() * 0.6;
+    const L = (1.7 + rnd() * 1.6) * (trunkTop / 5.5);
+    const steps = Math.max(6, Math.round(L / 0.26));
+    let tip = null;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const d = 0.45 + t * L;
+      const rise = t * t * L * 0.85 + t * L * 0.3;
+      const x = cx + Math.cos(ang) * d;
+      const z = cz + Math.sin(ang) * d;
+      const y = y0? 
+```
+
+Wait, y: branch starts at y0 = trunk attach height, rises: y = y0 + rise. rise = t*t*L*0.8 + t*L*0.35.
+
+```js
+      const y = y0 + rise;
+      trunkVox.push({ x, y, z, s: 0.24 - 0.12 * t, c: woodC(0.5 + t * 0.3) });
+      tip = { x, y, z };
+      // 中段小权枝
+      if (i === Math.round(steps * 0.55)) {
+        for (let j = 1; j <= 4; j++) {
+          const tt = j / 4;
+          trunkVox.push({
+            x: x + Math.cos(ang + 0.9) * tt * 0.7,
+            y: y + tt * 0.55,
+            z: z + Math.sin(ang + 0.9) * tt * 0.7,
+            s: 0.14 - 0.07 * tt,
+            c: woodC(0.8)
+          });
+        }
+      }
+    }
+    // 枝端花簇
+    addBlossom(tip.x, tip.y + 0.4, tip.z, 1.05 + rnd() * 0.6, rnd);
+    // 枝中大花簇（重算中点）
+    const mt = 0.55;
+    const md = 0.45 + mt * L;
+    const mrise = mt * mt * L * 0.85 + mt * L * 0.35;
+    addBlossom(cx + Math.cos(ang) * md, y0Base? ...
+```
+
+Hmm, y0 is defined inside the loop; define y0 before the loop. Let me restructure cleanly:
+
+```js
+  for (let k = 0; k < nb; k++) {
+    const frac = 0.4 + 0.55 * ((k + 1) / (nb + 1)) + rnd() * 0.05;
+    const y0 = 0.35 + frac * trunkTop;
+    const ang = k * 2.39996 + rnd() * 0.6;
+    const L = (1.7 + rnd() * 1.6) * (trunkTop / 5.5);
+    const steps = Math.max(6, Math.round(L / 0.26));
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const d = 0.45 + t * L;
+      const rise = t * t * L * 0.85 + t * L * 0.35;
+      const x = cx + Math.cos(ang) * d;
+      const z = cz + Math.sin(ang) * d;
+      const y = y0 + rise;
+      trunkVox.push({ x, y, z, s: 0.24 - 0.12 * t, c: woodC(0.45 + t * 0.35) });
+      if (i === Math.round(steps * 0.55)) {
+        for (let j = 1; j <= 4; j++) {
+          const tt = j / 4;
+          trunkVox.push({
+            x: x + Math.cos(ang + 0.9) * tt * 0.7,
+            y: y + tt * 0.55,
+            z: z + Math.sin(ang + 0.9) * tt * 0.7,
+            s: 0.14 - 0.07 * tt,
+            c: woodC(0.8)
+          });
+        }
+      }
+    }
+    // 枝端花簇
+    const endD = 0.45 + L;
+    const endRise = L * 0.85 + L * 0.35;
+    addBlossom(cx + Math.cos(ang) * endD, y0 + endRise + 0.45, cz + Math.sin(ang) * endD, 1.05 + rnd() * 0.6, rnd);
+    // 枝中大花簇
+    const midT = 0.55;
+    const midD = 0.45 + midT * L;
+    const midRise = midT * midT * L * 0.85 + midT * L * 0.35;
+    addBlossom(cx + Math.cos(ang) * midD, y0 + midRise + 0.3, cz + Math.sin(ang) * midD, 0.8 + rnd() * 0.4, rnd);
+  }
+  // 顶冠
+  addBlossom(cx, 0.35 + trunkTop + 0.55, cz, 1.6 + trunkTop * 0.16, rnd);
+```
+
+woodC(t): brown variation:
+
+```js
+function woodC(t) {
+  return new THREE.Color().setHSL(0.065 + (Math.random() - 0.5) * 0.025, 0.42 + Math.random() * 

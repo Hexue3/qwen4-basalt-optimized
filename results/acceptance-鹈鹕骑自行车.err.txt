@@ -1,0 +1,369 @@
+dsh: reasoning:
+Write the file immediately, no more than 200 words of reasoning beforehand. Then iterate and improve.
+dsh: reasoning:
+The first version has already been written. Next up is iterative improvement. Problems I noticed:
+1. The front wheel's center should be placed near the head tube. The front wheel is translate(190,0), the handlebar path starts from (160,40), and the fork line goes from the head tube to the wheel. The fork is missing.
+2. The crank's animateTransform "from=0 100 120 to=360 0 120 120" — the "to" value is wrong: for rotation it should be "360 100 120". Fix it.
+3. The bike frame geometry is somewhat inconsistent (head tube). Add a fork connecting the handlebar stem (160,40) to the front wheel hub (190,120).
+4. The ground: the wheels are at cy=120 in the bike group translated to y=300 → wheel center is y=420, radius 62+stroke 4 → bottom edge is around 486, ground is at 430. The wheels get buried in the ground. Should shift the bike group up, or set the ground to 470. Better approach: set the bike's translate to (300,246) so the wheel bottom = 246+120+62+4=432, which is just above the ground line at 425. Actually, the ground top surface is at y=425. Wheel bottom = cy + r + stroke/2 = 120+62+4=186 (in group coords); group translate y=240 → bottom is 426. OK, use translate(300,240) for the bike, and pelican translate(330,180). Let me recalculate: I had the bike at (300,300): wheel center at absolute y=420, bottom at 486 — inside the grass (grass top 425). Too low. Move bike to (300,240): wheel center 360, bottom 426, just touching the ground. Pelican sits on the saddle: the saddle is at (55..88, 20..44) in group coords → absolute y 260..284, x 355..388. The pelican body ellipse is cy 60 ry 42 → absolute y ~ (pelican translate y + 60). If pelican is (330,210), body center y=270, bottom 312 — legs should reach the pedals at hub (100,120)+bike translate=(400,360) absolute… the crank hub absolute is (400, 360), pedal radius 30. Legs are from the body to the pedals.
+
+Rather than over-engineering this, rewrite with a cleaner coherent geometry: define the bike in local coords with rear wheel hub at (0,0) and front wheel hub at (170,0), and place the whole scene in absolute coords.
+
+Let me completely rewrite v2 with better geometry and animation: add leg pedaling motion, keep it simple but correct. Use SMIL. Make the pelican's wings flap more, add motion to the legs (rotate the legs along with the crank), make the beak pouch bounce.
+
+Simplification: build the whole thing in viewBox 900x500, ground at y=430. Wheel r=60, hub y = 430-60-4 = 366. So bike group is translate(0,366)? Put rear hub at x=140, front hub at x=330.
+
+Design in absolute coords:
+- Rear wheel: cx=160, cy=366, r=60.
+- Front wheel: cx=360, cy=366, r=60.
+- Crank hub (bottom bracket): (240, 366)? Usually the BB is lower/behind. BB at (230,350).
+- Saddle at (200, 270).
+- Head tube top (340, 260), fork goes to front hub (360,366).
+- Pelican sits on saddle: body ellipse center ~(205, 225), neck goes up to head at (250,150), beak extends forward to (360,170) with the pouch.
+- Pelican's feet pedal at crank radius 30 around BB (230,350): animate feet along the circular path? Simpler: animate rotation of leg groups centered on BB. Leg1 rotates with the crank, leg2 is 180° offset. Legs drawn from hip (205,255) to foot; rotating the leg group around BB looks weird, but acceptable as a cartoon. Alternative: two-segment legs is too complex. Rotate the whole leg group around the BB point: hip is at radius |hip-BB| ~ sqrt(25²+95²)≈98; rotating the hip around BB makes the hip orbit — looks like the pelican's body is bouncing. Better approach: fix the body, and animate the foot position along a circular path with animateMotion? Feet on the pedals: attach foot rectangles to the rotating crank group (like the current one), and draw legs as lines from hip to the moving foot — static lines can't follow. Compromise: use two lines as legs that rotate around BB with the same rotation as the crank, hip fixed via a counter-transform? Too complex.
+
+Simple approach that looks decent: legs rotate with the crank around BB, and hip is drawn on the rotating group at the opposite radius — the hip orbit is small if the hip is close to BB. Or place the pelican's body low, near the BB, so hip orbit is minimal. Or animate the leg with animateTransform translate values matching a circular path approximated by keyframes (6 points). Doable: values="0,0; 21,21; 30,0; 21,-21; 0,-30; -21,-21; -30,0; -21,21; 0,0" — but leg as a straight line from hip to foot: as the foot moves along the circle, the hip-attached line won't bend. Use two-segment legs with each segment rotating: thigh rotates around hip, shin rotates around knee. That's proper IK-ish. Doable with nested animateTransform: thigh group rotates around hip from -20 to ... over the crank cycle; shin rotates around knee. With values keyTimes it can look like pedaling.
+
+Given the effort constraints, implement thigh+shin rotation keyframes synced with the 1.2s crank duration. Thigh angle values over one cycle: pelican sits on saddle, feet go around the crank. Approximate with a smooth sine-like sequence.
+
+Let me write v2 carefully.
+
+Bike geometry (absolute):
+- Rear wheel hub: (170, 366), r=60
+- Front wheel hub: (370, 366), r=60
+- BB (crank center): (255, 360)
+- Saddle top: y≈262, x≈215
+- Seat tube from BB (255,360) to saddle (222,268)
+- Head tube: top (352,258), bottom (362,300); fork from (362,300) to front hub (370,366)
+- Top tube from (228,272) to (350,262)
+- Down tube from BB (255,360) to (350,275)
+- Chainstay from BB (255,360) to rear hub (170,366)
+- Handlebar at (352,258), with grip.
+
+Pelican (white body, orange beak):
+- Body ellipse center (215,215) rx 55 ry 40 → sits on saddle (saddle top ~262? body bottom 255, close enough; saddle at y 250).
+Let me place saddle at y=252, x 195-240.
+- Tail on the left: from (165,215).
+- Wing on the body, flapping.
+- Neck from (245,195) curving up to head at (285,120) r=24.
+- Beak: upper mandible from (300,118) to (395,140); pouch below sagging and bouncing (animate path? easier: scale a separate pouch shape). Use animate on path d of pouch: values between sagging states.
+- Eye, head feather tuft.
+- Legs: hip at (225,250). Thigh length 45, shin length 50, foot on pedal radius 32 around BB (255,360).
+
+Pedaling: crank rotates 360° in 1.4s, wheels also rotate. Thigh: rotate around hip, angle swings. Foot path is a circle around BB, so approximate thigh angle with sine.
+
+Hip (225,250), BB (255,360): distance = sqrt(30²+110²)=114. Thigh+shin = 95 < 114 — leg can't reach. Move hip closer: hip (240,280)? But body is at (215,215), legs come from below body at (230,245). Distance to BB sqrt(25²+115²)=117.6. Need thigh+shin ≥ 117+32? When foot is at far point of pedal circle, distance from hip to foot is at most 117.6+32=149.6; near point 85.6. Make thigh 60, shin 65 → total 125. Reachable range [65-? ...] whatever, cartoon.
+
+Simplify further: draw leg as single thick segment from hip to foot, rotate around hip to follow foot? Foot moves along a circle around BB; a line from fixed hip to a moving foot changes angle and length. Use animateTransform rotate on leg group around hip with angle values approximating foot's angular position as seen from hip, and animate length too? Not easy.
+
+Alternative cheap trick: draw the foot as a small webbed foot attached to the rotating crank (like current code), and draw the leg as two segments with each segment having its own rotation animation synced to the crank. Thigh from hip to knee: knee position also moves. Honestly, rotating thigh around hip with angle sequence ±, and shin rotating around knee with its own sequence, will read as pedaling. Let's do it.
+
+Angles (degrees, rotate around point):
+Crank phase t in [0,1], foot position angle θ = θ0 + 360t, θ0 = 90 (foot at top?). Foot = BB + 32*(cos, sin), with screen y going down: foot at crank angle φ measured with y down: foot=(BB.x+32cosφ, BB.y+32sinφ), φ = φ0 + 360t.
+
+Thigh angle from hip to foot: direction = atan2(foot.y-hip.y, foot.x-hip.x). In SVG rotate, positive is clockwise (y down). Draw thigh as line from hip pointing right (angle 0 = +x), rotate by angle A(t) = atan2(...). Compute A at several phases and hardcode into values.
+
+Hip (235,255), BB (255,360). dx0=-20, dy0=105. Foot offset radius 32.
+φ from -90 (foot up? let's define φ=0 → foot right of BB; φ=-90 → foot above BB (y-32)).
+
+Phases t=0,.125,...,.875 → φ = -90 + 45k... let's pick 8 values with φ = -90 + 45k, k=0..7: φ=-90,-45,0,45,90,135,180,-135(=225).
+
+Foot positions:
+φ=-90: (255, 328)
+φ=-45: (277.6, 337.4)
+φ=0: (287, 360)
+φ=45: (277.6, 382.6)
+φ=90: (255, 392)
+φ=135: (232.4, 382.6)
+φ=180: (223, 360)
+φ=225: (232.4, 337.4)
+
+Hip (235,255). Thigh angle A = atan2(fy-255, fx-235) in degrees (y down, so atan2 gives clockwise-positive angle matching SVG rotate).
+- f(255,392): dx=20, dy=137 → A=atan2(137,20)=81.7°
+- f(277.6,382.6): dx=42.6, dy=127.6 → A=71.5°
+- f(287,360): dx=52, dy=105 → A=63.7°
+- f(277.6,382.6)? Wait, order: φ=-90 foot up (255,328): dx=20, dy=73 → A=74.7°. φ=-45 (277.6,337.4): dx=42.6,dy=82.4 → A=62.7°. φ=0 (287,360): A=63.7°... recompute: dy=105, dx=52 → atan2(105,52)=63.7°. φ=45 (277.6,382.6): dx=42.6, dy=127.6 → 71.5°. φ=90 (255,392): dx=20,dy=137 → 81.7°. φ=135 (232.4,382.6): dx=-2.6, dy=127.6 → 91.2°. φ=180 (223,360): dx=-12, dy=105 → 96.5°. φ=225 (232.4,337.4): dx=-2.6,dy=82.4 → 91.8°.
+
+So thigh rotation values (drawn along +x from hip): 74.7, 62.7, 63.7, 71.5, 81.7, 91.2, 96.5, 91.8, back to 74.7.
+
+Leg length hip→foot varies from 75.7 (φ=-90: sqrt(20²+73²)=75.7) to 139 (φ=90: sqrt(20²+137²)=138.5). Thigh drawn length 70, then shin from knee continues. If thigh length is L1=70 along angle A, knee is at hip+70*(cosA,sinA). Then shin goes from knee to foot. Shin direction angle B = atan2(fy-knee.y, fx-knee.x). Shin drawn from knee along +x, length to foot = dist(knee,foot).
+
+Knee positions:
+φ=-90: A=74.7: knee=(235+70cos74.7, 255+70sin74.7) = (235+18.5, 255+67.5)=(253.5,322.5). Foot (255,328). dist=sqrt(1.5²+5.5²)=5.7 — too short, shin nearly zero. Hmm, when foot up, leg is folded: thigh nearly straight down, foot right below knee. OK, shin length small.
+
+φ=90: A=81.7: knee=(235+10.1,255+69.3)=(245.1,324.3). Foot (255,392): dist=sqrt(9.9²+67.7²)=68.4. Shin angle B=atan2(392-324.3, 255-245.1)=atan2(67.7,9.9)=81.7°. Shin drawn from knee along +x rotated by B, length 68.
+
+This is getting heavy. Compromise: single-segment leg with variable length: draw leg as line from hip, rotate by A(t), and animate length via stroke... no.
+
+Better simple idea: use `animateMotion` for the foot and draw leg as quadratic curve from hip to foot? Path morphing: animate path d of leg with values where endpoint follows foot circle, control point bends. That's clean! Leg = path "M235,255 Q cx,cy fx,fy", animate d with 9 keyframes (foot circle positions, control point = midpoint biased outward). Foot follows pedal circle exactly, leg bends naturally.
+
+Control point: knee ≈ midpoint of hip-foot pushed slightly forward (+x). Just compute midpoint and add offset (15,0)... let me just hardcode d values with control = midpoint + (12, -5) roughly outward. Actually simpler: control point = point at 60% from hip toward foot, offset perpendicular... just hardcode numbers, small bends fine.
+
+hip H=(235,255). Foot positions F above. C = H + 0.55*(F-H), then C.x += 10.
+- F1(255,328): C=(235+11,255+40.2)=(246,295.2) → d="M235,255 Q246,295 255,328"
+- F2(277.6,337.4): C=(247.4,300.4) → "M235,255 Q247,300 278,337"
+- F3(287,360): C=(246,308.3) → "M235,255 Q246,308 287,360"
+- F4(277.6,382.6): C=(247.4,316.4) → "M235,255 Q247,316 278,383"
+- F5(255,392): C=(246,323.9) → "M235,255 Q246,324 255,392"
+- F6(232.4,382.6): C=(222.6,316.4) → "M235,255 Q223,316 232,383"
+- F7(223,360): C=(224,308.3) → "M235,255 Q224,308 223,360"
+- F8(232.4,337.4): C=(222.6,300.4) → "M235,255 Q223,300 232,337"
+
+Second leg offset by half cycle: same values rotated by 4 steps.
+
+Foot: small ellipse/webbed foot attached at pedal position — attach as separate element with animateMotion along circle path, or include foot in d animation? Make foot a path in same morph: draw foot as small triangle at end of leg: d="M235,255 Q246,295 255,328 m-10,0 h20 l-4,8 h-12 z" — morph entire path with same keyframes. Simpler: separate foot group with animateMotion along circular path around BB. animateMotion path: "M255,328 a32,32 0 1,1 32,32 a32,32 0 1,1 -32,-32"? Circle path: start from top of circle around BB(255,360) r32: M255,328 then arc. Full circle: "M255,328 A32,32 0 1 1 255,392 A32,32 0 1 1 255,328 Z". Use animateMotion with same dur as crank, foot shape (small polygon webbed foot) at origin.
+
+Crank rotation: rotate group around BB from 0 to 360, containing two crank arms + pedals; but then feet would double up. Just have the crank arm (line from BB to pedal) rotate, and attach pedals via same rotation. Foot: animate along circle synced — direction consistency: rotate clockwise (from 0 to 360 with y-down = clockwise on screen). Crank arm initially points up (from (255,360) to (255,328)); rotating clockwise moves pedal to the right first — matches foot path starting at top going right (φ from -90 to 0 is moving right). Good, consistent.
+
+Wheels: rotate spoke groups; wheel circles are static.
+
+Whole-bike bob: wrap everything in group with translate animation. Pelican bobs too (same values).
+
+Pelican geometry (absolute, inside bobbing group):
+- Saddle at (195-240, 250).
+- Body ellipse center (215,210) rx52 ry38.
+- Wing on left side of body, flapping.
+- Tail at (165,205).
+- Neck: path from (240,190) Q(270,150)(283,120), stroke width 20, white; head circle at (285,105) r24.
+- Head group nods: rotate around (270,140).
+- Eye (293,98).
+- Beak: upper from (305,100) to (410,120); pouch below sagging and bouncing: path "M305,110 Q360,150 405,122" animate values to different depths.
+- Head feather tuft.
+- Legs morph as above, from hip (235,255) — but body bottom is 248, hip at 255 is fine.
+
+Ground shadow ellipse under bike.
+
+Speed lines animated.
+
+Also add slight forward lean: fine.
+
+Let me write v2 as full rewrite of the file. Keep filename same. Then briefly tell user what changed.
+
+The crank rotate center: BB is (255,360). Arm from (255,360) to (255,336) (length 24), plus pedal rect. Second arm opposite: (255,384).
+
+Wheels rotate: dur 1.4s; crank dur 1.4s too? Gearing: crank usually slower; use crank 1.8s, wheels 1.2s — but wheels rotate faster than crank, fine (high gear).
+
+Legs animation values with keyTimes "0;.125;.25;.375;.5;.625;.75;.875;1", calcMode linear? Use spline for smoothness — linear is fine with 9 samples.
+
+Foot motion path syncs with dur 1.8s.
+
+Let me write the final file.
+
+Legs morph d values list (k=0..8, 9th = repeat of 1st):
+k0: M235,255 Q246,295 255,328
+k1: M235,255 Q247,300 278,337
+k2: M235,255 Q246,308 287,360
+k3: M235,255 Q247,316 278,383
+k4: M235,255 Q246,324 255,392
+k5: M235,255 Q223,316 232,383
+k6: M235,255 Q224,308 223,360
+k7: M235,255 Q223,300 232,337
+k8: M235,255 Q246,295 255,328
+
+Second leg same but starting from k4 phase: values order k4,k5,k6,k7,k8,k0,k1,k2,k4? For half-cycle offset, leg2 sequence = k4..k8,k0,k1,k2,k3? With 9 samples covering full cycle starting from phase 0.5: leg2 values: k4,k5,k6,k7,k0,k1,k2,k3,k4. Hmm, keyTimes 0..1 with 9 values: leg2 at time t corresponds to crank phase t+0.5. Values: phase .5→k4, .625→k5, .75→k6, .875→k7, 1/0→k8(=k0), .125→k0... wait, keyTimes are 0,.125,...,1 and leg2 samples = crank phase (t+0.5) mod 1: t=0→.5 (k4), t=.125→.625 (k5), .25→.75 (k6), .375→.875 (k7), .5→0 (k8=k0), .625→.125 (k0... phase .125 = k1). Let me just define samples at crank phase φ_k = -90+45k as above; leg2 at time t uses phase offset by 0.5 cycle = 4 samples: values list: k4,k5,k6,k7,k0,k1,k2,k3,k4.
+
+OK.
+
+Foot shape: small path at origin: "M-9,-4 L9,-4 L13,6 L-13,6 Z" orange webbed foot, plus animateMotion.
+
+Actually, foot at pedal: pedal rotates with crank; foot with animateMotion along same circle, same dur, same start point (255,328) top. animateMotion moves element so its origin follows path — path starts at M255,328, so foot at (0,0) gets translated to points on path. Good.
+
+Crank rotation: rotate group around (255,360) from 0 to 360. Arm initially points up (from (255,360) to (255,328)), matching foot path starting at top going right (φ from -90 to 0 moves right). Good, consistent.
+
+Wheels rotate: dur 1.4s; crank dur 1.4s too? Gearing: crank usually slower; use crank 1.8s, wheels 1.2s — but wheels rotate faster than crank, fine (high gear).
+
+Legs animation values with keyTimes "0;.125;.25;.375;.5;.625;.75;.875;1", calcMode linear? Use spline for smoothness — linear is fine with 9 samples.
+
+Foot motion path syncs with dur 1.8s.
+
+Let me write the final file.
+
+The bob animation for bike+pelican group: values "0,0; 0,-5; 0,0; 0,-5; 0,0" dur 0.9s.
+
+Frame: draw simply: seat tube from BB (255,360) to saddle post (225,255); top tube (225,262) to (345,262); down tube BB to (345,278); head tube (345,255)-(352,300); fork (352,300)-(370,366); chainstay BB-(170,366); seatstay (225,270)-(170,366). Wheel r=60, hub y=366 → bottom 430 = ground top 425? Ground rect at y=425 h=75; wheel bottom = 366+60+4(stroke)=430, slightly into grass, fine (grass covers). Set ground rect to y=428.
+
+Saddle: small rounded rect at (205,248) w=45 h=10, plus post.
+
+Pelican body center (215,205) ry 38 → bottom 243, sits on saddle 248. Good.
+
+Neck from (240,185) to head (287,105): stroke path M240,185 Q268,150 280,112, width 20. Head circle (287,100) r23. Eye (295,93) r4.5. Beak upper: path M305,95 Q365,92 400,112 L307,108 Z fill orange. Pouch: M305,105 Q350,150 402,116 with animation values varying Q depth: e.g. "M305,105 Q350,158 402,116" and "M305,105 Q350,146 402,116".
+
+Beak tip at x~400, within 900, fine.
+
+Head nod group: rotate around (270,130): values "0;5;0;-3;0" dur 1.8s.
+
+Wing: path on body, rotate around (185,195)? Wing attached at shoulder (195,185), flapping rotate values "-6;10;-6" around (200,180).
+
+Legs morph path from hip (232,240)? Body bottom ~243; hip hidden under body: start (230,238).
+
+Recompute leg d values with hip (230,238), BB (255,360):
+Foot circle r=32 around BB.
+F1 top (255,328): C = H+0.55(F-H) = (230+13.75, 238+49.5)=(243.8,287.5) → "M230,238 Q244,288 255,328"
+F2 (277.6,337.4): C=(230+26.2,238+54.7)=(256.2,292.7) → "M230,238 Q256,293 278,337"
+F3 (287,360): C=(243.8,294.3)... 0.55*(57,122)=(31.4,67.1) → (261.4,305.1) → "M230,238 Q261,305 287,360"
+F4 (277.6,382.6): (0.55*(47.6,144.6))=(26.2,79.5) → (256.2,317.5) → "M230,238 Q256,318 278,383"
+F5 (255,392): (243.8, 238+84.7=322.7)... 0.55*(25,154)=(13.75,84.7) → (243.8,322.7) → "M230,238 Q244,323 255,392"
+F6 (232.4,382.6): 0.55*(2.4,144.6)=(1.3,79.5) → (231.3,317.5) → "M230,238 Q231,318 232,383"
+F7 (223,360): 0.55*(-7,122)=(-3.85,67.1) → (226.2,305.1) → "M230,238 Q226,305 223,360"
+F8 (232.4,337.4): → (231.3,292.7) → "M230,238 Q231,293 232,337"
+
+Good enough; bend direction for leg 1: fine.
+
+Foot: separate path with animateMotion along circle path "M255,328 A32,32 0 0 1 287,360 A32,32 0 0 1 255,392 A32,32 0 0 1 223,360 A32,32 0 0 1 255,328 Z" — quarter arcs going clockwise. dur 1.8s repeat indefinite. Foot shape: "M-10,-3 h20 l5,10 h-30 z" fill #f4a300.
+
+Crank rotation group dur 1.8s, from "0 255 360" to "360 255 360". Arms: line (255,360)-(255,328) stroke #222 width 7; pedal rect x245 y322 w20 h8; opposite arm line (255,360)-(255,392), pedal rect y=388.
+
+Wait, crank arm length: BB to pedal is 32; arm from (255,360) to (255,328) = 32. Good.
+
+Wheels: rear hub (170,366) r60, front (370,366) r60. Spoke groups rotate around hubs dur 1.2s.
+
+Frame: chainstay (255,360)-(170,366); seat tube (255,360)-(228,258); seatpost/saddle at (205,250)-(250,250)? Saddle: rect x200 y246 w48 h9 rx4. Top tube (230,262)-(348,262); down tube (255,360)-(350,280); head tube (345,252)-(353,302); fork (353,302)-(370,366); seatstay (230,268)-(170,366); handlebar: from (345,252) up to (348,238), then grip curve to (370,242)? Simple path M345,252 L350,236 Q352,228 362,230 L378,234 stroke #222 width 7.
+
+Hmm, handlebar near head tube top (345,252): fine.
+
+Chainring at BB: circle r14 at (255,360) stroke; cassette at rear r8; chain lines from (255,346) to (170,358) and (255,374) to (170,374)? Simplify: two lines stroke #555 width 3: top (255,347)-(170,359), bottom (255,373)-(170,373). Roughly OK.
+
+Pelican body sits at (215,205); body covers saddle area. Legs from hip (230,238).
+
+Wing: path on body left side: M175,190 Q200,170 225,195 Q205,225 172,215 Z, rotate around (200,195).
+
+Tail: M165,205 L120,190 L132,208 L118,225 Z.
+
+Neck stroke: M238,188 Q265,155 278,115 stroke #fffdf5 width 22 linecap round; add outline? Stroke can't easily have outline; draw twice: wider beige stroke below (#d9cfa8 width 26), then white width 20.
+
+Nod group contains neck+head+beak+eye+tuft, rotate around (260,150).
+
+Beak: upper: M303,92 Q360,88 402,108 L305,106 Z fill #f4a300 stroke #d98a00 2. Pouch: separate path animated: values "M305,104 Q352,152 404,114; M305,104 Q352,168 404,114; M305,104 Q352,152 404,114" dur 1.2s, fill #ffb347 stroke #e08a1e 3.
+
+Eye (294,90) r5 #222 + highlight.
+
+Tuft: small strokes on top of head.
+
+Legs morph path values (hip (230,238)):
+leg1: "M230,238 Q244,288 255,328;M230,238 Q256,293 278,337;M230,238 Q261,305 287,360;M230,238 Q256,317 278,383;M230,238 Q244,323 255,392;M230,238 Q231,318 232,383;M230,238 Q226,305 223,360;M230,238 Q231,293 232,337;M230,238 Q244,288 255,328"
+leg2 offset: values k4..: "M230,238 Q244,323 255,392;M230,238 Q231,318 232,383;M230,238 Q226,305 223,360;M230,238 Q231,293 232,337;M230,238 Q244,288 255,328;M230,238 Q256,293 278,337;M230,238 Q261,305 287,360;M230,238 Q256,317 278,383;M230,238 Q244,323 255,392"
+keyTimes "0;.125;.25;.375;.5;.625;.75;.875;1" dur 1.8s.
+
+Feet: two groups with animateMotion along circle path, dur 1.8s.
+
+Crank rotation: group with rotate 0→360 around (255,360) dur 1.8s, containing arms and pedals.
+
+Wheel rotation dur 1.2s.
+
+Whole-scene bob group wraps frame+pelican: animateTransform translate values "0,0;0,-4;0,0;0,-4;0,0" dur .9s.
+
+Bike group placed at absolute coords; no additional translate.
+
+Ground shadow: ellipse cx=270 cy=432 rx=180 ry=10 fill rgba dark, below everything.
+
+Background: sky handled by CSS; add hills and clouds inside svg? Add simple cloud group moving. Keep moderate.
+
+Also add spinning pedal crank: group rotating around BB (255,360): arms as lines from (255,360) to (255,328) and (255,360)-(255,392), pedals as small rects at ends. Rotating crank rotates arms; pedals stay horizontal? Pedal rect would rotate with group — acceptable for cartoon, or counter-rotate. Fine.
+
+Legs from hip (215,235)? Body ellipse (215,205) ry38 → bottom 243. Hip (228,240).
+
+Leg d values with hip (228,240), foot circle r=32 around (255,360):
+C = H + 0.55(F-H):
+F1 (255,328): C=(228+14.85, 240+48.4)=(242.9,288.4) → "M228,240 Q243,288 255,328"
+F2 (277.6,337.4): C=(228+27.3,240+53.6)=(255.3,293.6) → "M228,240 Q255,294 278,337"
+F3 (287,360): C=(228+32.5,240+66)=(260.5,306) → "M228,240 Q261,306 287,360"
+F4 (277.6,382.6): C=(255.3,317.7) → "M228,240 Q255,318 278,383"
+F5 (255,392): C=(242.9,322.9) → "M228,240 Q243,323 255,392"
+F6 (232.4,382.6): C=(228+2.4,240+78.5)=(230.4,318.5) → "M228,240 Q230,319 232,383"
+F7 (223,360): C=(228-2.97,305.9)=(225,306) → "M228,240 Q225,306 223,360"
+F8 (232.4,337.4): C=(230.4,293.4) → "M228,240 Q230,293 232,337"
+
+Good.
+
+Leg stroke: dark orange #e08a1e width 9, foot: separate small path morph? Include foot in same path morph: append " m -11,0 l22,0 l-5,9 l-12,0 z" relative to endpoint. Full d values:
+
+leg1 d list (9 values):
+1: M228,240 Q243,288 255,328 m-11,0 h22 l-5,9 h-12 z
+2: M228,240 Q255,294 278,337 m-11,0 h22 l-5,9 h-12 z
+3: M228,240 Q261,306 287,360 m-11,0 h22 l-5,9 h-12 z
+4: M228,240 Q255,318 278,383 m-11,0 h22 l-5,9 h-12 z
+5: M228,240 Q243,323 255,392 m-11,0 h22 l-5,9 h-12 z
+6: M228,240 Q230,319 232,383 m-11,0 h22 l-5,9 h-12 z
+7: M228,240 Q225,306 223,360 m-11,0 h22 l-5,9 h-12 z
+8: M228,240 Q230,293 232,337 m-11,0 h22 l-5,9 h-12 z
+9: =1
+
+For animateMotion values on d, format: values="...;...;..." with keyTimes.
+
+leg2 offset: start from sample 5 (phase .5): values: 5,6,7,8,1,2,3,4,5.
+leg2:
+1: M228,240 Q243,323 255,392 m-11,0 h22 l-5,9 h-12 z
+2: M228,240 Q230,319 232,383 ...
+3: M228,240 Q225,306 223,360 ...
+4: M228,240 Q230,293 232,337 ...
+5: M228,240 Q243,288 255,328 ...
+6: M228,240 Q255,294 278,337 ...
+7: M228,240 Q261,306 287,360 ...
+8: M228,240 Q255,318 278,383 ...
+9: M228,240 Q243,323 255,392 ...
+
+OK. Stroke #d9822b width 9 fill #f4a300? Fill would color whole path including leg quad — messy. Better: leg path no fill, stroke; foot drawn separately as small group with its own animateMotion along circle path. Circle path for motion: around BB (255,360) r32, starting from top (255,328), clockwise: "M255,328 A32,32 0 0 1 287,360 A32,32 0 0 1 255,392 A32,32 0 0 1 223,360 A32,32 0 0 1 255,328 Z". animateMotion with path attr, dur 1.8s repeat indefinite. Foot shape: "M-9,-3 h18 l4,8 h-26 z" fill #f4a300 stroke #d98a00.
+
+Two feet offset: animateMotion doesn't easily do phase offset; use keyPoints? animateMotion with values on path... simpler: second foot uses begin="-0.9s". Yes! begin="-0.9s" gives half-cycle offset.
+
+Crank rotation: group with rotate 0→360 around (255,360) dur 1.8s, containing arms and pedals.
+
+Wheels rotation dur 1.2s.
+
+Whole-scene bob group wraps frame+pelican: animateTransform translate values "0,0;0,-4;0,0;0,-4;0,0" dur .9s.
+
+Bike group placed at absolute coords; no additional translate.
+
+Ground shadow: ellipse cx=270 cy=432 rx=180 ry=10 fill rgba dark, below everything.
+
+Background: sky handled by CSS; add hills and clouds inside svg? Add simple cloud group moving. Keep moderate.
+
+Also add spinning pedal crank: group rotating around BB (255,360): arms as lines from (255,360) to (255,328) and (255,360)-(255,392), pedals as small rects at ends. Rotating crank rotates arms; pedals stay horizontal? Pedal rect would rotate with group — acceptable for cartoon, or counter-rotate. Fine.
+
+Legs from hip (215,235)? Body ellipse (215,205) ry38 → bottom 243. Hip (228,240).
+
+Let me write the final file.
+
+Bike geometry (absolute):
+- Rear wheel hub: (170, 366), r=60
+- Front wheel hub: (370, 366), r=60
+- Crank hub (bottom bracket): (255, 360)
+- Saddle top: y≈250, x≈215
+- Seat tube from BB (255,360) to saddle post (228,258)
+- Head tube: top (345,252), bottom (353,302); fork from (353,302) to front hub (370,366)
+- Top tube from (230,262) to (345,262)
+- Down tube from BB (255,360) to (345,278)
+- Chainstay from BB (255,360) to rear hub (170,366)
+- Handlebar at (345,252), with grip.
+
+Pelican (white body, orange beak):
+- Body ellipse center (215,205) rx 55 ry 40 → sits on saddle (saddle top ~250? body bottom 245, close enough; saddle at y 250).
+Let me place saddle at y=250, x 200-245.
+- Tail on the left: from (165,200).
+- Wing on the body, flapping.
+- Neck: path from (240,180) Q(270,145)(282,112), stroke width 20, white; head circle at (285,100) r24.
+- Head group nods: rotate around (270,130).
+- Eye (293,93).
+- Beak: upper from (305,92) to (400,112); pouch below sagging and bouncing.
+- Head feather tuft.
+- Legs morph as above, from hip (230,240).
+
+Ground shadow ellipse under bike.
+
+Speed lines animated.
+
+Also add slight forward lean: fine.
+
+Let me write v2 as full rewrite of the file. Keep filename same. Then briefly tell user what changed.
+dsh: reasoning:
+Improvements in v2: Fixed the buggy crank rotate ("360 0 120 120" → correct), added a fork, repositioned the geometry, synced leg pedaling motion via animateMotion on the feet, leg d morphing, thigh/shin animation. But there are problems: the pelican's body is drawn at (215,205), but there's no neck/head connection issue — actually I duplicated the head drawing ( drew it inside the neck group, and also redrew it in the "head" group). The head is drawn twice — visually it's fine (same position), a bit redundant but harmless. Also, the pelican's body is placed on the saddle at (200-250, 246), body center (215,205) ry38 → bottom edge 243, good.
+
+Legs start at (228,240)/(212,242) — under the body, OK. Feet travel on a circle of radius 32 around the crank (255,360); crank arms are drawn from (255,360) to (255,328) and (255,392) — pedal radius 32, matches.
+
+One issue: the legs are drawn as a single morphing path "thigh+shin" with a quadratic control point — no problem.
+
+Wheels: did I delete the wheels? No — the wheels exist as circles. The spokes rotate. OK.
+
+No ground shadow issues. Good enough. Just to be safe, a quick sanity check: viewBox 900x500, ground at y=428, wheel bottom = 366+60+4.5=430.5 — slightly overlaps with the grass strip, but that's fine.
+
+Could also open it in a browser to verify, but the user said no testing needed. Done. Summarize the changes concisely.

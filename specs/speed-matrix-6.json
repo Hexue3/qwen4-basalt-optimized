@@ -1,0 +1,8 @@
+[
+ {"name": "spd-old-rt6", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": [], "config": "C:\\Qwen4-Basalt\\basalt_config.heretic-rt6-suffix6.json"},
+ {"name": "spd-old-rt7", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": [], "config": "C:\\Qwen4-Basalt\\basalt_config.heretic-rt7.json"},
+ {"name": "spd-old-off", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": [], "config": "C:\\Qwen4-Basalt\\basalt_config.heretic-nort.json"},
+ {"name": "spd-swift-rt6", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": [], "config": "C:\\Qwen4-Basalt\\basalt_config.swift-rt6.json"},
+ {"name": "spd-swift-rt7", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": [], "config": "C:\\Qwen4-Basalt\\basalt_config.swift-rt7.json"},
+ {"name": "spd-swift-off", "copy_exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe", "args": [], "config": "C:\\Qwen4-Basalt\\basalt_config.swift-nort.json"}
+]

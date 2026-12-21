@@ -1,0 +1,41 @@
+{
+ "label": "snapfp16-r6",
+ "tokens_target": 40000,
+ "samples": [
+  {
+   "tps": 1456.9,
+   "tokens": 37951,
+   "wall_s": 26.3
+  },
+  {
+   "tps": 1473.3,
+   "tokens": 37952,
+   "wall_s": 26.03
+  },
+  {
+   "tps": 1489.9,
+   "tokens": 37951,
+   "wall_s": 25.74
+  },
+  {
+   "tps": 1477.9,
+   "tokens": 37950,
+   "wall_s": 25.94
+  },
+  {
+   "tps": 1046.3,
+   "tokens": 37949,
+   "wall_s": 36.51
+  },
+  {
+   "tps": 1208.0,
+   "tokens": 37949,
+   "wall_s": 31.64
+  }
+ ],
+ "median": 1465.1,
+ "min": 1046.3,
+ "max": 1489.9,
+ "stdev": 186.8,
+ "spread_pct": 30.3
+}

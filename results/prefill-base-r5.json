@@ -1,0 +1,36 @@
+{
+ "label": "base-r5",
+ "tokens_target": 40000,
+ "samples": [
+  {
+   "tps": 1513.6,
+   "tokens": 37951,
+   "wall_s": 60.08
+  },
+  {
+   "tps": 1516.6,
+   "tokens": 37947,
+   "wall_s": 123.0
+  },
+  {
+   "tps": 1321.0,
+   "tokens": 37951,
+   "wall_s": 107.91
+  },
+  {
+   "tps": 1278.2,
+   "tokens": 37949,
+   "wall_s": 29.99
+  },
+  {
+   "tps": 1267.0,
+   "tokens": 37953,
+   "wall_s": 30.19
+  }
+ ],
+ "median": 1321.0,
+ "min": 1267.0,
+ "max": 1516.6,
+ "stdev": 125.6,
+ "spread_pct": 18.9
+}
