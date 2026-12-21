@@ -1,5 +1,8 @@
 # Qwen4-35B-A3B · Basalt 8GB 优化包（不含模型）
 
+> **⬇️ 完整包（含引擎二进制）在这里**：https://github.com/Hexue3/qwen4-basalt-optimized/releases/tag/v1.1.0 → `basalt-optimized-share.zip`（0.93GB，997,862,897 B，sha256 `4870c5d7…8a1a16`）
+> 解压后 `engine\bin\basalt.exe` 就是 **gu8 自编译优化版**（sha256 前16 `008131351B88BD3F`），另有 `engine-variants\` 里 5 个 exe（官方原版 / 自编译 base / gu8 / gu8-pr2322 / main）。**Git 仓库本身只放文本与源码**（GitHub 单文件 100MB 限制，exe 在 Release zip 里）。
+>
 > 更新时间：2026-12-21 17:05（最新版）
 > 调参针对：**RTX 5060 Ti 8GB / i5-14600K（6P+8E）/ 32GB DDR4**。自编译 exe 只编了 **sm_120（RTX 50 系 Blackwell）**。
 
