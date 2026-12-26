@@ -95,3 +95,12 @@ prompt-lookup 草稿阈值。rt6 下：base 159.25/139.0 → suffix6 167.1/146.2
 - **vision: cpu**：默认 vision off（images:false）→ 设 models[0].vision=cpu → images:true；1x1 红色 PNG 4.9s 回答「红色」。
 - **DSH**：qwen4turbo 的 contextWindow 需同步（256K=262144）；DSH 的 contextWindow 只是声明预算，硬上限在引擎 max-context（当前 262144）。DSH 默认 reasoningEffort 仍 xhigh（建议 low/high，未改）。
 - 最终配置：basalt_config.swift-rt6-256k-convdisk-as16.json。
+
+
+## 2026-12-26 升级 basalt v0.11.0（v1.2.0）
+
+- 上游 v0.11.0（12-23）源码 sm_120 编译（CUDA 13.0.2 / MSVC 14.44 / BASALT_MODELS=qwen4exp / CMAKE_CUDA_ARCHITECTURES=120）；build 脚本 `scripts\build_basalt_v011_gu8.bat`。
+- 保留：gu8（`nvfp4_avx2_rows.inc` kFusedGuTokens = BASALT_NVFP4_VNNI_INT8 ? 8 : (BASALT_NVFP4_VNNI ? 8 : 2)）；solo.cpp PR#2322 已在上游（destroy_batch_graphs，无需再打）。
+- 新增 phys-memory（4 处 `hm = hm.physical()`）：v0.11 的 Windows 新逻辑 available=min(物理, commit)，本机 commit 15.6 < 物理 20.5 GiB → auto ram-experts 17.0→11.1GB（2.5GB 专家掉 SSD，短 −10%）；修后 placed ram 14.6GiB / loaded 20.2GiB 与 v0.10 一致（resident_plan.cpp / resident_load.cpp / cache_size.cpp / core/expert_source_complement.cpp read_host_memory）。
+- ABBA：短 197.8/198.9 vs v0.10 167.2/167.4（+18%）；74K 160.6/159.6 vs 154.2/145.0（+7~10%）；quality89 low 83/89（旧 84 同档）。
+- exe sha256 70C96F11483DB436DB644DCD527BC58A6B0930CA7EB60480D8DA9F1D936332EB（233,692,160 B）；旧 exe 仍留 engine-variants\self-v0.10.0-gu8.exe 可回退（switch_basalt.py rollback）。

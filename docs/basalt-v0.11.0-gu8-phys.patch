@@ -1,0 +1,52 @@
+--- a/src/core/expert_source_complement.cpp
++++ b/src/core/expert_source_complement.cpp
+@@ -42,6 +42,7 @@
+ // the RAM a copy may take: what page-locked memory may take when it is `pinned`
+ bool read_host_memory(basalt::platform::HostMemory& m, uint64_t& bytes, bool pinned) {
+     if (!basalt::platform::host_available_memory(m)) return false;
++    m = m.physical();  // local sm_120 8GB WDDM patch: v0.10 behaviour (physical reading, not the commit-capped one)
+     bytes = pinned ? m.pinnable : m.available;
+     return m.available > 0;
+ }
+--- a/src/kernels/cpu/nvfp4_avx2_rows.inc
++++ b/src/kernels/cpu/nvfp4_avx2_rows.inc
+@@ -32,7 +32,7 @@
+ constexpr int kMaxN = 16384;
+ constexpr int kMaxT = 8;
+ // Signed byte dots need no separate sign and magnitude vectors: share the tokens' activations across gate/up.
+-constexpr int kFusedGuTokens = BASALT_NVFP4_VNNI_INT8 ? 8 : 2;
++constexpr int kFusedGuTokens = BASALT_NVFP4_VNNI_INT8 ? 8 : (BASALT_NVFP4_VNNI ? 8 : 2);
+ 
+ // Pre-unpacked Q8_0 activation pair for one NVFP4 block (64 weights = 2 Q8_0 blocks): sub-blocks (0, 2) in ya,
+ // sub-blocks (1, 3) in yb, and Q8_0 scales (d0 on lanes 0..3, d1 on lanes 4..7) in d.
+--- a/src/models/qwen4exp/load/cache_size.cpp
++++ b/src/models/qwen4exp/load/cache_size.cpp
+@@ -280,6 +280,7 @@
+             pf.resident_budget = o.resident_budget;
+             basalt::platform::HostMemory hm;
+             pf.ram_known = basalt::platform::host_available_memory(hm);
++            if (pf.ram_known) hm = hm.physical();  // local sm_120 8GB WDDM patch: v0.10 behaviour (physical reading)
+             const uint64_t ram_res = basalt::platform::ram_reserve();
+             const uint64_t plan_res = basalt::core::plan_reserve(ram_res);
+             pf.pinnable = pf.ram_known ? basalt::platform::ram_usable(hm, ram_res, true) : 0;
+--- a/src/models/qwen4exp/load/resident_load.cpp
++++ b/src/models/qwen4exp/load/resident_load.cpp
+@@ -78,6 +78,7 @@
+             const uint64_t complement = expert_total_bytes - gpu_held;
+             basalt::platform::HostMemory hm;
+             const bool have_hm = basalt::platform::host_available_memory(hm);
++            if (have_hm) hm = hm.physical();  // local sm_120 8GB WDDM patch: v0.10 behaviour (physical reading)
+             const uint64_t avail = have_hm ? (o.resident_pin ? hm.pinnable : hm.available) : 0;
+             const uint64_t usable = have_hm ? basalt::platform::ram_usable(hm, ram_res, o.resident_pin) : 0;
+             const uint64_t base_extra = resident_headroom > ram_res ? resident_headroom - ram_res : 0;
+--- a/src/models/qwen4exp/load/resident_plan.cpp
++++ b/src/models/qwen4exp/load/resident_plan.cpp
+@@ -248,6 +248,8 @@
+         // cache the load drops is not free RAM.  A pinned copy is sized from what may be pinned instead.
+         basalt::platform::HostMemory hm;
+         const bool have_hm = basalt::platform::host_available_memory(hm);
++        // local sm_120 8GB WDDM patch: size the RAM copy from the physical reading (v0.10 behaviour), not the commit-capped one.
++        if (have_hm) hm = hm.physical();
+         basalt::platform::HostMemory plan_hm = hm;
+         if (o.resident_pin) {
+             uint64_t base_ram = have_hm ? hm.pinnable : basalt::platform::pinnable_memory();

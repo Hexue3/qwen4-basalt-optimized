@@ -1,0 +1,303 @@
+{
+ "v010-gu8": {
+  "arm": "v010-gu8",
+  "exe": "C:\\Qwen4-Basalt\\builds\\self-v0.10.0-gu8.exe",
+  "extra": [],
+  "time": "2026-12-26 12:55:17",
+  "loaded_s": 19.2,
+  "short_cpu_cores": 5.44,
+  "short": {
+   "ok": true,
+   "median": 170.1,
+   "min": 147.1,
+   "max": 186.6,
+   "med_prefill": 6960.4,
+   "rows": [
+    {
+     "ttft_s": 0.051,
+     "wall_s": 1.78,
+     "prompt_tokens": 306,
+     "completion_tokens": 256,
+     "chunks": 258,
+     "prefill_tps": 5998.3,
+     "decode_tps": 147.1
+    },
+    {
+     "ttft_s": 0.042,
+     "wall_s": 1.54,
+     "prompt_tokens": 306,
+     "completion_tokens": 256,
+     "chunks": 258,
+     "prefill_tps": 7327.1,
+     "decode_tps": 170.1
+    },
+    {
+     "ttft_s": 0.044,
+     "wall_s": 1.41,
+     "prompt_tokens": 306,
+     "completion_tokens": 256,
+     "chunks": 258,
+     "prefill_tps": 6960.4,
+     "decode_tps": 186.6
+    }
+   ],
+   "wall_s": 9.5,
+   "out": "filler chars: 525  api=http://127.0.0.1:8090/v1/chat/completions  nonce=False\nwarm-up ...\nwarm: {\"ttft_s\": 1.313, \"wall_s\": 1.54, \"prompt_tokens\": 306, \"completion_tokens\": 16, \"chunks\": 19, \"prefill_tps\": 233.0, \"decode_tps\": 66.6}\ndiscard 1: 91.6 tok/s\n{\"ttft_s\": 0.051, \"wall_s\": 1.78, \"prompt_tokens\": 306, \"completion_tokens\": 256, \"chunks\": 258, \"prefill_tps\": 5998.3, \"decode_tps\": 147.1}\n{\"ttft_s\": 0.042, \"wall_s\": 1.54, \"prompt_tokens\": 306, \"completion_tokens\": 256, \"chunks\": 258, \"prefill_tps\": 7327.1, \"decode_tps\": 170.1}\n{\"ttft_s\": 0.044, \"wall_s\": 1.41, \"prompt_tokens\": 306, \"completion_tokens\": 256, \"chunks\": 258, \"prefill_tps\": 6960.4, \"decode_tps\": 186.6}\nmedian decode tps @ ab-v010-gu8-short: 170.1  (min 147.1 / max 186.6)\nmedian prefill tps @ ab-v010-gu8-short: 6960.4\nprompt_tokens=306  out_tokens=256\n\n"
+  },
+  "long_cpu_cores": 4.77,
+  "long": {
+   "ok": true,
+   "median": 133.5,
+   "min": 131.4,
+   "max": 135.6,
+   "med_prefill": 1201482.8,
+   "rows": [
+    {
+     "ttft_s": 0.06,
+     "wall_s": 2.0,
+     "prompt_tokens": 73727,
+     "completion_tokens": 256,
+     "chunks": 258,
+     "prefill_tps": 1235214.7,
+     "decode_tps": 131.4
+    },
+    {
+     "ttft_s": 0.063,
+     "wall_s": 1.94,
+     "prompt_tokens": 73727,
+     "completion_tokens": 256,
+     "chunks": 258,
+     "prefill_tps": 1167750.8,
+     "decode_tps": 135.6
+    }
+   ],
+   "wall_s": 22.3,
+   "out": "filler chars: 134496  api=http://127.0.0.1:8090/v1/chat/completions  nonce=False\nwarm-up ...\nwarm: {\"ttft_s\": 15.795, \"wall_s\": 16.0, \"prompt_tokens\": 73727, \"completion_tokens\": 16, \"chunks\": 19, \"prefill_tps\": 4667.7, \"decode_tps\": 75.0}\ndiscard 1: 119.3 tok/s\n{\"ttft_s\": 0.06, \"wall_s\": 2.0, \"prompt_tokens\": 73727, \"completion_tokens\": 256, \"chunks\": 258, \"prefill_tps\": 1235214.7, \"decode_tps\": 131.4}\n{\"ttft_s\": 0.063, \"wall_s\": 1.94, \"prompt_tokens\": 73727, \"completion_tokens\": 256, \"chunks\": 258, \"prefill_tps\": 1167750.8, \"decode_tps\": 135.6}\nmedian decode tps @ ab-v010-gu8-long: 133.5  (min 131.4 / max 135.6)\nmedian prefill tps @ ab-v010-gu8-long: 1201482.8\nprompt_tokens=73727  out_tokens=256\n\n"
+  },
+  "facts": {
+   "warnings": [
+    "warning: lossy flags enabled, these flags will affect the accuracy of the served model",
+    "warning: --route-tail-skip 6 drops low-ranked missed experts",
+    "warning: requests may stall with 212 MiB of VRAM free after loading (below the 256 MiB floor). With --expert-cache auto, try raising --vram-reserve-mib",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)"
+   ],
+   "memory": [
+    "auto     ram-experts=17.0GB pool=5",
+    "ram      floor 3.5 GiB (0.0 file cache) of 20.5 GiB free, 0.0 GiB experts on SSD, RAM copy target 13.6 GiB",
+    "kv       0.1/1.8GiB cuda0 elastic slots=1 ceiling=262144",
+    "slots    slots 1 × up to 262144 ctx, others queue"
+   ],
+   "loaded_line": "loaded   20.1GiB 12.5s  cuda0=5.5GiB ram=14.6GiB",
+   "last_dones": [
+    {
+     "hit": "59.2",
+     "acc": "53",
+     "dl": "2.9",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "79.9",
+     "acc": "55",
+     "dl": "3.1",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "81.8",
+     "acc": "59",
+     "dl": "3.4",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "80.0",
+     "acc": "66",
+     "dl": "4.0",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "48.5",
+     "acc": "69",
+     "dl": "2.0",
+     "ssd": "2.0",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "70.0",
+     "acc": "57",
+     "dl": "2.9",
+     "ssd": "1.0",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "72.8",
+     "acc": "54",
+     "dl": "3.1",
+     "ssd": "0.8",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "76.4",
+     "acc": "55",
+     "dl": "2.8",
+     "ssd": "0.8",
+     "pcie": "0.0"
+    }
+   ]
+  },
+  "ok": true,
+  "elapsed_s": 53.2
+ },
+ "v011-gu8": {
+  "arm": "v011-gu8",
+  "exe": "C:\\UpstreamWork\\basalt\\basalt-0.11.0-gu8\\bin\\basalt.exe",
+  "extra": [],
+  "time": "2026-12-26 12:56:27",
+  "loaded_s": 33.4,
+  "short_cpu_cores": 5.53,
+  "short": {
+   "ok": true,
+   "median": 155.0,
+   "min": 143.0,
+   "max": 177.0,
+   "med_prefill": 6214.0,
+   "rows": [
+    {
+     "ttft_s": 0.049,
+     "wall_s": 1.69,
+     "prompt_tokens": 306,
+     "completion_tokens": 256,
+     "chunks": 258,
+     "prefill_tps": 6240.3,
+     "decode_tps": 155.0
+    },
+    {
+     "ttft_s": 0.054,
+     "wall_s": 1.49,
+     "prompt_tokens": 306,
+     "completion_tokens": 256,
+     "chunks": 258,
+     "prefill_tps": 5710.9,
+     "decode_tps": 177.0
+    },
+    {
+     "ttft_s": 0.049,
+     "wall_s": 1.83,
+     "prompt_tokens": 306,
+     "completion_tokens": 256,
+     "chunks": 258,
+     "prefill_tps": 6214.0,
+     "decode_tps": 143.0
+    }
+   ],
+   "wall_s": 9.4,
+   "out": "filler chars: 525  api=http://127.0.0.1:8090/v1/chat/completions  nonce=False\nwarm-up ...\nwarm: {\"ttft_s\": 1.334, \"wall_s\": 1.59, \"prompt_tokens\": 306, \"completion_tokens\": 16, \"chunks\": 19, \"prefill_tps\": 229.3, \"decode_tps\": 58.4}\ndiscard 1: 97.7 tok/s\n{\"ttft_s\": 0.049, \"wall_s\": 1.69, \"prompt_tokens\": 306, \"completion_tokens\": 256, \"chunks\": 258, \"prefill_tps\": 6240.3, \"decode_tps\": 155.0}\n{\"ttft_s\": 0.054, \"wall_s\": 1.49, \"prompt_tokens\": 306, \"completion_tokens\": 256, \"chunks\": 258, \"prefill_tps\": 5710.9, \"decode_tps\": 177.0}\n{\"ttft_s\": 0.049, \"wall_s\": 1.83, \"prompt_tokens\": 306, \"completion_tokens\": 256, \"chunks\": 258, \"prefill_tps\": 6214.0, \"decode_tps\": 143.0}\nmedian decode tps @ ab-v011-gu8-short: 155.0  (min 143.0 / max 177.0)\nmedian prefill tps @ ab-v011-gu8-short: 6214.0\nprompt_tokens=306  out_tokens=256\n\n"
+  },
+  "long_cpu_cores": 4.25,
+  "long": {
+   "ok": true,
+   "median": 152.4,
+   "min": 150.6,
+   "max": 154.3,
+   "med_prefill": 1131624.9,
+   "rows": [
+    {
+     "ttft_s": 0.076,
+     "wall_s": 1.77,
+     "prompt_tokens": 73727,
+     "completion_tokens": 256,
+     "chunks": 258,
+     "prefill_tps": 963894.0,
+     "decode_tps": 150.6
+    },
+    {
+     "ttft_s": 0.057,
+     "wall_s": 1.71,
+     "prompt_tokens": 73727,
+     "completion_tokens": 256,
+     "chunks": 258,
+     "prefill_tps": 1299355.7,
+     "decode_tps": 154.3
+    }
+   ],
+   "wall_s": 21.1,
+   "out": "filler chars: 134496  api=http://127.0.0.1:8090/v1/chat/completions  nonce=False\nwarm-up ...\nwarm: {\"ttft_s\": 15.437, \"wall_s\": 15.68, \"prompt_tokens\": 73727, \"completion_tokens\": 16, \"chunks\": 18, \"prefill_tps\": 4776.1, \"decode_tps\": 62.9}\ndiscard 1: 137.2 tok/s\n{\"ttft_s\": 0.076, \"wall_s\": 1.77, \"prompt_tokens\": 73727, \"completion_tokens\": 256, \"chunks\": 258, \"prefill_tps\": 963894.0, \"decode_tps\": 150.6}\n{\"ttft_s\": 0.057, \"wall_s\": 1.71, \"prompt_tokens\": 73727, \"completion_tokens\": 256, \"chunks\": 258, \"prefill_tps\": 1299355.7, \"decode_tps\": 154.3}\nmedian decode tps @ ab-v011-gu8-long: 152.4  (min 150.6 / max 154.3)\nmedian prefill tps @ ab-v011-gu8-long: 1131624.9\nprompt_tokens=73727  out_tokens=256\n\n"
+  },
+  "facts": {
+   "warnings": [
+    "warning: lossy flags enabled, these flags will affect the accuracy of the served model",
+    "warning: --route-tail-skip 6 drops low-ranked missed experts",
+    "warning: model 19.8 GiB, free VRAM + RAM 19.8 GiB: the rest is read from the SSD while generating (slow)",
+    "warning: 740 experts on SSD (1.2 GiB) · free 1.2 GiB RAM, or a smaller quant, gpu 0,1 with gpu-mode peer",
+    "warning: requests may stall with 214 MiB of VRAM free after loading (below the 256 MiB floor). With --expert-cache auto, try raising --vram-reserve-mib",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)"
+   ],
+   "memory": [
+    "auto     ram-experts=11.1GB pool=5",
+    "ram      floor 4.6 GiB (1.2 file cache) of 15.6 GiB free, 2.4 GiB experts on SSD, RAM copy target 11.1 GiB",
+    "kv       0.1/1.8GiB cuda0 elastic slots=1 ceiling=262144",
+    "slots    slots 1 × up to 262144 ctx, others queue"
+   ],
+   "loaded_line": "loaded   17.1GiB 15.4s  cuda0=5.6GiB ram=11.5GiB",
+   "last_dones": [
+    {
+     "hit": "62.2",
+     "acc": "49",
+     "dl": "2.9",
+     "ssd": "2.0",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "80.6",
+     "acc": "57",
+     "dl": "3.2",
+     "ssd": "1.1",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "83.3",
+     "acc": "58",
+     "dl": "3.4",
+     "ssd": "0.9",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "85.7",
+     "acc": "53",
+     "dl": "2.6",
+     "ssd": "0.8",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "63.6",
+     "acc": "56",
+     "dl": "1.6",
+     "ssd": "9.1",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "74.5",
+     "acc": "59",
+     "dl": "3.2",
+     "ssd": "4.9",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "77.8",
+     "acc": "59",
+     "dl": "3.2",
+     "ssd": "3.7",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "80.5",
+     "acc": "57",
+     "dl": "2.9",
+     "ssd": "3.2",
+     "pcie": "0.0"
+    }
+   ]
+  },
+  "ok": true,
+  "elapsed_s": 66.1
+ }
+}

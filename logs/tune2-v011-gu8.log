@@ -1,0 +1,46 @@
+[server] legend   pp=prompt read  tg=generation  c=cached  acc=drafts accepted  dl=tokens per window  hit=expert cache  pcie=routed experts over PCIe
+[server] ready    http://127.0.0.1:8090/v1  openai+anthropic  stats http://127.0.0.1:8090/
+[server] Qwen4-35B-A3B  kv=nvfp4 ctx=262144 ple-io=direct drafter=dflash2 suffix-draft=6 reserve=256MiB pool=0 checkpoint-pool=512MiB ram-reserve=1024MiB resident-experts adapt-every=2 adapt-swaps=16 adapt-decay=0.98 pool-affinity=p-cores route-tail-skip=6 disk-cache=16384MiB conversation-cache-disk-queue=6144MiB conversation-idle-seconds=180 max-running=1 verify-window=8 requested-spec=6 temp=1.0 top_p=0.95 top_k=20 vision=cpu
+[server] engine log: C:\Users\hhh\.cache\basalt\781caaad19928428\engine.log
+[server] warning: lossy flags enabled, these flags will affect the accuracy of the served model
+[server] warning: --route-tail-skip 6 drops low-ranked missed experts
+[server] warning: this CPU has no AVX-512: the expert kernels run on AVX-2 (multi-token for the i-quant gate/up rows)
+[server] planning weight allocation
+[server] warning: model 19.8 GiB, free VRAM + RAM 19.8 GiB: the rest is read from the SSD while generating (slow)
+[server] auto     ram-experts=11.1GB pool=5
+[server] ram      floor 4.6 GiB (1.2 file cache) of 15.6 GiB free, 2.4 GiB experts on SSD, RAM copy target 11.1 GiB
+[server] placed   cuda0 5.6GiB 2.3s
+[server] loading model weights [====================>   ]  14.6/17.1 GiB  2901 MB/s
+[server] placed   ram 11.5GiB 6.3s
+[server] warning: 740 experts on SSD (1.2 GiB) · free 1.2 GiB RAM, or a smaller quant, gpu 0,1 with gpu-mode peer
+[server] warning: requests may stall with 214 MiB of VRAM free after loading (below the 256 MiB floor). With --expert-cache auto, try raising --vram-reserve-mib
+[server] loaded   17.1GiB 15.4s  cuda0=5.6GiB ram=11.5GiB
+[server] kv       0.1/1.8GiB cuda0 elastic slots=1 ceiling=262144
+[server] slots    slots 1 × up to 262144 ctx, others queue
+[server] weights  loaded, ctx=262144 images=on
+[server] video    off, no FFmpeg libraries found (tried avformat-63.dll, avformat-62.dll, avformat-61.dll, avformat-60.dll)
+[server] live | s1 tg=6/16 | total --
+[server] s1 done  pp=306/0c 0.9s  tg=16 53.4t/s acc=46% dl=2.0  ttft=0.9s  end=length  hit=37.7%  pcie=0.0%  ssd=0.5%
+[server] warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=191/256 97.7t/s | total 98t/s
+[server] s1 done  pp=306/302c 0.0s  tg=256 96.2t/s acc=49% dl=2.9  ttft=0.1s  end=length  hit=62.2%  pcie=0.0%  ssd=2.0%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] s1 done  pp=306/305c 0.0s  tg=256 155.8t/s acc=57% dl=3.2  ttft=0.0s  end=length  hit=80.6%  pcie=0.0%  ssd=1.1%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=180/256 181.8t/s | total 182t/s
+[server] s1 done  pp=306/305c 0.0s  tg=256 177.9t/s acc=58% dl=3.4  ttft=0.0s  end=length  hit=83.3%  pcie=0.0%  ssd=0.9%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] thinking budget reached (116 tokens), wrapping up
+[server] s1 done  pp=306/305c 0.0s  tg=256 135.2t/s acc=53% dl=2.6  ttft=0.0s  end=length  hit=85.7%  pcie=0.0%  ssd=0.8%
+[server] s1 read  pp=36864/73727 5017t/s 7s
+[server] s1 read  pp=73723/73727 4994t/s 15s
+[server] s1 done  pp=73727/0c 15.3s 4812t/s  tg=16 55.6t/s acc=56% dl=1.6  ttft=15.4s  end=length  hit=63.6%  pcie=0.0%  ssd=9.1%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=123/256 130.3t/s | total 130t/s
+[server] s1 done  pp=73727/73723c 0.0s  tg=256 135.0t/s acc=59% dl=3.2  ttft=0.1s  end=length  hit=74.5%  pcie=0.0%  ssd=4.9%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 151.3t/s acc=59% dl=3.2  ttft=0.1s  end=length  hit=77.8%  pcie=0.0%  ssd=3.7%
+[server] thinking budget 112 tokens, output cap 256 (answer-room auto)
+[server] live | s1 tg=143/256 145.9t/s | total 146t/s
+[server] s1 done  pp=73727/73726c 0.0s  tg=256 154.9t/s acc=57% dl=2.9  ttft=0.0s  end=length  hit=80.5%  pcie=0.0%  ssd=3.2%

@@ -1,10 +1,19 @@
 # Qwen4-35B-A3B · Basalt 8GB 优化包（不含模型）
 
-> **⬇️ 完整包（含引擎二进制）在这里**：https://github.com/Hexue3/qwen4-basalt-optimized/releases/tag/v1.1.0 → `basalt-optimized-share.zip`（0.93GB，997,862,897 B，sha256 `4870c5d7…8a1a16`）
-> 解压后 `engine\bin\basalt.exe` 就是 **gu8 自编译优化版**（sha256 前16 `008131351B88BD3F`），另有 `engine-variants\` 里 5 个 exe（官方原版 / 自编译 base / gu8 / gu8-pr2322 / main）。**Git 仓库本身只放文本与源码**（GitHub 单文件 100MB 限制，exe 在 Release zip 里）。
+> **⬇️ 完整包（含引擎二进制）在这里**：https://github.com/Hexue3/qwen4-basalt-optimized/releases/tag/v1.2.0 → `basalt-optimized-share.zip`（1.07GB，1,068,473,128 B，sha256 `1bdad117…37a8`）
+> 解压后 `engine\bin\basalt.exe` 就是 **basalt v0.11.0 + gu8 + phys-memory 自编译优化版**（sha256 前16 `70C96F11483DB436`，`--version` = v0.11.0）；`engine-variants\` 里 6 个 exe（官方 v0.10.0 / 自编译 v0.10 base / v0.10 gu8 / v0.10 gu8-pr2322 / main / **v0.11.0-gu8-phys**）。**Git 仓库本身只放文本与源码**（GitHub 单文件 100MB 限制，exe 在 Release zip 里）。
 >
-> 更新时间：2026-12-21 17:05（最新版）
+> 更新时间：2026-12-26 14:00（最新版：basalt v0.11.0 升级）
 > 调参针对：**RTX 5060 Ti 8GB / i5-14600K（6P+8E）/ 32GB DDR4**。自编译 exe 只编了 **sm_120（RTX 50 系 Blackwell）**。
+
+## 2026-12-26 更新：basalt v0.11.0 → v0.11.0-gu8-phys（v1.2.0）
+
+- 上游 **v0.11.0**（2026-12-23）编译 sm_120；**保留** v0.10 的本地优化 gu8（`kFusedGuTokens`，VNNI 分支也=8）；v0.10 的 solo.cpp PR#2322 上游已自带（`destroy_batch_graphs`）。
+- **新增 phys-memory 补丁 ×4**：v0.11 在 Windows 把 available 取 min(物理, commit)；本机系统托管页面文件下 commit 只有 15.6 GiB < 物理 20.5 GiB → 自动 RAM 专家 17.0→11.1 GB（2.5GB 专家落 SSD，短请求 −10%）。在 `qwen4exp/load` 的 `resident_plan.cpp`、`resident_load.cpp`、`cache_size.cpp` 和 `core/expert_source_complement.cpp` 的 `read_host_memory()` 各加 `hm = hm.physical()` → 恢复 v0.10 的物理口径，placed ram 14.6GiB / loaded 20.2GiB。
+- **ABBA 实测**（short n=5，long n=3，交错）：**短 197.8 / 198.9**（v0.10-gu8 167.2 / 167.4 → **+18%**）；**74K 长 160.6 / 159.6**（v0.10 154.2 / 145.0 → **+7~10%**）；**quality89 low 83/89**（gsm8k 24/24、mmlupro 19/24、cmmlu 23/24、humaneval 17/17，旧 84/89 同档）。
+- 新 exe sha256 `70C96F11483DB436DB644DCD527BC58A6B0930CA7EB60480D8DA9F1D936332EB`（233,692,160 B）。
+- 回退：`engine-variants\self-v0.10.0-gu8.exe`（sha 00813135…）即上一版；`scripts\switch_basalt.py rollback` 一键换回。
+- 全部数据 `docs/UPGRADE-2026-12-26.md`，源码改动补丁 `docs/basalt-v0.11.0-gu8-phys.patch`，结果 `results/basalt-ab-v011-*.json`、`results/quality89-v011-phys2-89.json`。
 
 ## 当前生产配置（最终）
 
@@ -16,23 +25,25 @@
 - **vision: cpu**（images=true；CPU 视觉编码，慢）
 - **磁盘会话缓存**：`conversation-cache-disk-mib: 16384`、`conversation-cache-disk-queue-mib: 6144`、`conversation-cache-dir: C:\Qwen4-Basalt\conv-cache`、`conversation-idle-seconds: 180`
 
-实测：short ~176–186 / 74K long ~143–146 t/s，CPU ~5.5/5.8 核，hit 74–80%；74K 命中缓存 TTFT 0.05–0.06 s。
+实测（v0.11.0-gu8-phys）：**short ~198 / 74K long ~160 t/s**；v1.1.0（v0.10-gu8）：short ~176–186 / 74K long ~143–146 t/s，CPU ~5.5/5.8 核，hit 74–80%；74K 命中缓存 TTFT 0.05–0.06 s。
 
 ## 目录
 
 ```
 engine/                 官方 basalt v0.10.0 Windows 发布包（.venv / serve / data / docs / bin ...）
-                        engine\bin\basalt.exe = 自编译 gu8 优化版（sha256 前16: 008131351B88BD3F）
+                        engine\bin\basalt.exe = 自编译 v0.11.0-gu8-phys 优化版（sha256 前16: 70C96F11483DB436）
                         带 CUDA 13 运行库 dll
-engine-variants/        5 个 exe：
+engine-variants/        6 个 exe：
   official-v0.10.0.exe        上游官方原版
   self-v0.10.0-base.exe       自编译基线（无 gu8）
-  self-v0.10.0-gu8.exe        自编译 + gu8 算子融合（= engine\bin\basalt.exe）
+  self-v0.10.0-gu8.exe        自编译 + gu8 算子融合（v1.1.0，= 上一版 engine\bin）
   self-v0.10.0-gu8-pr2322.exe 再加 PR#2322（WDDM solo DFlash2 graph；实测噪声内，未采用）
   self-main-20261221.exe      main 分支（比 v0.10.0 多 295 提交；无实测收益）
+  self-v0.11.0-gu8-phys.exe   自编译 v0.11.0 + gu8 + phys-memory（= engine\bin\basalt.exe）
 configs/                全部配置变体（注意：model 路径还是原机的 C:\Qwen4-Basalt\...，要改）
 scripts/                调优 / bench / 切换脚本 + quality89 数据 + _deps（pyarrow）
 source/basalt-0.10.0/   v0.10.0 源码副本（含 gu8 修改 + PR#2322 修改；无 bin）
+                        v0.11.0 的 5 文件改动见 docs/basalt-v0.11.0-gu8-phys.patch（上游源: jesdga95/basalt @v0.11.0）
 docs/                   flags 默认值、PR2322 diff 等
 results/                89 题质量门结果 json
 logs/                   ab-results.json、tune2-results.json、各次 bench 日志

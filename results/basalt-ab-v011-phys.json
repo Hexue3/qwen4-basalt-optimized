@@ -1,0 +1,151 @@
+{
+ "v011-gu8-phys": {
+  "arm": "v011-gu8-phys",
+  "exe": "C:\\UpstreamWork\\basalt\\basalt-0.11.0-gu8\\bin\\basalt.exe",
+  "extra": [],
+  "time": "2026-12-26 13:04:07",
+  "loaded_s": 19.2,
+  "short_cpu_cores": 5.5,
+  "short": {
+   "ok": true,
+   "median": 188.4,
+   "min": 166.8,
+   "max": 189.5,
+   "med_prefill": 6467.8,
+   "rows": [
+    {
+     "ttft_s": 0.047,
+     "wall_s": 1.58,
+     "prompt_tokens": 306,
+     "completion_tokens": 256,
+     "chunks": 258,
+     "prefill_tps": 6467.8,
+     "decode_tps": 166.8
+    },
+    {
+     "ttft_s": 0.045,
+     "wall_s": 1.39,
+     "prompt_tokens": 306,
+     "completion_tokens": 256,
+     "chunks": 258,
+     "prefill_tps": 6729.5,
+     "decode_tps": 189.5
+    },
+    {
+     "ttft_s": 0.054,
+     "wall_s": 1.41,
+     "prompt_tokens": 306,
+     "completion_tokens": 256,
+     "chunks": 258,
+     "prefill_tps": 5692.6,
+     "decode_tps": 188.4
+    }
+   ],
+   "wall_s": 8.6,
+   "out": "filler chars: 525  api=http://127.0.0.1:8090/v1/chat/completions  nonce=False\nwarm-up ...\nwarm: {\"ttft_s\": 1.28, \"wall_s\": 1.52, \"prompt_tokens\": 306, \"completion_tokens\": 16, \"chunks\": 19, \"prefill_tps\": 239.1, \"decode_tps\": 63.0}\ndiscard 1: 97.8 tok/s\n{\"ttft_s\": 0.047, \"wall_s\": 1.58, \"prompt_tokens\": 306, \"completion_tokens\": 256, \"chunks\": 258, \"prefill_tps\": 6467.8, \"decode_tps\": 166.8}\n{\"ttft_s\": 0.045, \"wall_s\": 1.39, \"prompt_tokens\": 306, \"completion_tokens\": 256, \"chunks\": 258, \"prefill_tps\": 6729.5, \"decode_tps\": 189.5}\n{\"ttft_s\": 0.054, \"wall_s\": 1.41, \"prompt_tokens\": 306, \"completion_tokens\": 256, \"chunks\": 258, \"prefill_tps\": 5692.6, \"decode_tps\": 188.4}\nmedian decode tps @ ab-v011-gu8-phys-short: 188.4  (min 166.8 / max 189.5)\nmedian prefill tps @ ab-v011-gu8-phys-short: 6467.8\nprompt_tokens=306  out_tokens=256\n\n"
+  },
+  "long_cpu_cores": 4.19,
+  "long": {
+   "ok": true,
+   "median": 144.6,
+   "min": 137.3,
+   "max": 151.9,
+   "med_prefill": 1402073.6,
+   "rows": [
+    {
+     "ttft_s": 0.057,
+     "wall_s": 1.91,
+     "prompt_tokens": 73727,
+     "completion_tokens": 256,
+     "chunks": 258,
+     "prefill_tps": 1298998.5,
+     "decode_tps": 137.3
+    },
+    {
+     "ttft_s": 0.049,
+     "wall_s": 1.73,
+     "prompt_tokens": 73727,
+     "completion_tokens": 256,
+     "chunks": 258,
+     "prefill_tps": 1505148.7,
+     "decode_tps": 151.9
+    }
+   ],
+   "wall_s": 21.3,
+   "out": "filler chars: 134496  api=http://127.0.0.1:8090/v1/chat/completions  nonce=False\nwarm-up ...\nwarm: {\"ttft_s\": 15.281, \"wall_s\": 15.47, \"prompt_tokens\": 73727, \"completion_tokens\": 16, \"chunks\": 19, \"prefill_tps\": 4824.6, \"decode_tps\": 80.2}\ndiscard 1: 125.5 tok/s\n{\"ttft_s\": 0.057, \"wall_s\": 1.91, \"prompt_tokens\": 73727, \"completion_tokens\": 256, \"chunks\": 258, \"prefill_tps\": 1298998.5, \"decode_tps\": 137.3}\n{\"ttft_s\": 0.049, \"wall_s\": 1.73, \"prompt_tokens\": 73727, \"completion_tokens\": 256, \"chunks\": 258, \"prefill_tps\": 1505148.7, \"decode_tps\": 151.9}\nmedian decode tps @ ab-v011-gu8-phys-long: 144.6  (min 137.3 / max 151.9)\nmedian prefill tps @ ab-v011-gu8-phys-long: 1402073.6\nprompt_tokens=73727  out_tokens=256\n\n"
+  },
+  "facts": {
+   "warnings": [
+    "warning: lossy flags enabled, these flags will affect the accuracy of the served model",
+    "warning: --route-tail-skip 6 drops low-ranked missed experts",
+    "warning: model 19.8 GiB, free VRAM + RAM 19.7 GiB: the rest is read from the SSD while generating (slow)",
+    "warning: requests may stall with 212 MiB of VRAM free after loading (below the 256 MiB floor). With --expert-cache auto, try raising --vram-reserve-mib",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)",
+    "warning: max tokens reached while thinking, no answer (set reasoning_budget_tokens, or start with --reasoning-budget-tokens)"
+   ],
+   "memory": [
+    "auto     ram-experts=16.9GB pool=5",
+    "ram      floor 3.5 GiB (0.0 file cache) of 20.4 GiB free, 0.0 GiB experts on SSD, RAM copy target 13.5 GiB",
+    "kv       0.1/1.8GiB cuda0 elastic slots=1 ceiling=262144",
+    "slots    slots 1 × up to 262144 ctx, others queue"
+   ],
+   "loaded_line": "loaded   18.2GiB 12.1s  cuda0=5.6GiB ram=12.6GiB",
+   "last_dones": [
+    {
+     "hit": "67.9",
+     "acc": "49",
+     "dl": "2.5",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "85.5",
+     "acc": "63",
+     "dl": "3.0",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "85.2",
+     "acc": "59",
+     "dl": "3.2",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "83.6",
+     "acc": "60",
+     "dl": "3.3",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "77.9",
+     "acc": "50",
+     "dl": "1.8",
+     "ssd": "6.6",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "71.5",
+     "acc": "58",
+     "dl": "2.9",
+     "ssd": "2.2",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "77.8",
+     "acc": "54",
+     "dl": "2.8",
+     "ssd": "1.4",
+     "pcie": "0.0"
+    },
+    {
+     "hit": "78.4",
+     "acc": "59",
+     "dl": "3.0",
+     "ssd": "1.4",
+     "pcie": "0.0"
+    }
+   ]
+  },
+  "ok": true,
+  "elapsed_s": 51.3
+ }
+}
